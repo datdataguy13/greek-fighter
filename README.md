@@ -15,7 +15,10 @@ sound and music is generated in code, so the project has no image or audio files
     Privacy & Security* and click **Open Anyway** next to Greek Fighter (you
     only need to do this once).
   - **Linux:** unzip and run `./greek-fighter.x86_64`.
-  - **Raspberry Pi / RetroPie:** see [retropie/README.md](retropie/README.md).
+  - **Raspberry Pi / RetroPie** (Pi 4 or 5, 64-bit): on the Pi, run
+    `cd ~ && wget -O greek-fighter-retropie.zip https://github.com/datdataguy13/greek-fighter/releases/latest/download/greek-fighter-retropie.zip && unzip -o greek-fighter-retropie.zip -d greek-fighter && bash greek-fighter/install.sh`,
+    then restart EmulationStation; it's under Ports. Controls and details:
+    [retropie/README.md](retropie/README.md).
 - **From the source code:** install [Godot 4.7](https://godotengine.org/download)
   (on a Mac: `brew install --cask godot`), download this repo, open
   `project.godot` in Godot and press F5. Or from a terminal:
