@@ -21,13 +21,14 @@ const LIST := [
 	{"id": "cyclops", "name": "Cyclops' Cave", "sub": "The Odyssey"},
 ]
 
-static var _ci: CanvasItem
+static var _ci: Variant   # a CanvasItem, or a Pen batching for one
 static var _cam := 0.0
 static var _t := 0.0
 static var _xf := Transform2D.IDENTITY
 
 
-static func draw(ci: CanvasItem, id: String, cam_x: float, time: float, xf: Transform2D = Transform2D.IDENTITY) -> void:
+static func draw(target: Variant, id: String, cam_x: float, time: float, xf: Transform2D = Transform2D.IDENTITY) -> void:
+	var ci: Variant = Pen.begin(target)
 	_ci = ci
 	_cam = cam_x
 	_t = time
@@ -51,6 +52,7 @@ static func draw(ci: CanvasItem, id: String, cam_x: float, time: float, xf: Tran
 		"cyclops":
 			_cyclops()
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Pen.end(ci)
 
 
 # --- helpers ---------------------------------------------------------------

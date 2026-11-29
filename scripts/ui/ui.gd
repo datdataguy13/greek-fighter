@@ -32,7 +32,7 @@ static func width(s: String, size: int) -> float:
 
 # Outlined text with a drop shadow. `pos` is the baseline; with a width the
 # text is aligned inside [pos.x, pos.x + width].
-static func text(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color = CREAM,
+static func text(ci: Variant, pos: Vector2, s: String, size: int, col: Color = CREAM,
 		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: int = -1) -> void:
 	var o := outline if outline >= 0 else maxi(3, size / 6)
 	var fnt := font()
@@ -43,7 +43,7 @@ static func text(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color 
 	ci.draw_string(fnt, pos, s, align, w, size, col)
 
 
-static func centered(ci: CanvasItem, y: float, s: String, size: int, col: Color = CREAM) -> void:
+static func centered(ci: Variant, y: float, s: String, size: int, col: Color = CREAM) -> void:
 	text(ci, Vector2(0, y), s, size, col, HORIZONTAL_ALIGNMENT_CENTER, W)
 
 
@@ -54,7 +54,8 @@ static func panel(ci: CanvasItem, r: Rect2, fill: Color, border: Color = INK, bw
 
 
 # Halftone dots, the comic-print texture used behind menus.
-static func halftone(ci: CanvasItem, r: Rect2, col: Color, step: float = 26.0) -> void:
+static func halftone(target: Variant, r: Rect2, col: Color, step: float = 26.0) -> void:
+	var ci: Variant = Pen.begin(target)
 	var row := 0
 	var y := r.position.y
 	while y < r.end.y:
@@ -65,6 +66,7 @@ static func halftone(ci: CanvasItem, r: Rect2, col: Color, step: float = 26.0) -
 			x += step
 		y += step * 0.82
 		row += 1
+	Pen.end(ci)
 
 
 # Breaks text into lines no wider than `w` at the given font size.
@@ -85,7 +87,8 @@ static func wrap(s: String, size: int, w: float) -> PackedStringArray:
 
 # A comic speech bubble holding `lines`, with a tail pointing at `tail`.
 # `shown` is how many characters to reveal (for a typewriter effect).
-static func bubble(ci: CanvasItem, r: Rect2, tail: Vector2, lines: PackedStringArray, size: int, shown: int = 99999) -> void:
+static func bubble(target: Variant, r: Rect2, tail: Vector2, lines: PackedStringArray, size: int, shown: int = 99999) -> void:
+	var ci: Variant = Pen.begin(target)
 	var base := Vector2(clampf(tail.x, r.position.x + 60.0, r.end.x - 60.0), r.end.y if tail.y > r.end.y else r.position.y)
 	var tri := PackedVector2Array([base + Vector2(-22, 0), tail, base + Vector2(22, 0)])
 	ci.draw_rect(Rect2(r.position + Vector2(6, 7), r.size), Color(0, 0, 0, 0.35))
@@ -102,3 +105,4 @@ static func bubble(ci: CanvasItem, r: Rect2, tail: Vector2, lines: PackedStringA
 		var lw := width(line, size)
 		ci.draw_string(font(), Vector2(r.position.x + (r.size.x - lw) * 0.5, y), part, HORIZONTAL_ALIGNMENT_LEFT, -1, size, INK)
 		y += lh
+	Pen.end(ci)

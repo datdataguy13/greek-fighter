@@ -91,7 +91,7 @@ func pose_for(f: FighterSim, sim: FightSim, time: float) -> Dictionary:
 	return Poses.pose("stand")
 
 
-func draw(ci: CanvasItem, f: FighterSim, feet: Vector2, floor_y: float, time: float) -> void:
+func draw(ci: Variant, f: FighterSim, feet: Vector2, floor_y: float, time: float) -> void:
 	if shown.is_empty():
 		return
 	var look: Dictionary = f.def["look"]

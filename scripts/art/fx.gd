@@ -7,7 +7,7 @@ extends RefCounted
 const INK := Color("17121c")
 const WORDS := ["POW!", "WHAM!", "BAM!", "KRAK!", "THWACK!", "BOOM!"]
 
-static var _ci: CanvasItem
+static var _ci: Variant   # a CanvasItem, or a Pen batching for one
 
 
 static func _poly(flat: Array, col: Color, ink := 3.0) -> void:
@@ -54,7 +54,8 @@ static func _burst(r_out: float, r_in: float, spikes: int, rot: float) -> Packed
 
 # --- projectiles -----------------------------------------------------------
 
-static func projectile(ci: CanvasItem, p: Dictionary, pos: Vector2, floor_y: float, t: float) -> void:
+static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: float, t: float) -> void:
+	var ci: Variant = Pen.begin(target)
 	_ci = ci
 	var dir: int = p["dir"]
 	var kind: String = p["kind"]
@@ -66,6 +67,7 @@ static func projectile(ci: CanvasItem, p: Dictionary, pos: Vector2, floor_y: flo
 		ci.draw_arc(Vector2.ZERO, p["w"] * 0.6, 0.0, TAU, 24, Color(1, 0.9, 0.4, 0.4 + 0.5 * pulse), 6.0, UI.AA)
 		_circle(0, 0, p["w"] * 0.45 * pulse, Color(1, 0.9, 0.4, 0.25))
 		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+		Pen.end(ci)
 		return
 	var spin := 0.0
 	if kind in ["caduceus", "axe", "apple", "boulder"]:
@@ -223,12 +225,14 @@ static func projectile(ci: CanvasItem, p: Dictionary, pos: Vector2, floor_y: flo
 			_ball(0, 0, 22, Color("ffd24a"))
 			_circle(-4, -5, 7, Color.WHITE)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Pen.end(ci)
 
 
 # --- one-shot effects ------------------------------------------------------
 
 # e: {kind, x, y, t, life, size, col, word, rot} with x/y already on screen.
-static func effect(ci: CanvasItem, e: Dictionary) -> void:
+static func effect(target: Variant, e: Dictionary) -> void:
+	var ci: Variant = Pen.begin(target)
 	_ci = ci
 	var u: float = float(e["t"]) / e["life"]
 	var size: float = e.get("size", 1.0)
@@ -266,3 +270,4 @@ static func effect(ci: CanvasItem, e: Dictionary) -> void:
 			var w := UI.width(e["word"], 54)
 			UI.text(ci, Vector2(-w * 0.5, 0), e["word"], 54, Color(e["col"], a3))
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Pen.end(ci)

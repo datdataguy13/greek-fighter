@@ -19,14 +19,15 @@ const FORE := 44.0
 const HEAD_R := 23.0
 const THRUST_WEAPONS := ["spear", "trident", "bident"]
 
-static var _ci: CanvasItem
+static var _ci: Variant   # a CanvasItem, or a Pen batching for one
 static var _base: Transform2D
 static var _mix := 0.0
 static var _mixc := Color.WHITE
 static var _alpha := 1.0
 
 
-static func draw(ci: CanvasItem, base: Transform2D, look: Dictionary, pose: Dictionary, opts: Dictionary = {}) -> void:
+static func draw(target: Variant, base: Transform2D, look: Dictionary, pose: Dictionary, opts: Dictionary = {}) -> void:
+	var ci: Variant = Pen.begin(target)
 	_ci = ci
 	_base = base
 	_mix = opts.get("flash", 0.0)
@@ -65,13 +66,16 @@ static func draw(ci: CanvasItem, base: Transform2D, look: Dictionary, pose: Dict
 	_weapon(j, look, pose, t)
 	_arm(j, look, "f")
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Pen.end(ci)
 
 
-static func draw_shadow(ci: CanvasItem, pos: Vector2, height: float, size: float) -> void:
+static func draw_shadow(target: Variant, pos: Vector2, height: float, size: float) -> void:
+	var ci: Variant = Pen.begin(target)
 	var s := clampf(1.0 - height / 520.0, 0.45, 1.0) * size
 	ci.draw_set_transform(pos, 0.0, Vector2(s, s * 0.22))
 	ci.draw_circle(Vector2.ZERO, 62.0, Color(0, 0, 0, 0.32), true, -1.0, UI.AA)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Pen.end(ci)
 
 
 # ---------------------------------------------------------------------------
