@@ -18,6 +18,9 @@ func _ready() -> void:
 	add_child(Music.new())
 	if OS.has_environment("GF_PROFILE"):
 		add_child(PerfLog.new())
+	if OS.has_environment("GF_PADLOG"):
+		for device in Input.get_connected_joypads():
+			print("PAD %d connected: %s (known layout: %s)" % [device, Input.get_joy_name(device), Input.is_joy_known(device)])
 	# Developer hooks for screenshots/tests: jump straight to a screen.
 	for key in ["mode", "stage"]:
 		if OS.has_environment("GF_" + key.to_upper()):
@@ -31,6 +34,22 @@ func _ready() -> void:
 		session["story"]["idx"] = int(OS.get_environment("GF_FIGHT")) if OS.has_environment("GF_FIGHT") else 0
 		Story.setup_fight(session)
 	goto(OS.get_environment("GF_SCREEN") if OS.has_environment("GF_SCREEN") else "title")
+
+
+func _process(_delta: float) -> void:
+	if Controls.quit_combo():
+		get_tree().quit()
+
+
+# GF_PADLOG=1 prints each gamepad button and trigger as it's pressed, to find
+# out what an unfamiliar controller sends.
+func _input(event: InputEvent) -> void:
+	if not OS.has_environment("GF_PADLOG"):
+		return
+	if event is InputEventJoypadButton and event.pressed:
+		print("PAD %d button %d (%s)" % [event.device, event.button_index, Input.get_joy_name(event.device)])
+	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.6:
+		print("PAD %d axis %d = %.1f" % [event.device, event.axis, event.axis_value])
 
 
 func goto(name: String) -> void:

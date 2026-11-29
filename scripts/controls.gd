@@ -17,6 +17,13 @@ const PAD_BUTTONS := {
 	"p": [JOY_BUTTON_X], "k": [JOY_BUTTON_A], "h": [JOY_BUTTON_B],
 	"s": [JOY_BUTTON_Y, JOY_BUTTON_RIGHT_SHOULDER], "start": [JOY_BUTTON_START],
 }
+# Pause (move lists, QUIT TO MENU) opens from any pad button that isn't an
+# attack, so it works on arcade-style pads whatever their spare buttons are.
+# Select + Start together quits the game (see Game._process), like the
+# RetroPie hotkey does for emulators.
+const PAUSE_BUTTONS := [JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_GUIDE, JOY_BUTTON_LEFT_SHOULDER,
+	JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_MISC1]
+const PAUSE_AXES := [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]
 const PAD_AXES := {
 	"left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0],
 	"up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0],
@@ -59,10 +66,25 @@ static func setup() -> void:
 		ev.physical_keycode = code
 		InputMap.action_add_event("pause", ev)
 	for device in 2:
-		var sb := InputEventJoypadButton.new()
-		sb.device = device
-		sb.button_index = JOY_BUTTON_START
-		InputMap.action_add_event("pause", sb)
+		for button in PAUSE_BUTTONS:
+			var sb := InputEventJoypadButton.new()
+			sb.device = device
+			sb.button_index = button
+			InputMap.action_add_event("pause", sb)
+		for axis in PAUSE_AXES:
+			var tm := InputEventJoypadMotion.new()
+			tm.device = device
+			tm.axis = axis
+			tm.axis_value = 1.0
+			InputMap.action_add_event("pause", tm)
+
+
+# Select + Start held together on either pad.
+static func quit_combo() -> bool:
+	for device in Input.get_connected_joypads():
+		if Input.is_joy_button_pressed(device, JOY_BUTTON_BACK) and Input.is_joy_button_pressed(device, JOY_BUTTON_START):
+			return true
+	return false
 
 
 # The player's held inputs this frame as an Inp bitmask.

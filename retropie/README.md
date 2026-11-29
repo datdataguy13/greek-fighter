@@ -15,9 +15,15 @@ Godot 4, and the game crashes there.
 4. Restart EmulationStation. Greek Fighter is under **Ports**.
 
 Controllers: the first gamepad is player 1, the second is player 2.
-D-pad / left stick moves; X = punch, A = kick, B = heavy, Y or RB = special,
-Start = pause. To get back to EmulationStation, choose QUIT on the title
-screen (from a fight: Start, then QUIT TO MENU).
+D-pad / left stick moves (up jumps); X = punch, A = kick, B = heavy,
+Y or RB = special. In a fight, any other button (Start, Select, LB, the
+triggers, a stick click) pauses and shows both move lists. **Select + Start
+together** quits straight back to EmulationStation; QUIT on the title screen
+does too.
+
+If a button does nothing, add `export GF_PADLOG=1` as line 2 of
+`~/RetroPie/roms/ports/greek-fighter/session`, press each button in the game,
+then `grep PAD ~/greek-fighter.log` shows what the pad sent.
 
 The installer picks the 64-bit or 32-bit build to match your Pi's OS, adds
 Ports to EmulationStation if it isn't there yet (it may ask for your
