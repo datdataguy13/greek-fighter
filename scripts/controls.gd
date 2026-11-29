@@ -17,13 +17,26 @@ const PAD_BUTTONS := {
 	"p": [JOY_BUTTON_X], "k": [JOY_BUTTON_A], "h": [JOY_BUTTON_B],
 	"s": [JOY_BUTTON_Y, JOY_BUTTON_RIGHT_SHOULDER], "start": [JOY_BUTTON_START],
 }
-# Pause (move lists, QUIT TO MENU) opens from any pad button that isn't an
-# attack, so it works on arcade-style pads whatever their spare buttons are.
+# The Raspberry Pi build is laid out for an 8-button arcade pad (two rows of
+# four, the stick moves), as a "USB Gamepad" encoder reports them:
+#   top row     button 3 | button 0 | button 2  | left trigger
+#               PUNCH      PUNCH      HEAVY       SPECIAL
+#   bottom row  button 1 | LB       | RB        | right trigger
+#               KICK       KICK       HEAVY       SPECIAL
+const ARCADE_BUTTONS := {
+	"left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
+	"up": [JOY_BUTTON_DPAD_UP], "down": [JOY_BUTTON_DPAD_DOWN],
+	"p": [JOY_BUTTON_Y, JOY_BUTTON_A], "k": [JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER],
+	"h": [JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER], "s": [], "start": [JOY_BUTTON_START],
+}
+const ARCADE_TRIGGERS := {"s": [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]}
+const ARCADE_LABELS := ["TOP ROW:  PUNCH   PUNCH   HEAVY   SPECIAL", "BOTTOM ROW:  KICK   KICK   HEAVY   SPECIAL"]
+# Pause (move lists, RESUME / QUIT TO MENU): Select opens and closes it,
+# Start opens it (on the menu Start picks the highlighted item instead).
 # Select + Start together quits the game (see Game._process), like the
 # RetroPie hotkey does for emulators.
-const PAUSE_BUTTONS := [JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_GUIDE, JOY_BUTTON_LEFT_SHOULDER,
-	JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_MISC1]
-const PAUSE_AXES := [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]
+const PAUSE_BUTTONS := [JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_GUIDE]
+const RESUME_BUTTONS := [JOY_BUTTON_BACK, JOY_BUTTON_GUIDE]
 const PAD_AXES := {
 	"left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0],
 	"up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0],
@@ -36,6 +49,7 @@ const KEY_LABELS := [
 ]
 
 static var _ready := false
+static var arcade := OS.has_feature("pi") or OS.has_environment("GF_PI")
 
 
 static func setup() -> void:
@@ -49,34 +63,35 @@ static func setup() -> void:
 			var key := InputEventKey.new()
 			key.physical_keycode = KEYS[i][name]
 			InputMap.action_add_event(action, key)
-			for button in PAD_BUTTONS.get(name, []):
+			for button in (ARCADE_BUTTONS if arcade else PAD_BUTTONS).get(name, []):
 				var jb := InputEventJoypadButton.new()
 				jb.device = i
 				jb.button_index = button
 				InputMap.action_add_event(action, jb)
+			for axis in (ARCADE_TRIGGERS.get(name, []) if arcade else []):
+				var tm := InputEventJoypadMotion.new()
+				tm.device = i
+				tm.axis = axis
+				tm.axis_value = 1.0
+				InputMap.action_add_event(action, tm)
 			if PAD_AXES.has(name):
 				var jm := InputEventJoypadMotion.new()
 				jm.device = i
 				jm.axis = PAD_AXES[name][0]
 				jm.axis_value = PAD_AXES[name][1]
 				InputMap.action_add_event(action, jm)
-	InputMap.add_action("pause")
-	for code in [KEY_ESCAPE, KEY_P]:
-		var ev := InputEventKey.new()
-		ev.physical_keycode = code
-		InputMap.action_add_event("pause", ev)
-	for device in 2:
-		for button in PAUSE_BUTTONS:
-			var sb := InputEventJoypadButton.new()
-			sb.device = device
-			sb.button_index = button
-			InputMap.action_add_event("pause", sb)
-		for axis in PAUSE_AXES:
-			var tm := InputEventJoypadMotion.new()
-			tm.device = device
-			tm.axis = axis
-			tm.axis_value = 1.0
-			InputMap.action_add_event("pause", tm)
+	for action in ["pause", "resume"]:
+		InputMap.add_action(action)
+		for code in [KEY_ESCAPE, KEY_P]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = code
+			InputMap.action_add_event(action, ev)
+		for device in 2:
+			for button in (PAUSE_BUTTONS if action == "pause" else RESUME_BUTTONS):
+				var sb := InputEventJoypadButton.new()
+				sb.device = device
+				sb.button_index = button
+				InputMap.action_add_event(action, sb)
 
 
 # Select + Start held together on either pad.
@@ -112,6 +127,15 @@ static func menu_dir(player: int = -1) -> Vector2i:
 static func confirm(player: int = -1) -> bool:
 	for i in ([player] if player >= 0 else [0, 1]):
 		if just(i, "p") or just(i, "start"):
+			return true
+	return false
+
+
+# On the fight's pause and match-over menus: any attack but kick, or Start,
+# picks the item (an arcade pad's buttons may not be where a gamepad's are).
+static func confirm_any() -> bool:
+	for i in 2:
+		if just(i, "p") or just(i, "h") or just(i, "s") or just(i, "start"):
 			return true
 	return false
 

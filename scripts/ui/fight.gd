@@ -129,10 +129,14 @@ func _step(delta: float) -> void:
 				Sfx.play("ko", -6.0)
 			else:
 				Sfx.play("move", -4.0, 0.8)
-	elif Input.is_action_just_pressed("pause"):
+	elif (not paused and Input.is_action_just_pressed("pause")) or (paused and (Input.is_action_just_pressed("resume") or Controls.back())):
 		paused = not paused
 		menu_sel = 0
 		Sfx.play("ok" if paused else "back")
+		if paused:
+			# The press that opened the menu must not also pick an item.
+			queue_redraw()
+			return
 	if paused:
 		_menu(PAUSE_ITEMS)
 		queue_redraw()
@@ -269,7 +273,7 @@ func _menu(items: Array) -> void:
 	if d != 0:
 		menu_sel = posmod(menu_sel + d, items.size())
 		Sfx.play("move")
-	if not Controls.confirm():
+	if not Controls.confirm_any():
 		return
 	Sfx.play("ok")
 	match items[menu_sel]:
@@ -495,6 +499,10 @@ func _move_list(i: int, x: float, y: float) -> void:
 	UI.text(self, Vector2(x + 20, yy + 22), "DOWN, DOWN + SPECIAL   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 	if cpus[i] != null:
 		return
+	if Controls.arcade:
+		for n in Controls.ARCADE_LABELS.size():
+			UI.text(self, Vector2(x, yy + 62 + n * 22), Controls.ARCADE_LABELS[n], 18, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+		return
 	var k: Dictionary = Controls.KEY_LABELS[i]
 	UI.text(self, Vector2(x, yy + 62), "MOVE %s    PUNCH %s   KICK %s   HEAVY %s   SPECIAL %s" % [k["move"], k["p"], k["k"], k["h"], k["s"]],
 		18, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
@@ -514,6 +522,7 @@ func _draw_pause() -> void:
 	_move_list(1, 690, 170)
 	UI.centered(self, 530, "PUNCH > KICK > HEAVY CHAINS INTO A COMBO.  HOLD BACK TO BLOCK.  FWD + HEAVY UP CLOSE THROWS.", 20, Color("9aa4c0"))
 	_draw_menu_items(PAUSE_ITEMS, 600)
+	UI.centered(self, 702, "PUNCH OR START: CHOOSE     KICK OR SELECT: RESUME     SELECT + START: QUIT GAME", 18, Color("9aa4c0"))
 
 
 func _draw_over() -> void:
