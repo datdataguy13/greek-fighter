@@ -16,6 +16,8 @@ func _ready() -> void:
 	Controls.setup()
 	add_child(Sfx.new())
 	add_child(Music.new())
+	if OS.has_environment("GF_PROFILE"):
+		add_child(PerfLog.new())
 	# Developer hooks for screenshots/tests: jump straight to a screen.
 	for key in ["mode", "stage"]:
 		if OS.has_environment("GF_" + key.to_upper()):

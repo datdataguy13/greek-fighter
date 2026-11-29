@@ -76,6 +76,12 @@ func _label(i: int) -> String:
 # --- update ----------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_step(delta)
+	PerfLog.logic_us += Time.get_ticks_usec() - t0
+
+
+func _step(delta: float) -> void:
 	time += delta
 	if gave_up >= 0:
 		gave_up += 1
@@ -269,6 +275,7 @@ func _screen(wx: float, wy: float, off: Vector2) -> Vector2:
 func _draw() -> void:
 	if sim.f.size() < 2:
 		return
+	var t0 := Time.get_ticks_usec()
 	var off := Vector2(sin(time * 71.0), cos(time * 53.0)) * shake
 	StageArt.draw(self, stage_id, cam_x - off.x, time)
 
@@ -303,6 +310,7 @@ func _draw() -> void:
 		_draw_pause()
 	elif sim.phase == FightSim.Phase.OVER:
 		_draw_over()
+	PerfLog.draw_us += Time.get_ticks_usec() - t0
 
 
 func _draw_hud() -> void:
