@@ -193,6 +193,40 @@ func draw_polyline(points: PackedVector2Array, col: Color, width := -1.0, _aa :=
 	_tris(t, col)
 
 
+# A round-ended tube through `points`, `radii[i] + grow` thick at each one.
+# Stands in for a chain of circles joined by thick lines (how the Rig draws
+# arms and legs) at a fraction of the triangles and script time.
+func tube(points: PackedVector2Array, radii: PackedFloat32Array, grow: float, col: Color) -> void:
+	var n := points.size()
+	draw_circle(points[0], radii[0] + grow, col)
+	draw_circle(points[n - 1], radii[n - 1] + grow, col)
+	if n < 2:
+		return
+	var side := PackedVector2Array()
+	side.resize(n)
+	for i in n:
+		var prev := points[i] - points[i - 1] if i > 0 else Vector2.ZERO
+		var next := points[i + 1] - points[i] if i < n - 1 else Vector2.ZERO
+		var tan := (prev.normalized() + next.normalized()).normalized()
+		if tan.is_zero_approx():
+			tan = (next if not next.is_zero_approx() else prev).normalized()
+		side[i] = Vector2(-tan.y, tan.x) * (radii[i] + grow)
+	var t := PackedVector2Array()
+	t.resize((n - 1) * 6)
+	var k := 0
+	for i in n - 1:
+		var a := points[i]
+		var b := points[i + 1]
+		t[k] = a + side[i]
+		t[k + 1] = b + side[i + 1]
+		t[k + 2] = b - side[i + 1]
+		t[k + 3] = a + side[i]
+		t[k + 4] = b - side[i + 1]
+		t[k + 5] = a - side[i]
+		k += 6
+	_tris(t, col)
+
+
 func draw_arc(center: Vector2, r: float, a0: float, a1: float, count: int, col: Color, width := -1.0, _aa := false) -> void:
 	var p := PackedVector2Array()
 	p.resize(count)

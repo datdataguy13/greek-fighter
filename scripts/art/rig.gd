@@ -254,6 +254,12 @@ static func _lower_r(r: Array, f: float) -> float:
 
 # An ink-outlined tube that tapers from radius `ra` to `rb` (bracers, greaves).
 static func _taper(a: Vector2, b: Vector2, ra: float, rb: float, col: Color) -> void:
+	if _ci is Pen:
+		var p := PackedVector2Array([a, b])
+		var r := PackedFloat32Array([ra, rb])
+		_ci.tube(p, r, OUT * 0.5, _c(INK))
+		_ci.tube(p, r, -OUT * 0.5, _c(col))
+		return
 	for layer in 2:
 		var grow := OUT * 0.5 if layer == 0 else -OUT * 0.5
 		var c := _c(INK if layer == 0 else col)
@@ -294,6 +300,9 @@ static func _organic(a: Vector2, j: Vector2, b: Vector2, r: Array, col: Color) -
 	for layer in 2:
 		var grow := OUT * 0.5 if layer == 0 else -OUT * 0.5
 		var c := _c(INK if layer == 0 else col)
+		if _ci is Pen:
+			_ci.tube(pts, rr, grow, c)   # the Pi build: one shape, same outline
+			continue
 		for i in pts.size():
 			_ci.draw_circle(pts[i], rr[i] + grow, c, true, -1.0, UI.AA)
 			if i > 0 and pts[i].distance_squared_to(pts[i - 1]) > 0.01:

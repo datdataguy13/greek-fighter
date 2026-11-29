@@ -11,6 +11,15 @@ var shown := {}
 var flash := 0.0
 var last_st := -1
 var _alt_looks := {}
+# The Pi build only: this fighter's Layer (see place()).
+var layer: Layer
+var _painted := {}
+
+
+func make_layer() -> Layer:
+	layer = Layer.new()
+	layer.paint = _paint
+	return layer
 
 
 func hit_flash() -> void:
@@ -91,9 +100,9 @@ func pose_for(f: FighterSim, sim: FightSim, time: float) -> Dictionary:
 	return Poses.pose("stand")
 
 
-func draw(ci: Variant, f: FighterSim, feet: Vector2, floor_y: float, time: float) -> void:
-	if shown.is_empty():
-		return
+# What to draw this frame: the look (with any swapped weapon), Rig options
+# (flashes, fading) and which way the fighter faces.
+func _setup(f: FighterSim, time: float) -> Dictionary:
 	var look: Dictionary = f.def["look"]
 	var facing := f.facing
 	var opts := {"time": time, "vel": Vector2(f.vx * f.facing, f.vy)}
@@ -114,8 +123,33 @@ func draw(ci: Variant, f: FighterSim, feet: Vector2, floor_y: float, time: float
 	if flash > 0.0:
 		opts["flash"] = flash
 		opts["flash_col"] = Color.WHITE
+	return {"look": look, "opts": opts, "facing": facing}
+
+
+func draw(ci: Variant, f: FighterSim, feet: Vector2, floor_y: float, time: float) -> void:
+	if shown.is_empty():
+		return
+	var d := _setup(f, time)
 	Rig.draw_shadow(ci, Vector2(feet.x, floor_y), -f.y, f.sz)
-	Rig.draw(ci, Transform2D(0.0, Vector2(f.sz * facing, f.sz), 0.0, feet), look, shown, opts)
+	Rig.draw(ci, Transform2D(0.0, Vector2(f.sz * d["facing"], f.sz), 0.0, feet), d["look"], shown, d["opts"])
+
+
+# The Pi build: the fighter lives on its own Layer. Every frame the Layer is
+# moved to where the fighter stands; the body is repainted only when
+# `repaint` is set (every few frames), keeping the last painting in between.
+func place(f: FighterSim, feet: Vector2, time: float, repaint: bool) -> void:
+	if shown.is_empty():
+		return
+	var d := _setup(f, time)
+	layer.transform = Transform2D(0.0, Vector2(f.sz * d["facing"], f.sz), 0.0, feet)
+	if repaint or _painted.is_empty():
+		_painted = d
+		layer.queue_redraw()
+
+
+func _paint(ci: CanvasItem) -> void:
+	if not _painted.is_empty():
+		Rig.draw(ci, Transform2D.IDENTITY, _painted["look"], shown, _painted["opts"])
 
 
 func _alt_look(look: Dictionary, weapon: String) -> Dictionary:

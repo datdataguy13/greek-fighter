@@ -37,6 +37,18 @@ var story := false
 var over_items: Array = OVER_ITEMS
 var gave_up := -1  # frames since the continue countdown ran out
 
+# The Pi build draws the stage, the shadows (and super-move dimming) and each
+# fighter on their own Layers, below this node's effects and HUD. Each tick
+# the fighters' Layers move to where they stand, but only one of the stage,
+# fighter 1 and fighter 2 is repainted, in turn (GF_CYCLE changes how many
+# ticks a full turn takes). Painting is most of a frame's cost on a Pi.
+var cycle := int(OS.get_environment("GF_CYCLE")) if OS.has_environment("GF_CYCLE") else 3
+var tick := 0
+var stage_layer: Layer
+var shade_layer: Layer
+var _stage_cam := 0.0
+var _off := Vector2.ZERO
+
 
 func _ready() -> void:
 	var s: Dictionary = game.session
@@ -51,6 +63,15 @@ func _ready() -> void:
 		cpus[1] = Cpu.new(rng.randi(), s["level"])
 	elif s["mode"] == "watch":
 		cpus = [Cpu.new(rng.randi(), s["level"]), Cpu.new(rng.randi(), s["level"])]
+	if not UI.AA:
+		stage_layer = _layer(-4, func(ci: CanvasItem) -> void: StageArt.draw(ci, stage_id, _stage_cam, time))
+		stage_layer.part = "stage"
+		shade_layer = _layer(-3, _paint_shade)
+		for i in 2:
+			var l: Layer = views[i].make_layer()
+			l.z_index = -2 + i
+			l.part = "fighters"
+			add_child(l)
 	for i in 2:
 		var p := Portrait.new()
 		p.size = Vector2(88, 88)
@@ -63,6 +84,16 @@ func _ready() -> void:
 		portraits.append(p)
 	for i in 2:
 		views[i].update(sim.f[i], sim, 0.0)
+	if not UI.AA:
+		_update_layers()
+
+
+func _layer(z: int, paint: Callable) -> Layer:
+	var l := Layer.new()
+	l.z_index = z
+	l.paint = paint
+	add_child(l)
+	return l
 
 
 func _exit_tree() -> void:
@@ -140,6 +171,8 @@ func _step(delta: float) -> void:
 		if mouth != portraits[i].mouth:
 			portraits[i].mouth = mouth
 			portraits[i].queue_redraw()
+	if not UI.AA:
+		_update_layers()
 	queue_redraw()
 
 
@@ -272,28 +305,63 @@ func _screen(wx: float, wy: float, off: Vector2) -> Vector2:
 	return Vector2(wx - cam_x, FLOOR + wy) + off
 
 
-func _draw() -> void:
+# The Pi build: move the Layers, and repaint one of them (see `cycle`).
+func _update_layers() -> void:
 	if sim.f.size() < 2:
 		return
-	var t0 := Time.get_ticks_usec()
-	var off := Vector2(sin(time * 71.0), cos(time * 53.0)) * shake
-	StageArt.draw(self, stage_id, cam_x - off.x, time)
+	tick += 1
+	_off = Vector2(sin(time * 71.0), cos(time * 53.0)) * shake
+	var turn := tick % cycle
+	if turn == 2 % cycle or tick == 1:
+		_stage_cam = cam_x - _off.x
+		stage_layer.queue_redraw()
+	shade_layer.queue_redraw()
+	var front := 0 if _front_is_0() else 1
+	for i in 2:
+		var f := sim.f[i]
+		views[i].layer.z_index = -1 if i == front else -2
+		views[i].place(f, _screen(f.x, f.y, _off), time, turn == i % cycle)
 
+
+# Which fighter is drawn in front: the one attacking or grabbing.
+func _front_is_0() -> bool:
+	return not (sim.f[0].st in [FighterSim.St.ATTACK, FighterSim.St.GRAB] and sim.f[1].st != FighterSim.St.ATTACK)
+
+
+func _draw_superfreeze(ci: CanvasItem, off: Vector2) -> void:
 	if sim.superfreeze > 0:
-		draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.02, 0.0, 0.08, 0.6))
+		ci.draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.02, 0.0, 0.08, 0.6))
 		var o := sim.f[sim.super_owner]
 		var c := _screen(o.x, -150.0 * o.sz, off)
 		for i in 18:
 			var a := i * TAU / 18.0 + time * 2.0
 			var d := Vector2(cos(a), sin(a))
-			draw_line(c + d * 120.0, c + d * 1500.0, Color(1, 0.85, 0.3, 0.35), 14.0)
+			ci.draw_line(c + d * 120.0, c + d * 1500.0, Color(1, 0.85, 0.3, 0.35), 14.0)
 
-	var order := [0, 1]
-	if sim.f[0].st in [FighterSim.St.ATTACK, FighterSim.St.GRAB] and sim.f[1].st != FighterSim.St.ATTACK:
-		order = [1, 0]
-	for i in order:
+
+func _paint_shade(ci: CanvasItem) -> void:
+	_draw_superfreeze(ci, _off)
+	for i in 2:
 		var f := sim.f[i]
-		views[i].draw(self, f, _screen(f.x, f.y, off), FLOOR + off.y, time)
+		Rig.draw_shadow(ci, Vector2(_screen(f.x, f.y, _off).x, FLOOR + _off.y), -f.y, f.sz)
+
+
+func _draw() -> void:
+	if sim.f.size() < 2:
+		return
+	var t0 := Time.get_ticks_usec()
+	var off := Vector2(sin(time * 71.0), cos(time * 53.0)) * shake
+	if UI.AA:
+		StageArt.draw(self, stage_id, cam_x - off.x, time)
+	var t1 := Time.get_ticks_usec()
+	PerfLog.parts["stage"] += t1 - t0
+	if UI.AA:
+		_draw_superfreeze(self, off)
+		for i in ([0, 1] if _front_is_0() else [1, 0]):
+			var f := sim.f[i]
+			views[i].draw(self, f, _screen(f.x, f.y, off), FLOOR + off.y, time)
+	var t2 := Time.get_ticks_usec()
+	PerfLog.parts["fighters"] += t2 - t1
 	for p in sim.projs:
 		Fx.projectile(self, p, _screen(p["x"], p["y"], off), FLOOR, time)
 	for e in fx:
@@ -301,6 +369,8 @@ func _draw() -> void:
 		e["x"] = pos.x
 		e["y"] = pos.y
 		Fx.effect(self, e)
+	var t3 := Time.get_ticks_usec()
+	PerfLog.parts["fx"] += t3 - t2
 	if ko_flash > 0.0:
 		draw_rect(Rect2(0, 0, UI.W, UI.H), Color(1, 1, 1, ko_flash * 0.8))
 
@@ -310,7 +380,10 @@ func _draw() -> void:
 		_draw_pause()
 	elif sim.phase == FightSim.Phase.OVER:
 		_draw_over()
-	PerfLog.draw_us += Time.get_ticks_usec() - t0
+	var t4 := Time.get_ticks_usec()
+	PerfLog.parts["hud"] += t4 - t3
+	PerfLog.frame_us += t4 - t0
+	PerfLog.draws += 1
 
 
 func _draw_hud() -> void:
