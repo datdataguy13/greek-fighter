@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Builds a log of the prompts used to make Greek Fighter, and which Claude
+models answered them, from Claude Code's saved session transcripts
+(~/.claude/projects/<folder>/*.jsonl).
+
+    python3 tools/prompt_log.py            -> docs/prompt-log.md (everything, for you)
+    python3 tools/prompt_log.py --share    -> docs/prompt-log-share.md (personal
+        details masked: MAC addresses, home-network IPs, email addresses, your
+        Mac username; read it over before sending it to anyone)
+
+Both files are kept out of git (.gitignore): they quote everything typed.
+
+Sessions are found by project folder: this one, plus the folder the project
+lived in before it moved (see FOLDERS). Run it again any time to refresh.
+"""
+import collections
+import glob
+import json
+import os
+import re
+import sys
+
+FOLDERS = [
+    "-Users-thomasmatthews-Desktop-Greek-Fighter",               # where the game was first built
+    "-Users-thomasmatthews-Desktop-MyBuildPlate-Greek-Fighter",  # where it lives now
+]
+PROJECTS = os.path.expanduser("~/.claude/projects")
+FRIENDLY = {
+    "claude-fable-5-2": "Fable 5.2",
+    "claude-opus-5-5": "Opus 5.5",
+    "claude-opus-4-8": "Opus 4.8",
+    "claude-sonnet-5-5": "Sonnet 5.5",
+    "claude-haiku-5-5": "Haiku 5.5",
+}
+
+
+MASKS = [
+    # Hardware (MAC) addresses, whole or partial, with : or _ between bytes.
+    # Requiring a letter A-F skips clock times like 14:02:44.
+    (re.compile(r"(?<![0-9A-Fa-f])(?=[0-9:_]*[A-Fa-f])([0-9A-Fa-f]{2}[:_]){2,5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])"), "XX:XX:XX:XX:XX:XX"),
+    (re.compile(r"\b(192\.168|10)\.\d{1,3}\.\d{1,3}(\.\d{1,3})?\b"), "192.168.x.x"),
+    (re.compile(r"\b172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b"), "172.16.x.x"),
+    (re.compile(r"[A-Za-z0-9._%+-]+@(?!retropie\b)[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"), "[email]"),
+    (re.compile(r"https://claude\.ai/\S*artifact/\S+"), "[private link]"),
+    (re.compile(re.escape(os.path.basename(os.path.expanduser("~")))), "me"),
+]
+
+
+def mask(text):
+    for pattern, repl in MASKS:
+        text = pattern.sub(repl, text)
+    return text
+
+
+def name(model):
+    return FRIENDLY.get(model, model)
+
+
+def prompt_text(entry):
+    """The words the person typed, or None for tool results and system notes."""
+    if entry.get("type") != "user" or entry.get("isMeta") or entry.get("isCompactSummary"):
+        return None
+    content = entry.get("message", {}).get("content")
+    if isinstance(content, list):
+        if any(isinstance(x, dict) and x.get("type") == "tool_result" for x in content):
+            return None
+        content = " ".join(x.get("text", "") for x in content if isinstance(x, dict) and x.get("type") == "text")
+    if not isinstance(content, str):
+        return None
+    # Notes the editor and tools add (an opened file, a finished background
+    # task) aren't the person's words; paste markers go, the pasted text stays.
+    text = re.sub(r"<(ide_[a-z_]+|task-notification|system-reminder)>.*?</\1>", "", content, flags=re.S)
+    text = re.sub(r"</?pasted_content[^>]*>", "", text).strip()
+    if not text or text.startswith("<command") or text.startswith("<local-command"):
+        return None
+    return text
+
+
+def read_session(path):
+    prompts = []  # [timestamp, text, set of models that answered]
+    models = collections.Counter()
+    for line in open(path, encoding="utf-8"):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        text = prompt_text(entry)
+        if text is not None:
+            prompts.append([entry.get("timestamp", ""), text, set()])
+        elif entry.get("type") == "assistant":
+            model = entry.get("message", {}).get("model")
+            if model and model != "<synthetic>":
+                models[model] += 1
+                if prompts:
+                    prompts[-1][2].add(model)
+    return prompts, models
+
+
+def main():
+    share = "--share" in sys.argv
+    out = "docs/prompt-log-share.md" if share else "docs/prompt-log.md"
+    sessions = []
+    for folder in FOLDERS:
+        for path in glob.glob(os.path.join(PROJECTS, folder, "*.jsonl")):
+            prompts, models = read_session(path)
+            if share:
+                for p in prompts:
+                    p[1] = mask(p[1])
+            if prompts:
+                sessions.append((prompts[0][0], os.path.basename(path)[:8], folder, prompts, models))
+    sessions.sort()
+
+    lines = ["# Greek Fighter prompt log", "",
+             "Every prompt typed into Claude Code while making the game, oldest first, with the",
+             "models that answered. Made by `tools/prompt_log.py` from the saved session transcripts.", "",
+             "| Session | Dates | Prompts | Models (replies) |", "| --- | --- | --- | --- |"]
+    total = collections.Counter()
+    for start, sid, folder, prompts, models in sessions:
+        total.update(models)
+        used = ", ".join(f"{name(m)} ({n})" for m, n in models.most_common())
+        lines.append(f"| {sid} | {start[:10]} to {prompts[-1][0][:10]} | {len(prompts)} | {used} |")
+    lines += ["", "All sessions: " + ", ".join(f"{name(m)} {n} replies" for m, n in total.most_common()) + ".", ""]
+
+    for start, sid, folder, prompts, models in sessions:
+        lines += [f"## Session {sid} ({start[:10]})", ""]
+        for ts, text, used in prompts:
+            who = ", ".join(sorted(name(m) for m in used)) or "no reply"
+            quoted = "\n".join("> " + l if l else ">" for l in text.splitlines())
+            lines += [f"**{ts[:16].replace('T', ' ')} UTC** · {who}", "", quoted, ""]
+
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    print(f"Wrote {out}: {sum(len(s[3]) for s in sessions)} prompts from {len(sessions)} sessions.")
+
+
+if __name__ == "__main__":
+    main()
