@@ -70,7 +70,7 @@ static func draw(ci: CanvasItem, base: Transform2D, look: Dictionary, pose: Dict
 static func draw_shadow(ci: CanvasItem, pos: Vector2, height: float, size: float) -> void:
 	var s := clampf(1.0 - height / 520.0, 0.45, 1.0) * size
 	ci.draw_set_transform(pos, 0.0, Vector2(s, s * 0.22))
-	ci.draw_circle(Vector2.ZERO, 62.0, Color(0, 0, 0, 0.32), true, -1.0, true)
+	ci.draw_circle(Vector2.ZERO, 62.0, Color(0, 0, 0, 0.32), true, -1.0, UI.AA)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -167,13 +167,13 @@ static func _c(col: Color) -> Color:
 static func _seg(a: Vector2, b: Vector2, r: float, col: Color) -> void:
 	var c := _c(col)
 	if a.distance_squared_to(b) > 0.01:
-		_ci.draw_line(a, b, c, r * 2.0, true)
-	_ci.draw_circle(a, r, c, true, -1.0, true)
-	_ci.draw_circle(b, r, c, true, -1.0, true)
+		_ci.draw_line(a, b, c, r * 2.0, UI.AA)
+	_ci.draw_circle(a, r, c, true, -1.0, UI.AA)
+	_ci.draw_circle(b, r, c, true, -1.0, UI.AA)
 
 
 static func _dot(p: Vector2, r: float, col: Color) -> void:
-	_ci.draw_circle(p, r, _c(col), true, -1.0, true)
+	_ci.draw_circle(p, r, _c(col), true, -1.0, UI.AA)
 
 
 static func _ball(p: Vector2, r: float, col: Color) -> void:
@@ -182,11 +182,11 @@ static func _ball(p: Vector2, r: float, col: Color) -> void:
 
 
 static func _line(pts: PackedVector2Array, col: Color, w: float) -> void:
-	_ci.draw_polyline(pts, _c(col), w, true)
+	_ci.draw_polyline(pts, _c(col), w, UI.AA)
 
 
 static func _stroke(a: Vector2, b: Vector2, col: Color, w: float) -> void:
-	_ci.draw_line(a, b, _c(col), w, true)
+	_ci.draw_line(a, b, _c(col), w, UI.AA)
 
 
 static func _poly(pts: PackedVector2Array, col: Color, outline := OUT) -> void:
@@ -194,7 +194,7 @@ static func _poly(pts: PackedVector2Array, col: Color, outline := OUT) -> void:
 	if outline > 0.0:
 		var loop := PackedVector2Array(pts)
 		loop.append(pts[0])
-		_ci.draw_polyline(loop, _c(INK), outline, true)
+		_ci.draw_polyline(loop, _c(INK), outline, UI.AA)
 
 
 static func _pts(flat: Array) -> PackedVector2Array:
@@ -256,9 +256,9 @@ static func _taper(a: Vector2, b: Vector2, ra: float, rb: float, col: Color) -> 
 		for i in 4:
 			var f := i / 3.0
 			var r := lerpf(ra, rb, f) + grow
-			_ci.draw_circle(a.lerp(b, f), r, c, true, -1.0, true)
+			_ci.draw_circle(a.lerp(b, f), r, c, true, -1.0, UI.AA)
 			if i > 0:
-				_ci.draw_line(a.lerp(b, f - 1.0 / 3.0), a.lerp(b, f), c, r * 2.0 + (ra - rb) / 3.0, true)
+				_ci.draw_line(a.lerp(b, f - 1.0 / 3.0), a.lerp(b, f), c, r * 2.0 + (ra - rb) / 3.0, UI.AA)
 
 
 # An arm or leg: one smooth tube from `a` through the joint `j` to `b`. It
@@ -291,9 +291,9 @@ static func _organic(a: Vector2, j: Vector2, b: Vector2, r: Array, col: Color) -
 		var grow := OUT * 0.5 if layer == 0 else -OUT * 0.5
 		var c := _c(INK if layer == 0 else col)
 		for i in pts.size():
-			_ci.draw_circle(pts[i], rr[i] + grow, c, true, -1.0, true)
+			_ci.draw_circle(pts[i], rr[i] + grow, c, true, -1.0, UI.AA)
 			if i > 0 and pts[i].distance_squared_to(pts[i - 1]) > 0.01:
-				_ci.draw_line(pts[i - 1], pts[i], c, rr[i - 1] + rr[i] + grow * 2.0, true)
+				_ci.draw_line(pts[i - 1], pts[i], c, rr[i - 1] + rr[i] + grow * 2.0, UI.AA)
 	# Cel shading down the under-side of each bone.
 	var shade := _c(_shade_of(col))
 	for bone in [[0, 5, d1 / l1], [6, 11, d2 / l2]]:
@@ -308,9 +308,9 @@ static func _organic(a: Vector2, j: Vector2, b: Vector2, r: Array, col: Color) -
 			w += rr[i]
 		if strip[0].distance_to(strip[strip.size() - 1]) > 8.0:
 			w = w / strip.size() * 0.58
-			_ci.draw_polyline(strip, shade, w, true)
-			_ci.draw_circle(strip[0], w * 0.5, shade, true, -1.0, true)
-			_ci.draw_circle(strip[strip.size() - 1], w * 0.5, shade, true, -1.0, true)
+			_ci.draw_polyline(strip, shade, w, UI.AA)
+			_ci.draw_circle(strip[0], w * 0.5, shade, true, -1.0, UI.AA)
+			_ci.draw_circle(strip[strip.size() - 1], w * 0.5, shade, true, -1.0, UI.AA)
 
 
 # ---------------------------------------------------------------------------
@@ -514,7 +514,7 @@ static func _skirt(j: Dictionary, look: Dictionary) -> void:
 		_stroke(top, bottom.lerp(top, 0.12), INK, 1.4)
 	var loop := PackedVector2Array(hull)
 	loop.append(hull[0])
-	_ci.draw_polyline(loop, _c(INK), OUT, true)
+	_ci.draw_polyline(loop, _c(INK), OUT, UI.AA)
 
 
 static func _cape(j: Dictionary, look: Dictionary, sway: float, lift: float) -> void:
@@ -558,7 +558,7 @@ static func _shield(j: Dictionary, look: Dictionary) -> void:
 	_dot(Vector2.ZERO, 34.0 - OUT * 0.5, metal)
 	_dot(Vector2.ZERO, 27.0, INK)
 	_dot(Vector2.ZERO, 25.5, face)
-	_ci.draw_arc(Vector2.ZERO, 30.5, deg_to_rad(200), deg_to_rad(300), 10, _c(metal.lightened(0.5)), 2.5, true)
+	_ci.draw_arc(Vector2.ZERO, 30.5, deg_to_rad(200), deg_to_rad(300), 10, _c(metal.lightened(0.5)), 2.5, UI.AA)
 	match look["shield"]:
 		"sun":
 			for k in 8:
@@ -716,13 +716,13 @@ static func _head(look: Dictionary, pose: Dictionary, sway: float, lift: float, 
 			var bowl := _arc(0, 0, HEAD_R + 4.0, 152, 340, 12)
 			bowl.append_array(_pts([28.5, -7, 3, -8.5, 1, 5, 10, 11, 7, 22, -3, 20, -7, 9, -13, 15, -22, 16]))
 			_poly(bowl, gear)
-			_ci.draw_arc(Vector2.ZERO, HEAD_R + 0.5, deg_to_rad(215), deg_to_rad(300), 10, _c(gear.lightened(0.5)), 2.5, true)
+			_ci.draw_arc(Vector2.ZERO, HEAD_R + 0.5, deg_to_rad(215), deg_to_rad(300), 10, _c(gear.lightened(0.5)), 2.5, UI.AA)
 			_stroke(Vector2(27, -7.5), Vector2(4, -8.8), look.get("trim", gear.darkened(0.3)), 2.2)
 		"corinthian":
 			var plate := _arc(0, 0, HEAD_R + 4.0, 152, 340, 12)
 			plate.append_array(_pts([29, -5, 29, 12, 24.5, 14, 24.5, 24, 18, 31, 4, 30, -6, 22, -12, 16, -22, 16]))
 			_poly(plate, gear)
-			_ci.draw_arc(Vector2.ZERO, HEAD_R + 0.5, deg_to_rad(215), deg_to_rad(300), 10, _c(gear.lightened(0.45)), 2.5, true)
+			_ci.draw_arc(Vector2.ZERO, HEAD_R + 0.5, deg_to_rad(215), deg_to_rad(300), 10, _c(gear.lightened(0.45)), 2.5, UI.AA)
 			_poly(_pts([6, -7.5, 23, -6.5, 22, -0.5, 8, -1]), Color("140c12"), 2.0)
 			_line(_pts([20.5, -1, 22.5, 12, 21, 26]), INK, 2.4)
 			var ec: Color = look.get("eye_col", Color.WHITE)

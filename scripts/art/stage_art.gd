@@ -82,15 +82,15 @@ static func _poly(flat: Array, col: Color, ox := 0.0, oy := 0.0, ink := 0.0) -> 
 	_ci.draw_colored_polygon(pts, col)
 	if ink > 0.0:
 		pts.append(pts[0])
-		_ci.draw_polyline(pts, INK, ink, true)
+		_ci.draw_polyline(pts, INK, ink, UI.AA)
 
 
 static func _circle(x: float, y: float, r: float, col: Color) -> void:
-	_ci.draw_circle(Vector2(x, y), r, col, true, -1.0, true)
+	_ci.draw_circle(Vector2(x, y), r, col, true, -1.0, UI.AA)
 
 
 static func _line(x0: float, y0: float, x1: float, y1: float, col: Color, w: float) -> void:
-	_ci.draw_line(Vector2(x0, y0), Vector2(x1, y1), col, w, true)
+	_ci.draw_line(Vector2(x0, y0), Vector2(x1, y1), col, w, UI.AA)
 
 
 static func _cloud(x: float, y: float, s: float, col: Color) -> void:
@@ -279,7 +279,7 @@ static func _styx() -> void:
 		while x <= 1300.0:
 			pts.append(Vector2(x, y + sin((x + _cam * 0.4) * 0.03 + _t * 1.6 + row * 1.3) * 4.0))
 			x += 40.0
-		_ci.draw_polyline(pts, Color(0.6, 1.0, 0.85, 0.28), 3.0, true)
+		_ci.draw_polyline(pts, Color(0.6, 1.0, 0.85, 0.28), 3.0, UI.AA)
 	# Charon's boat.
 	var bx := fposmod(_t * 14.0, 2300.0) - 200.0 - _cam * 0.4
 	var by := 478.0 + sin(_t * 1.4) * 4.0
@@ -361,7 +361,7 @@ static func _labyrinth() -> void:
 	while x <= 1300.0:
 		thread.append(Vector2(x, 676.0 + sin((x + _cam) * 0.012) * 16.0 + sin((x + _cam) * 0.05) * 3.0))
 		x += 30.0
-	_ci.draw_polyline(thread, Color("c8201e"), 3.5, true)
+	_ci.draw_polyline(thread, Color("c8201e"), 3.5, UI.AA)
 	for wx in [120.0, 1780.0]:
 		_column(_x(wx, 1.0), 110, GROUND_TOP + 4, 90, stone.lightened(0.1), 4.0)
 
@@ -381,12 +381,12 @@ static func _argo() -> void:
 		while x <= 1300.0:
 			pts.append(Vector2(x, y + sin((x + _cam * (0.2 + row * 0.08)) * 0.025 + _t * (1.2 + row * 0.2) + row) * (3.0 + row)))
 			x += 36.0
-		_ci.draw_polyline(pts, Color(1, 1, 1, 0.35), 3.0, true)
+		_ci.draw_polyline(pts, Color(1, 1, 1, 0.35), 3.0, UI.AA)
 	for i in 3:
 		var gx := fposmod(i * 500.0 + _t * 40.0, 1700.0) - 200.0
 		var gy := 190.0 + i * 46.0 + sin(_t * 2.0 + i) * 10.0
 		var flap := sin(_t * 9.0 + i) * 8.0
-		_ci.draw_polyline(PackedVector2Array([Vector2(gx - 16, gy - flap), Vector2(gx, gy), Vector2(gx + 16, gy - flap)]), INK, 3.0, true)
+		_ci.draw_polyline(PackedVector2Array([Vector2(gx - 16, gy - flap), Vector2(gx, gy), Vector2(gx + 16, gy - flap)]), INK, 3.0, UI.AA)
 	var bob := sin(_t * 1.1) * 5.0
 	var wood := Color("a8743e")
 	# Mast, sail and rigging.

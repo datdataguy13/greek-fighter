@@ -17,11 +17,11 @@ static func _poly(flat: Array, col: Color, ink := 3.0) -> void:
 	_ci.draw_colored_polygon(pts, col)
 	if ink > 0.0:
 		pts.append(pts[0])
-		_ci.draw_polyline(pts, INK, ink, true)
+		_ci.draw_polyline(pts, INK, ink, UI.AA)
 
 
 static func _circle(x: float, y: float, r: float, col: Color) -> void:
-	_ci.draw_circle(Vector2(x, y), r, col, true, -1.0, true)
+	_ci.draw_circle(Vector2(x, y), r, col, true, -1.0, UI.AA)
 
 
 static func _ball(x: float, y: float, r: float, col: Color) -> void:
@@ -30,7 +30,7 @@ static func _ball(x: float, y: float, r: float, col: Color) -> void:
 
 
 static func _line(x0: float, y0: float, x1: float, y1: float, col: Color, w: float) -> void:
-	_ci.draw_line(Vector2(x0, y0), Vector2(x1, y1), col, w, true)
+	_ci.draw_line(Vector2(x0, y0), Vector2(x1, y1), col, w, UI.AA)
 
 
 static func _zigzag(from: Vector2, to: Vector2, steps: int, amp: float, seed: float) -> PackedVector2Array:
@@ -63,7 +63,7 @@ static func projectile(ci: CanvasItem, p: Dictionary, pos: Vector2, floor_y: flo
 		# Telegraph on the ground where a delayed strike will land.
 		var pulse := 0.5 + 0.5 * sin(t * 30.0)
 		ci.draw_set_transform(Vector2(pos.x, floor_y), 0.0, Vector2(1.0, 0.25))
-		ci.draw_arc(Vector2.ZERO, p["w"] * 0.6, 0.0, TAU, 24, Color(1, 0.9, 0.4, 0.4 + 0.5 * pulse), 6.0, true)
+		ci.draw_arc(Vector2.ZERO, p["w"] * 0.6, 0.0, TAU, 24, Color(1, 0.9, 0.4, 0.4 + 0.5 * pulse), 6.0, UI.AA)
 		_circle(0, 0, p["w"] * 0.45 * pulse, Color(1, 0.9, 0.4, 0.25))
 		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
@@ -176,9 +176,9 @@ static func projectile(ci: CanvasItem, p: Dictionary, pos: Vector2, floor_y: flo
 			for k in (3 if kind == "megabolt" else 1):
 				var ox := (k - 1) * wide * 0.3 if kind == "megabolt" else 0.0
 				var pts := _zigzag(Vector2(ox + sin(t * 50.0 + k) * 10.0, top), Vector2(ox, 0), 9, wide * 0.22, floor(t * 30.0) + k)
-				ci.draw_polyline(pts, Color(1, 0.95, 0.5, 0.35), wide * 0.5, true)
-				ci.draw_polyline(pts, Color("fff4a8"), 14.0, true)
-				ci.draw_polyline(pts, Color.WHITE, 5.0, true)
+				ci.draw_polyline(pts, Color(1, 0.95, 0.5, 0.35), wide * 0.5, UI.AA)
+				ci.draw_polyline(pts, Color("fff4a8"), 14.0, UI.AA)
+				ci.draw_polyline(pts, Color.WHITE, 5.0, UI.AA)
 			_circle(0, 0, wide * 0.5, Color(1, 0.95, 0.6, 0.5))
 			ci.draw_colored_polygon(_burst(wide * 0.6, wide * 0.25, 8, t * 20.0), Color("fff4a8"))
 		"pillar":
@@ -190,7 +190,7 @@ static func projectile(ci: CanvasItem, p: Dictionary, pos: Vector2, floor_y: flo
 					Color("7a3ad0") if k % 2 == 0 else Color("b86af0"), 0.0)
 			_poly([-w2 * 0.2, 0, -w2 * 0.1, -floor_y * 0.5, 0, -floor_y * 0.75, w2 * 0.1, -floor_y * 0.5, w2 * 0.2, 0], Color("e8d0ff"), 0.0)
 			ci.draw_set_transform(pos, 0.0, Vector2(1.0, 0.25))
-			ci.draw_arc(Vector2.ZERO, w2 * 0.6, 0.0, TAU, 24, Color("b86af0"), 8.0, true)
+			ci.draw_arc(Vector2.ZERO, w2 * 0.6, 0.0, TAU, 24, Color("b86af0"), 8.0, UI.AA)
 		"hands":
 			var up := minf(1.0, age / 4.0)
 			for k in [-28.0, 4.0, 34.0]:
@@ -241,16 +241,16 @@ static func effect(ci: CanvasItem, e: Dictionary) -> void:
 			var outer := _burst(64.0, 26.0, 9, 0.0)
 			ci.draw_colored_polygon(outer, Color(e["col"], a))
 			outer.append(outer[0])
-			ci.draw_polyline(outer, Color(INK, a), 3.5, true)
+			ci.draw_polyline(outer, Color(INK, a), 3.5, UI.AA)
 			ci.draw_colored_polygon(_burst(40.0, 16.0, 9, 0.35), Color(1, 0.95, 0.55, a))
 			ci.draw_colored_polygon(_burst(20.0, 9.0, 9, 0.0), Color(1, 1, 1, a))
 		"block":
 			var a2 := 1.0 - u
 			ci.draw_set_transform(pos, 0.0, Vector2(size, size))
-			ci.draw_arc(Vector2.ZERO, 20.0 + u * 46.0, 0.0, TAU, 24, Color(0.7, 0.9, 1.0, a2), 7.0 * (1.0 - u) + 1.0, true)
+			ci.draw_arc(Vector2.ZERO, 20.0 + u * 46.0, 0.0, TAU, 24, Color(0.7, 0.9, 1.0, a2), 7.0 * (1.0 - u) + 1.0, UI.AA)
 			for i in 6:
 				var d := Vector2.RIGHT.rotated(i * TAU / 6.0 + e["rot"])
-				ci.draw_line(d * (24.0 + u * 30.0), d * (40.0 + u * 50.0), Color(1, 1, 1, a2), 4.0, true)
+				ci.draw_line(d * (24.0 + u * 30.0), d * (40.0 + u * 50.0), Color(1, 1, 1, a2), 4.0, UI.AA)
 		"dust":
 			ci.draw_set_transform(pos, 0.0, Vector2.ONE)
 			for i in 4:
@@ -258,7 +258,7 @@ static func effect(ci: CanvasItem, e: Dictionary) -> void:
 				_circle(dx, -u * 18.0 - (i % 2) * 6.0, (15.0 - u * 9.0) * size, Color(0.92, 0.88, 0.8, 0.6 * (1.0 - u)))
 		"ring":
 			ci.draw_set_transform(pos, 0.0, Vector2(size, size))
-			ci.draw_arc(Vector2.ZERO, 16.0 + u * 90.0, 0.0, TAU, 28, Color(e["col"], 1.0 - u), 9.0 * (1.0 - u) + 1.0, true)
+			ci.draw_arc(Vector2.ZERO, 16.0 + u * 90.0, 0.0, TAU, 28, Color(e["col"], 1.0 - u), 9.0 * (1.0 - u) + 1.0, UI.AA)
 		"word":
 			var pop := 1.0 + 0.5 * maxf(0.0, 1.0 - u * 5.0)
 			var a3 := 1.0 if u < 0.7 else 1.0 - (u - 0.7) / 0.3

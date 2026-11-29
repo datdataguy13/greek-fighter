@@ -135,8 +135,8 @@ func _draw_marks(over: Node2D) -> void:
 	for i in pips.size():
 		var p := pips[i].position
 		if i < st["idx"]:
-			over.draw_line(p + Vector2(8, 8), p + Vector2(PIP - 8, PIP - 8), UI.RED, 6.0, true)
-			over.draw_line(p + Vector2(PIP - 8, 8), p + Vector2(8, PIP - 8), UI.RED, 6.0, true)
+			over.draw_line(p + Vector2(8, 8), p + Vector2(PIP - 8, PIP - 8), UI.RED, 6.0, UI.AA)
+			over.draw_line(p + Vector2(PIP - 8, 8), p + Vector2(8, PIP - 8), UI.RED, 6.0, UI.AA)
 		elif i > st["idx"]:
 			var last := i == Story.FIGHTS - 1
 			UI.text(over, Vector2(p.x, p.y + 38), "!" if last else "?", 34, UI.RED if last else Color("9aa4c0"), HORIZONTAL_ALIGNMENT_CENTER, PIP)

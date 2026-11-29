@@ -12,6 +12,11 @@ const P_COL := [Color("e23b2e"), Color("3b7be2")]
 const W := 1280.0
 const H := 720.0
 
+# Smooth (antialiased) edges on lines and circles. The Raspberry Pi build
+# (export feature "pi") turns them off: they triple the triangles drawn each
+# frame, more than the Pi's GPU keeps up with. GF_PI=1 previews that look.
+static var AA := not (OS.has_feature("pi") or OS.has_environment("GF_PI"))
+
 static var _font: Font
 
 
@@ -85,7 +90,7 @@ static func bubble(ci: CanvasItem, r: Rect2, tail: Vector2, lines: PackedStringA
 	var tri := PackedVector2Array([base + Vector2(-22, 0), tail, base + Vector2(22, 0)])
 	ci.draw_rect(Rect2(r.position + Vector2(6, 7), r.size), Color(0, 0, 0, 0.35))
 	ci.draw_colored_polygon(tri, CREAM)
-	ci.draw_polyline(tri, INK, 5.0, true)
+	ci.draw_polyline(tri, INK, 5.0, UI.AA)
 	ci.draw_rect(r, CREAM)
 	ci.draw_rect(r, INK, false, 5.0)
 	ci.draw_line(base + Vector2(-19, 0), base + Vector2(19, 0), CREAM, 7.0)

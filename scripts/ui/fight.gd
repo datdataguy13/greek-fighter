@@ -129,8 +129,11 @@ func _physics_process(delta: float) -> void:
 			hp_lag[i] = maxf(ratio, hp_lag[i] - 0.012)
 		hp_lag[i] = maxf(hp_lag[i], ratio)
 		combos[i]["t"] = maxi(0, combos[i]["t"] - 1)
-		portraits[i].mouth = 2 if sim.f[i].st in [FighterSim.St.HITSTUN, FighterSim.St.LAUNCH, FighterSim.St.DOWN, FighterSim.St.KO] else (3 if sim.f[i].st == FighterSim.St.WIN else 0)
-		portraits[i].queue_redraw()
+		var mouth := 2 if sim.f[i].st in [FighterSim.St.HITSTUN, FighterSim.St.LAUNCH, FighterSim.St.DOWN, FighterSim.St.KO] else (3 if sim.f[i].st == FighterSim.St.WIN else 0)
+		# Each portrait is a whole fighter drawing; only rebuild it when the face changes.
+		if mouth != portraits[i].mouth:
+			portraits[i].mouth = mouth
+			portraits[i].queue_redraw()
 	queue_redraw()
 
 
@@ -329,8 +332,8 @@ func _draw_hud() -> void:
 		UI.text(self, Vector2(tag_x, BAR_Y + BAR_H + 32), _label(i), 22, UI.P_COL[i].lightened(0.3))
 		for w in FightSim.WINS_NEEDED:
 			var wx := (UI.W * 0.5 - 86.0 - w * 30.0) if i == 0 else (UI.W * 0.5 + 86.0 + w * 30.0)
-			draw_circle(Vector2(wx, BAR_Y + BAR_H + 22), 11.0, UI.INK, true, -1.0, true)
-			draw_circle(Vector2(wx, BAR_Y + BAR_H + 22), 7.5, UI.GOLD if f.wins > w else Color("4a4458"), true, -1.0, true)
+			draw_circle(Vector2(wx, BAR_Y + BAR_H + 22), 11.0, UI.INK, true, -1.0, UI.AA)
+			draw_circle(Vector2(wx, BAR_Y + BAR_H + 22), 7.5, UI.GOLD if f.wins > w else Color("4a4458"), true, -1.0, UI.AA)
 
 		# Super meter.
 		var mw := 280.0
@@ -353,9 +356,9 @@ func _draw_hud() -> void:
 
 	# Timer.
 	var tc := Vector2(UI.W * 0.5, BAR_Y + 18)
-	draw_circle(tc, 50.0, UI.INK, true, -1.0, true)
-	draw_circle(tc, 44.0, Color("2a3350"), true, -1.0, true)
-	draw_arc(tc, 44.0, 0.0, TAU, 40, UI.GOLD, 4.0, true)
+	draw_circle(tc, 50.0, UI.INK, true, -1.0, UI.AA)
+	draw_circle(tc, 44.0, Color("2a3350"), true, -1.0, UI.AA)
+	draw_arc(tc, 44.0, 0.0, TAU, 40, UI.GOLD, 4.0, UI.AA)
 	var secs := sim.seconds_left()
 	UI.text(self, Vector2(tc.x - 60, tc.y + 22), "%02d" % secs, 58, UI.RED if secs <= 10 else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 120)
 

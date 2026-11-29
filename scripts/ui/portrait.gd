@@ -3,6 +3,11 @@ extends Control
 
 # A clipped head-and-shoulders view of a fighter, drawn with the same Rig as
 # the in-game character so it stays crisp at any size.
+#
+# The Rig drawing is a whole fighter (hundreds of shapes), so it is painted
+# once into a small off-screen image and the portrait just shows that image.
+# It is repainted only when the portrait is asked to redraw (queue_redraw),
+# i.e. when its look, mouth or dimming changes.
 
 var look := {}
 var bg := Color("2a3350")
@@ -13,10 +18,20 @@ var dim := false
 var border := Color("17121c")
 var border_w := 4.0
 
+var _vp: SubViewport
+var _painter: Node2D
+
 
 func _init() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vp = SubViewport.new()
+	_vp.disable_3d = true
+	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_painter = Node2D.new()
+	_painter.draw.connect(_paint)
+	_vp.add_child(_painter)
+	add_child(_vp)
 
 
 func set_look(p_look: Dictionary) -> void:
@@ -25,8 +40,17 @@ func set_look(p_look: Dictionary) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), bg)
-	UI.halftone(self, Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10), 16.0)
+	# Repaint the off-screen image this frame, then show it.
+	_vp.size = Vector2i(size.ceil())
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_painter.queue_redraw()
+	draw_texture(_vp.get_texture(), Vector2.ZERO)
+
+
+func _paint() -> void:
+	var ci := _painter
+	ci.draw_rect(Rect2(Vector2.ZERO, size), bg)
+	UI.halftone(ci, Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10), 16.0)
 	if not look.is_empty():
 		var pose: Dictionary = Poses.pose("stand").duplicate()
 		pose["mouth"] = mouth
@@ -38,5 +62,5 @@ func _draw() -> void:
 		if dim:
 			opts["flash"] = 0.6
 			opts["flash_col"] = Color("30303a")
-		Rig.draw(self, Transform2D(0.0, Vector2(s * sign, s), 0.0, anchor), look, pose, opts)
-	draw_rect(Rect2(Vector2.ZERO, size), border, false, border_w)
+		Rig.draw(ci, Transform2D(0.0, Vector2(s * sign, s), 0.0, anchor), look, pose, opts)
+	ci.draw_rect(Rect2(Vector2.ZERO, size), border, false, border_w)
