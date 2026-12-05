@@ -548,7 +548,10 @@ func _draw_over() -> void:
 		UI.centered(self, 210, w["name"].to_upper() + " WINS!", 130, UI.GOLD)
 		UI.centered(self, 270, w["title"].to_upper(), 34, UI.CREAM)
 		UI.centered(self, 350, "\"%s\"" % quote, 34, Color("ffe9a8"))
-		if story:
+		if story and sim.match_winner == 0 and Story.after(game.session) != "":
+			# The final opponent gets the last word.
+			UI.centered(self, 410, "%s:  \"%s\"" % [sim.f[1].def["name"].to_upper(), Story.after(game.session)], 30, Color("9ad0ff"))
+		elif story:
 			UI.centered(self, 410, "FIGHT %d OF %d WON" % [game.session["story"]["idx"] + 1, Story.FIGHTS], 30, Color("9ad0ff"))
 	if over_t > 50:
 		_draw_menu_items(over_items, 470)

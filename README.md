@@ -67,7 +67,9 @@ down" needs the stick back to neutral in between.
 - **Story mode:** pick a fighter and win ten fights across the arenas. Fights
   1-8 are drawn at random, fight 9 is your fighter's rival and fight 10 is their
   final battle. Before each fight a versus screen shows the arena, what the
-  opponent has to say and a tip for beating them. Lose and you can continue
+  opponent has to say and a tip for beating them; before the rival and the
+  final battle the two fighters have a few words first, and the beaten final
+  opponent gets the last word. Lose and you can continue
   (the CPU eases off a little each time); win all ten for your fighter's ending.
   The CPU LEVEL setting on the title screen sets how hard the journey is.
 - **2 player versus**, **1 player vs CPU** and **watch CPU vs CPU**.

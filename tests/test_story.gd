@@ -17,9 +17,10 @@ func _initialize() -> void:
 	var ladders_ok := true
 	var tours := true
 	var arms_ok := true
+	var talks_ok := true
 	for id: String in Looks.ORDER:
 		var d: Dictionary = Story.DATA.get(id, {})
-		for key in ["home", "taunts", "tip", "intro", "rival", "rival_line", "boss", "boss_line", "ending_title", "ending"]:
+		for key in ["home", "taunts", "tip", "intro", "rival", "rival_talk", "boss", "boss_talk", "boss_after", "ending_title", "ending"]:
 			if not d.has(key):
 				complete = false
 		if not complete:
@@ -29,6 +30,17 @@ func _initialize() -> void:
 		for home in d["home"]:
 			if home not in stages:
 				complete = false
+		# Conversations are 3-4 lines that each fit the versus screen's
+		# speech bubble, and the final opponent's last word fits on one line.
+		for kind in ["rival_talk", "boss_talk"]:
+			var talk: Array = d[kind]
+			if talk.size() < 3 or talk.size() > 4:
+				talks_ok = false
+			for line: String in talk:
+				if UI.wrap(line, 28, 400.0).size() > 4:
+					talks_ok = false
+		if d["boss_after"] == "" or UI.width("%s:  \"%s\"" % ["HIPPOLYTA", d["boss_after"]], 30) > UI.W - 80:
+			talks_ok = false
 
 		for run in 20:
 			var session := {"ids": [id, "zeus"], "level_idx": 1, "level": 0.5, "stage": "olympus"}
@@ -51,7 +63,8 @@ func _initialize() -> void:
 			var last := -9.0
 			for i in Story.FIGHTS:
 				Story.setup_fight(session)
-				if session["level"] < last or session["level"] > 1.0 or Story.quote(session) == "":
+				if session["level"] < last or session["level"] > 1.0 or Story.talk(session).is_empty() \
+						or (Story.after(session) != "") != (i == Story.FIGHTS - 1):
 					ladders_ok = false
 				last = session["level"]
 				if Story.advance(session) != (i == Story.FIGHTS - 1):
@@ -71,6 +84,9 @@ func _initialize() -> void:
 					arms_ok = false
 	_expect(complete, "every fighter has a complete story (taunts, tip, intro, rival, final battle, ending)")
 	_expect(ladders_ok, "every journey is 10 different opponents, rival 9th, final battle last, getting harder")
+	_expect(talks_ok, "the rival and final fights open with a 3-4 line conversation, and every line fits")
+	_expect(Story.DATA["medea"]["boss"] == "jason" and Story.DATA["jason"]["boss"] == "medea",
+		"Jason and Medea are each other's final battle")
 	_expect(tours, "every journey visits at least 5 different arenas")
 	_expect(arms_ok, "no pose bends an elbow or a knee the wrong way")
 

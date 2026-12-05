@@ -3,17 +3,24 @@ extends Node2D
 
 # Story mode's "loading screen": who you are about to fight and where, what
 # they have to say about it, a tip for beating them, and how far along the
-# journey you are.
+# journey you are. Before the rival and the final battle the two fighters
+# talk it over, one speech bubble at a time.
 
 const PIP := 50.0
 const PIP_GAP := 8.0
+const BUBBLE_Y := 268.0
+const LINE_H := 33.0
+const TYPE_SPEED := 2      # letters per frame
+const IDLE_NEXT := 60 * 10 # frames before a line moves on by itself
 
 var game: Game
 var time := 0.0
 var t := 0
 var fight := {}
-var quote_lines := PackedStringArray()
-var quote_len := 0
+var talk: Array = []      # [speaker, wrapped lines, letter count]
+var line_i := 0
+var line_t := 0           # frames since the current line began
+var bubble_lines := 1     # the tallest bubble, so the tip stays put
 var tip_lines := PackedStringArray()
 var stage_name := ""
 var pips: Array[Portrait] = []
@@ -29,9 +36,13 @@ var fighter_layers: Array[Layer] = []
 func _ready() -> void:
 	Story.setup_fight(game.session)
 	fight = Story.fight(game.session)
-	quote_lines = UI.wrap(Story.quote(game.session), 28, 400.0)
-	for line in quote_lines:
-		quote_len += line.length()
+	for said: Array in Story.talk(game.session):
+		var wrapped := UI.wrap(said[1], 28, 400.0)
+		var n := 0
+		for line in wrapped:
+			n += line.length()
+		talk.append([said[0], wrapped, n])
+		bubble_lines = maxi(bubble_lines, wrapped.size())
 	tip_lines = UI.wrap("TIP:  " + Story.DATA[fight["opp"]]["tip"], 22, 470.0)
 	for s in StageArt.LIST:
 		if s["id"] == fight["stage"]:
@@ -67,16 +78,20 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	time += delta
 	t += 1
-	if t > 30 and Controls.confirm():
-		if (t - 30) * 2 < quote_len:
-			t = 31 + quote_len / 2  # first press finishes the sentence
-		else:
-			Sfx.play("ok")
-			game.goto("fight")
-			return
-	if t > 60 * 20:
-		game.goto("fight")
-		return
+	if t > 30:
+		line_t += 1
+		var typed: bool = line_t * TYPE_SPEED >= talk[line_i][2]
+		if Controls.confirm() and not typed:
+			line_t = talk[line_i][2] / TYPE_SPEED + 1  # first press finishes the line
+		elif Controls.confirm() or line_t > IDLE_NEXT:
+			if line_i < talk.size() - 1:
+				line_i += 1
+				line_t = 0
+				Sfx.play("move")
+			else:
+				Sfx.play("ok")
+				game.goto("fight")
+				return
 	if layered:
 		_place_layers()
 	queue_redraw()
@@ -147,10 +162,8 @@ func _draw() -> void:
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 
 	if t > 30:
-		var h := 40.0 + quote_lines.size() * 33.0
-		var r := Rect2(UI.W * 0.5 - 225.0, 268, 450, h)
-		UI.bubble(self, r, Vector2(r.end.x + 46.0, r.end.y + 36.0), quote_lines, 28, (t - 30) * 2)
-		var y := r.end.y + 66.0
+		_draw_bubble(ids)
+		var y := BUBBLE_Y + 40.0 + bubble_lines * LINE_H + 66.0
 		for line in tip_lines:
 			UI.text(self, Vector2(0, y), line, 22, Color("9ad0ff"), HORIZONTAL_ALIGNMENT_CENTER, UI.W, 3)
 			y += 26.0
@@ -161,7 +174,25 @@ func _draw() -> void:
 		if i == st["idx"]:
 			var g := 4.0 + sin(time * 9.0) * 1.5
 			draw_rect(Rect2(p - Vector2(g, g), Vector2(PIP, PIP) + Vector2(g, g) * 2.0), UI.GOLD, false, 5.0)
-	UI.centered(self, 708, "PUNCH = FIGHT!", 20, Color("9aa4c0"))
+	var more := t > 30 and line_i < talk.size() - 1
+	UI.centered(self, 708, "PUNCH = NEXT" if more else "PUNCH = FIGHT!", 20, Color("9aa4c0"))
+
+
+# The line being said, in a bubble nudged towards whoever says it, with its
+# tail pointing at them and their name on top. A lone taunt needs no name.
+func _draw_bubble(ids: Array) -> void:
+	var said: Array = talk[line_i]
+	var who: int = said[0]
+	var lines: PackedStringArray = said[1]
+	var side := -1.0 if who == 0 else 1.0
+	var h := 40.0 + lines.size() * LINE_H
+	var r := Rect2(UI.W * 0.5 - 225.0 + side * 30.0, BUBBLE_Y, 450, h)
+	var tail_x := r.position.x - 46.0 if who == 0 else r.end.x + 46.0
+	UI.bubble(self, r, Vector2(tail_x, r.end.y + 36.0), lines, 28, line_t * TYPE_SPEED)
+	if talk.size() > 1:
+		var name: String = Roster.get_def(ids[who])["name"].to_upper()
+		var align := HORIZONTAL_ALIGNMENT_LEFT if who == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+		UI.text(self, Vector2(r.position.x + 6.0, r.position.y - 10.0), name, 26, UI.P_COL[who].lightened(0.45), align, r.size.x - 12.0, 4)
 
 
 # Crosses on beaten opponents and question marks on the ones still to come.

@@ -11,7 +11,11 @@ extends RefCounted
 #   taunts       what they say before a fight when they are the opponent
 #   tip          advice shown to the player who is about to face them
 #   intro        the opening of their own journey
-#   rival, boss  who they meet in fights 9 and 10, and what those two say
+#   rival, boss  who they meet in fights 9 and 10
+#   rival_talk, boss_talk
+#                what is said before those two fights: lines that take turns,
+#                the opponent first
+#   boss_after   what the final opponent says after losing
 #   ending       how their journey ends
 
 const FIGHTS := 10
@@ -28,8 +32,18 @@ const DATA := {
 		"intro": ["A rumor has reached Olympus: the mortals think the king of the gods has gone soft.",
 			"Zeus has cancelled his afternoon, polished his best thunderbolt and gone down the mountain.",
 			"Ten challengers. One point to prove. Loudly."],
-		"rival": "poseidon", "rival_line": "The sky was MY first choice, little brother. We drew lots. I want a recount.",
-		"boss": "hades", "boss_line": "You got the sky. Poseidon got the sea. I got a basement. Let's talk about that.",
+		"rival": "poseidon",
+		"rival_talk": [
+			"The sky was MY first choice, little brother. We drew lots. I want a recount.",
+			"That was three thousand years ago. Let it go.",
+			"The sea never lets anything go. Ask any shipwreck."],
+		"boss": "hades",
+		"boss_talk": [
+			"You got the sky. Poseidon got the sea. I got a basement. Let's talk about that.",
+			"It's a very big basement. It has a lovely river.",
+			"It's a river of the DEAD, Zeus.",
+			"...Fine. Whoever wins today picks first next time."],
+		"boss_after": "Best of five? ...Fine. Keep the sky. I'm keeping the dog.",
 		"ending_title": "King of Everything (Terms Apply)",
 		"ending": ["Ten challengers, ten thunderbolts. Nobody calls Zeus soft any more.",
 			"He returned to Olympus in triumph, already rehearsing the story for the feast.",
@@ -44,8 +58,18 @@ const DATA := {
 		"intro": ["Athens once chose an olive tree over a perfectly good saltwater spring. Poseidon has not let it go.",
 			"Now he is leaving the sea to remind the world who shakes the earth.",
 			"Ten opponents stand between him and the top of Olympus."],
-		"rival": "athena", "rival_line": "Still sulking about Athens, uncle? It was a salt spring. Nobody could drink it.",
-		"boss": "zeus", "boss_line": "You want my throne? You'd only get it wet. Go home, brother.",
+		"rival": "athena",
+		"rival_talk": [
+			"Still sulking about Athens, uncle? It was a salt spring. Nobody could drink it.",
+			"It was a GIFT. You can't drink an olive either.",
+			"You can press one. It's called planning ahead."],
+		"boss": "zeus",
+		"boss_talk": [
+			"You want my throne? You'd only get it wet. Go home, brother.",
+			"Most of the world is already mine. I'm here for the dry bit.",
+			"That's not how sharing works.",
+			"Then let the tide decide."],
+		"boss_after": "One afternoon. Then I want it back. And dry it off first.",
 		"ending_title": "Lord of the Seas and, Briefly, the Sky",
 		"ending": ["Poseidon sat on the throne of Olympus for one whole afternoon.",
 			"It was dry. It was quiet. There was not a single dolphin.",
@@ -60,8 +84,19 @@ const DATA := {
 		"intro": ["For the first time in three thousand years, Hades has taken a day off.",
 			"He has a short list of people to visit and a very long memory.",
 			"Ten fights, then home before anyone notices the paperwork piling up."],
-		"rival": "heracles", "rival_line": "Is this about the dog? I brought him back! Mostly in one piece!",
-		"boss": "zeus", "boss_line": "Brother! You never visit. ...Oh. It's THAT kind of visit.",
+		"rival": "heracles",
+		"rival_talk": [
+			"Is this about the dog? I brought him back! Mostly in one piece!",
+			"He came home sunburned on all three noses.",
+			"He LIKED it up here! He chased a chariot!",
+			"He has howled at the sky every night since."],
+		"boss": "zeus",
+		"boss_talk": [
+			"Brother! You never visit. ...Oh. It's THAT kind of visit.",
+			"Three thousand years of paperwork, Zeus. Not one thank-you card.",
+			"I sent a card! ...Did Hermes not deliver it?",
+			"Hermes is VERY scared of my dog."],
+		"boss_after": "All right, all right! Thank you! The card's in the post!",
 		"ending_title": "A Well-Earned Holiday",
 		"ending": ["Hades stood on top of Olympus, victorious. It was bright, loud and smelled of ambrosia.",
 			"He hated it.",
@@ -76,8 +111,18 @@ const DATA := {
 		"intro": ["Athena has written a 400-page plan for a peaceful, well-organized Greece.",
 			"Nobody has read it. So she is going to explain it in person.",
 			"Ten opponents. Ten lessons. There will be a quiz."],
-		"rival": "poseidon", "rival_line": "Niece. Your city still smells of olives. I'm here about the recount.",
-		"boss": "ares", "boss_line": "You think. I smash. Let's find out which one works, sister.",
+		"rival": "poseidon",
+		"rival_talk": [
+			"Niece. Your city still smells of olives. I'm here about the recount.",
+			"The people voted, uncle. It's called democracy. My idea, actually.",
+			"Then I vote we settle it with a tidal wave."],
+		"boss": "ares",
+		"boss_talk": [
+			"You think. I smash. Let's find out which one works, sister.",
+			"We found out at Troy. And again at Troy. And a third time, at Troy.",
+			"Troy doesn't count. You cheated. You had a PLAN.",
+			"Yes. That's rather the point."],
+		"boss_after": "...Can I see the diagram? Just the bit where I lose.",
 		"ending_title": "Class Dismissed",
 		"ending": ["Ares was last seen face-down in the sand, finally quiet.",
 			"With every god and hero out of arguments, Athena's plan passed without a single vote against.",
@@ -92,8 +137,18 @@ const DATA := {
 		"intro": ["Greece is at peace. Ares is BORED.",
 			"Somewhere out there are ten people who haven't been punched yet.",
 			"He intends to fix that before lunch."],
-		"rival": "athena", "rival_line": "Brother. I've drawn a diagram of how this fight goes. You're the one lying down.",
-		"boss": "zeus", "boss_line": "Son, we've talked about this. Use your words. ...No? Fine. Thunder it is.",
+		"rival": "athena",
+		"rival_talk": [
+			"Brother. I've drawn a diagram of how this fight goes. You're the one lying down.",
+			"I can't read diagrams.",
+			"I know. That's why I drew it in crayon."],
+		"boss": "zeus",
+		"boss_talk": [
+			"Son, we've talked about this. Use your words. ...No? Fine. Thunder it is.",
+			"Words are boring. Thunder is LOUD.",
+			"When I win, you're mucking out the horses of the sun.",
+			"And when I win, I get to fight YOU again tomorrow!"],
+		"boss_after": "Same time tomorrow? ...Please say no.",
 		"ending_title": "The Last Fight",
 		"ending": ["Ares won. Then he looked around for the next fight, and there wasn't one.",
 			"He had beaten everybody. It was the worst day of his life.",
@@ -108,8 +163,18 @@ const DATA := {
 		"intro": ["Someone has been tramping through Artemis's sacred forest. Loudly. With a club.",
 			"The trail leads right across Greece.",
 			"Ten trespassers are about to learn what the 'keep out' sign was for."],
-		"rival": "atalanta", "rival_line": "You taught me everything, my lady. Let me show you I was listening.",
-		"boss": "heracles", "boss_line": "The golden deer? I only borrowed it! It was a labor! I had a note from the king!",
+		"rival": "atalanta",
+		"rival_talk": [
+			"You taught me everything, my lady. Let me show you I was listening.",
+			"I taught you to hunt boars, not goddesses.",
+			"You said always aim for the biggest beast in the forest."],
+		"boss": "heracles",
+		"boss_talk": [
+			"The golden deer? I only borrowed it! It was a labor! I had a note from the king!",
+			"A note. From a mortal king. About MY deer.",
+			"It was a very official note! It had a seal on it!",
+			"Then I suggest you hide behind it."],
+		"boss_after": "I'll bring the deer back. With a carrot. Two carrots!",
 		"ending_title": "Peace and Quiet",
 		"ending": ["Heracles gave back the golden hind, with a written apology. The spelling was terrible.",
 			"Artemis asked the gods for one prize: a forest where nobody is allowed to bother her.",
@@ -124,8 +189,18 @@ const DATA := {
 		"intro": ["Hermes has ten urgent deliveries for ten very grumpy people.",
 			"Every one of the packages is a punch.",
 			"He plans to be done by noon. He has a reputation to keep."],
-		"rival": "atalanta", "rival_line": "They call you the fastest alive. I've never lost a race. One of us is about to be wrong.",
-		"boss": "zeus", "boss_line": "Hermes! About time. Where's my... what do you mean, 'this message is from you'?",
+		"rival": "atalanta",
+		"rival_talk": [
+			"They call you the fastest alive. I've never lost a race. One of us is about to be wrong.",
+			"Technically I'm not alive. I'm immortal. Loophole.",
+			"Then you'll have forever to get over it."],
+		"boss": "zeus",
+		"boss_talk": [
+			"Hermes! About time. Where's my... what do you mean, 'this message is from you'?",
+			"'Dear Zeus. I would like one day off. Love, your favorite messenger.'",
+			"Request denied. Now fetch my sandals.",
+			"Then I'll deliver my reply by hand. Both hands."],
+		"boss_after": "Fine! One day! ...Wait. Who delivers MY mail?",
 		"ending_title": "Signed, Sealed, Delivered",
 		"ending": ["The last message was for Zeus himself. It read: 'I would like one day off. Please.'",
 			"Zeus, flat on his back, was in no position to say no.",
@@ -140,8 +215,18 @@ const DATA := {
 		"intro": ["Achilles was promised a choice: a long quiet life, or a short one full of glory.",
 			"He has spotted a loophole. Win so much that the poets can't keep up.",
 			"Ten fights should about do it."],
-		"rival": "hippolyta", "rival_line": "The great Achilles. My Amazons have a bet on how long you'll last. I took 'not very'.",
-		"boss": "ares", "boss_line": "A mortal who loves war as much as I do? I'm almost proud. Now show me that heel.",
+		"rival": "hippolyta",
+		"rival_talk": [
+			"The great Achilles. My Amazons have a bet on how long you'll last. I took 'not very'.",
+			"I'll last forever. The poets will see to that.",
+			"The poets aren't here. My axe is."],
+		"boss": "ares",
+		"boss_talk": [
+			"A mortal who loves war as much as I do? I'm almost proud. Now show me that heel.",
+			"Come and find it. Nobody has yet.",
+			"Everybody knows where it is! It's in the NAME!",
+			"Then why do you keep aiming at my head?"],
+		"boss_after": "Ha! Tell the poets the god of war said 'well fought'.",
 		"ending_title": "A Long Life and the Glory Too",
 		"ending": ["Achilles had beaten the god of war. The Fates tore up his prophecy and started again.",
 			"Homer needed twenty-four extra books to fit it all in.",
@@ -156,8 +241,19 @@ const DATA := {
 		"intro": ["Odysseus set sail for home ten years ago. He is, in fairness, quite close now.",
 			"Just ten small detours stand between him and Ithaca.",
 			"He has a plan. He always has a plan."],
-		"rival": "achilles", "rival_line": "The horse was YOUR idea? Nine years I fought at those walls. We could have done the horse on day one!",
-		"boss": "poseidon", "boss_line": "You blinded my son, bragged about it, and told him your ADDRESS. The sea remembers, 'Nobody'.",
+		"rival": "achilles",
+		"rival_talk": [
+			"The horse was YOUR idea? Nine years I fought at those walls. We could have done the horse on day one!",
+			"On day one we didn't have enough wood.",
+			"There's a FOREST right next to Troy!",
+			"...I didn't say it was a good reason."],
+		"boss": "poseidon",
+		"boss_talk": [
+			"You blinded my son, bragged about it, and told him your ADDRESS. The sea remembers, 'Nobody'.",
+			"In my defense, he was eating my crew.",
+			"He's a growing boy!",
+			"He's forty feet tall. He's done growing."],
+		"boss_after": "Go home, Nobody. And never, EVER write to my son.",
 		"ending_title": "Home at Last",
 		"ending": ["The sea went calm. For the first time in twenty years, nothing was trying to eat him.",
 			"Odysseus sailed into Ithaca at sunset. Penelope was waiting on the dock.",
@@ -172,8 +268,18 @@ const DATA := {
 		"intro": ["Jason has the Golden Fleece. What he doesn't have is anyone who believes he got it himself.",
 			"So the captain of the Argo is setting out again, this time without the crew.",
 			"Ten fights, all on his own. Probably."],
-		"rival": "heracles", "rival_line": "Little captain! You sailed off without me at Mysia. I had to WALK home!",
-		"boss": "medea", "boss_line": "Hello, Jason. I tamed the bulls. I sang the dragon to sleep. Tell them again who won the Fleece.",
+		"rival": "heracles",
+		"rival_talk": [
+			"Little captain! You sailed off without me at Mysia. I had to WALK home!",
+			"We searched for you all day!",
+			"I was RIGHT THERE. Behind a tree. A big tree."],
+		"boss": "medea",
+		"boss_talk": [
+			"Hello, Jason. I tamed the bulls. I sang the dragon to sleep. Tell them again who won the Fleece.",
+			"WE won it. As a team. I was the team captain.",
+			"You held the bag, Jason.",
+			"It was a very heavy bag!"],
+		"boss_after": "Keep your Fleece. I'm keeping the dragons.",
 		"ending_title": "Captain, My Captain",
 		"ending": ["Jason won all ten fights himself, and he will be telling people about it for years.",
 			"The Argonauts threw him a feast on the deck of the Argo.",
@@ -188,8 +294,18 @@ const DATA := {
 		"intro": ["Atalanta has outrun every suitor, hunter and hero in Greece.",
 			"She has run out of mortals. So now she is racing gods.",
 			"Ten opponents, and not one of them is getting a head start."],
-		"rival": "hermes", "rival_line": "Fastest mortal, meet fastest god. I'd give you a head start, but I'm not that nice.",
-		"boss": "artemis", "boss_line": "You were raised by my bears and taught by my hunters. One last lesson, little one. Catch me.",
+		"rival": "hermes",
+		"rival_talk": [
+			"Fastest mortal, meet fastest god. I'd give you a head start, but I'm not that nice.",
+			"Keep your head start. I'll see you at the finish.",
+			"Cute. I've already been to the finish. Twice."],
+		"boss": "artemis",
+		"boss_talk": [
+			"You were raised by my bears and taught by my hunters. One last lesson, little one. Catch me.",
+			"I've been chasing you since I could walk.",
+			"And you've never caught me once.",
+			"I've never been this close."],
+		"boss_after": "Well run, little one. The bears will be so proud.",
 		"ending_title": "Still Undefeated",
 		"ending": ["Artemis smiled, bowed, and handed over her own silver bow. The lesson was over.",
 			"Hermes asked for a rematch. Then another. He is still asking.",
@@ -204,8 +320,19 @@ const DATA := {
 		"intro": ["Twelve labors finished, and Heracles still isn't allowed on Mount Olympus.",
 			"Apparently there is a thirteenth: prove he belongs among the gods.",
 			"Ten opponents. He has brought the big club."],
-		"rival": "hippolyta", "rival_line": "You. The belt thief. I've been hoping you would come back for the matching sandals.",
-		"boss": "zeus", "boss_line": "My boy! Twelve labors! I'm so proud. But a seat on Olympus isn't given, son. Come and take it.",
+		"rival": "hippolyta",
+		"rival_talk": [
+			"You. The belt thief. I've been hoping you would come back for the matching sandals.",
+			"I ASKED for the belt! You said yes!",
+			"And then your friends attacked my city.",
+			"...That part was Hera's idea."],
+		"boss": "zeus",
+		"boss_talk": [
+			"My boy! Twelve labors! I'm so proud. But a seat on Olympus isn't given, son. Come and take it.",
+			"Twelve labors, Dad. You could have just sent an invitation.",
+			"Your stepmother signs the invitations.",
+			"...Right. Let's fight."],
+		"boss_after": "Pull up a chair, son. Not THAT one. That's Hera's.",
 		"ending_title": "A Seat on Olympus",
 		"ending": ["His travels over and his opponents conquered, Heracles climbed Olympus one last time.",
 			"Zeus picked himself up, laughed like thunder, and pulled up a chair beside his own.",
@@ -220,8 +347,18 @@ const DATA := {
 		"intro": ["The war-belt of the Amazons has been stolen once. Hippolyta got it back.",
 			"Now she is making sure that nobody in Greece ever tries again.",
 			"Ten warriors are about to receive a royal visit."],
-		"rival": "heracles", "rival_line": "Your majesty! About the belt. It was a labor! Nothing personal! ...You look upset.",
-		"boss": "ares", "boss_line": "I gave you that belt, daughter. Show me you still deserve to wear it.",
+		"rival": "heracles",
+		"rival_talk": [
+			"Your majesty! About the belt. It was a labor! Nothing personal! ...You look upset.",
+			"You tore my war-belt, Heracles.",
+			"I sewed it back! I'm very good with a needle!",
+			"You sewed it to my horse."],
+		"boss": "ares",
+		"boss_talk": [
+			"I gave you that belt, daughter. Show me you still deserve to wear it.",
+			"You gave it to me, then let every hero in Greece try to steal it.",
+			"Character building!"],
+		"boss_after": "Ha! THAT'S my daughter!",
 		"ending_title": "Long Live the Queen",
 		"ending": ["Ares sat in the dust and laughed. 'Keep it,' he said. 'It was always yours.'",
 			"Hippolyta rode home to a feast that lasted nine days.",
@@ -236,8 +373,18 @@ const DATA := {
 		"intro": ["Medusa only ever wanted a quiet cave and no visitors.",
 			"Instead, heroes keep turning up with swords and very shiny shields.",
 			"It is time she had a word with the gods who started all this."],
-		"rival": "poseidon", "rival_line": "Ah. Medusa. This is awkward. Lovely snakes, though. Are they new?",
-		"boss": "athena", "boss_line": "You've come to ask me to lift the curse. Earn it. And yes, I brought a mirror.",
+		"rival": "poseidon",
+		"rival_talk": [
+			"Ah. Medusa. This is awkward. Lovely snakes, though. Are they new?",
+			"They're three thousand years old. Thanks to YOU.",
+			"Water under the bridge? ...I do a lot of water."],
+		"boss": "athena",
+		"boss_talk": [
+			"You've come to ask me to lift the curse. Earn it. And yes, I brought a mirror.",
+			"You cursed me for something your uncle did.",
+			"I... may have acted in haste. I was very cross.",
+			"So am I. Look me in the eye and say sorry."],
+		"boss_after": "Sorry. Truly. ...Can I keep my eyes shut while I say it?",
 		"ending_title": "Rock Solid",
 		"ending": ["Athena, impressed, offered to take the curse away. Medusa thought about it.",
 			"Then she said no. She likes the snakes. They all have names now.",
@@ -252,10 +399,21 @@ const DATA := {
 		"intro": ["Medea, princess of Colchis, tamed fire-breathing bulls and sang a dragon to sleep so Jason could take the Golden Fleece.",
 			"Jason took the credit. Then he took a new bride.",
 			"Medea has packed her cauldron. Ten fights, and all of Greece is going to learn her name."],
-		"rival": "jason", "rival_line": "Medea! You look... well. Very well. Why have you brought the cauldron?",
-		"boss": "hades", "boss_line": "Hecate's favorite pupil. She told me you'd come for the secrets of the dead. She didn't mention the pot.",
+		"rival": "hades",
+		"rival_talk": [
+			"Hecate's favorite pupil. She told me you'd come for the secrets of the dead. She didn't mention the pot.",
+			"I only need one recipe. The one for getting even.",
+			"That's not in any of my books. And I have ALL the books.",
+			"Then I'll write it myself."],
+		"boss": "jason",
+		"boss_talk": [
+			"Medea! You look... well. Very well. Why have you brought the cauldron?",
+			"You told every king in Greece that you won the Fleece alone.",
+			"I said 'mostly' alone! Did nobody hear 'mostly'?",
+			"They heard. Now they'll hear the rest."],
+		"boss_after": "All right! YOU won the Fleece! ...Can I at least keep the rug?",
 		"ending_title": "The Sorceress of Colchis",
-		"ending": ["Hades bowed to her, which he has not done for anyone in three thousand years.",
+		"ending": ["Jason knelt in the dust and said it at last, in front of all Greece: 'It was Medea. It was always Medea.'",
 			"Medea climbed into her grandfather's golden chariot, harnessed two dragons, and flew home to Colchis.",
 			"The bards still sing the song of the Golden Fleece. In the new version, it is Medea's song.",
 			"Jason still sings the old one. Nobody books him any more."],
@@ -312,18 +470,30 @@ static func setup_fight(session: Dictionary) -> void:
 	session["level"] = maxf(-0.5, level - CONTINUE_EASE * st["tries"])
 
 
-# What the opponent says before the current fight.
-static func quote(session: Dictionary) -> String:
+# What is said before the current fight: [speaker, line] pairs, where the
+# speaker is 0 for the player and 1 for the opponent. Ordinary opponents get
+# one taunt; the rival and the final opponent get a conversation.
+static func talk(session: Dictionary) -> Array:
 	var st: Dictionary = session["story"]
 	var f := fight(session)
-	var mine: Dictionary = DATA[st["me"]]
-	match f["kind"]:
-		"rival":
-			return mine["rival_line"]
-		"boss":
-			return mine["boss_line"]
-	var taunts: Array = DATA[f["opp"]]["taunts"]
-	return taunts[st["idx"] % taunts.size()]
+	var lines: Array = []
+	if f["kind"] == "":
+		var taunts: Array = DATA[f["opp"]]["taunts"]
+		lines = [taunts[st["idx"] % taunts.size()]]
+	else:
+		lines = DATA[st["me"]][f["kind"] + "_talk"]
+	var out: Array = []
+	for i in lines.size():
+		out.append([1 - i % 2, lines[i]])
+	return out
+
+
+# What the final opponent says once beaten, or "" before the final fight.
+static func after(session: Dictionary) -> String:
+	var st: Dictionary = session["story"]
+	if fight(session)["kind"] != "boss":
+		return ""
+	return DATA[st["me"]]["boss_after"]
 
 
 static func heading(session: Dictionary) -> String:
