@@ -16,7 +16,8 @@ extends RefCounted
 #   root    MIDI note of scale degree 1
 #   scale   semitone offsets of the seven scale degrees
 #   lead    lead instrument: "reed" (aulos), "square" (flute-like) or "lyre"
-#   drum    one character per step: D = low drum, t = rim "tek", s = shaker, - = rest
+#   drum    one character per step: D = low drum, t = rim "tek", s = shaker,
+#           A = anvil strike, a = light anvil tap, f = fire hiss, - = rest
 #   bass    one character per step: 0 = chord root, 2 = fifth, 3 = octave,
 #           _ = keep holding the last note, - = rest
 #   arp     the lyre: one character per step, 0 1 2 = root / third / fifth of
@@ -162,6 +163,46 @@ const ALL := {
 				"lead": "1:4 1 2 1:2 | 5:4 3:2 1:2 | 2:4 2 4 2:2 | 3:4 1:4 | 1:4 1 2 1:2 | 5:4 7:2 5:2 | 4:4 2:2 7,:2 | 1:6 -:2"},
 			{"chords": "6 6 4 4 2 2 1 1", "drum": "D-tDD-tD",
 				"lead": "6:3 6 1':2 6:2 | 3:4 6:4 | 4:3 4 6:2 4:2 | 1:4 4:4 | 2:3 2 4:2 6:2 | 6:2 4:2 2:4 | 3:2 2 1 5,:4 | 1:6 -:2"},
+		],
+	},
+	# Olympia: the Games are opening. A triumphant march, the soundtrack's
+	# only straight 4/4; the crowd hushes for the lyre before the last lap.
+	"olympia": {
+		"name": "The Victor's Crown", "spm": 264, "bar": 8, "root": 55, "scale": MAJOR, "lead": "square",
+		"drum": "D-s-D-st", "bass": "0-3-0-2-", "arp": "0-2-0-2-",
+		"parts": [
+			{"chords": "1 5 4 1 1 4 5 1",
+				"lead": "1:2 3 5 1':4 | 2':2 1' 7 5:4 | 6:2 5 4 6:2 1':2 | 5:3 3 1:4 | 1:2 3 5 1':3 3' | 4':2 3' 2' 1':2 6:2 | 5:2 7 2' 5':2 4':2 | 1':6 -:2"},
+			{"chords": "6 6 4 4 2 2 5 5", "lead_inst": "lyre", "drum": "D-------", "bass": "0_______", "arp": "0-1-2-1-",
+				"lead": "3:3 2 1:2 3:2 | 6:4 5:2 3:2 | 4:3 5 6:2 1':2 | 6:6 5:2 | 2:3 3 4:2 6:2 | 5:4 4:2 2:2 | 5:2 7:2 2':2 4':2 | 7:2 1' 2' 3':2 4':2"},
+			{"copy": 0, "drum": "DtsDDtst", "arp": "01230123"},
+		],
+	},
+	# The forge of Hephaestus under Mount Etna: a giant swings his hammer in
+	# a limping 5/8 (CLANG ... clang-clang) over hissing fire and a bellows bass.
+	"forge": {
+		"name": "The Anvil of the Gods", "spm": 250, "bar": 5, "root": 45, "scale": PHRYGIAN, "lead": "reed",
+		"drum": "A-faa", "bass": "0-00-", "arp": "0--2-",
+		"seq": [0, 1, 0, 2],
+		"parts": [
+			{"chords": "1 1 2 1 1 1 7 1",
+				"lead": "1:3 2:2 | 1:2 7, 1:2 | 2:3 3 2 | 1:5 | 5:2 6 5:2 | 4:2 3 2:2 | 7,:3 2:2 | 1:5"},
+			{"chords": "6 6 4 4 2 2 1 1", "drum": "AfaAa",
+				"lead": "6:3 5 6 | 1':3 7:2 | 4:2 5 6:2 | 4:5 | 2:2 3 4:2 | 6:3 5:2 | 3:2 2 1:2 | 1:3 -:2"},
+			{"copy": 0, "drum": "AfAfa", "lead_oct": 2},
+		],
+	},
+	# The garden of the Hesperides at sunset: a lyre in lilting 6/8, leaves
+	# rustling. Halfway through, Ladon the dragon stirs; then all is calm.
+	"hesperides": {
+		"name": "The Golden Orchard", "spm": 230, "bar": 6, "root": 53, "scale": MAJOR, "lead": "lyre",
+		"drum": "D-ss-s", "bass": "0__2__", "arp": "012421",
+		"parts": [
+			{"chords": "1 1 4 1 6 4 5 1",
+				"lead": "3:3 5:3 | 5:2 6 5:3 | 6:2 1' 6:2 4 | 5:6 | 6:3 1':3 | 1':2 6 4:3 | 2:2 5 7:3 | 1':6"},
+			{"chords": "6 6 3 3 2 2 5 5", "lead_inst": "reed", "lead_oct": 0, "drum": "D--D--", "arp": "0--1--",
+				"lead": "6:3 7 1':2 | 1':2 7 6:3 | 7:3 5:3 | 6:2 5 3:3 | 2:3 4 6:2 | 4:2 3 2:3 | 7,:3 2:3 | 5:6"},
+			{"copy": 0, "drum": "D-sD-s", "arp": "024324"},
 		],
 	},
 	# The end of the journey: lyre alone.

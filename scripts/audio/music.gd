@@ -16,7 +16,8 @@ const VOLUME_DB := -7.0
 const MASTER := 0.72
 const SETTINGS := "user://settings.cfg"
 const BAKED := "res://assets/music"   # pre-rendered songs (tools/bake_music.gd)
-const GAIN := {"reed": 0.17, "square": 0.15, "lyre": 0.3, "arp": 0.13, "bass": 0.3, "D": 0.55, "t": 0.2, "s": 0.09}
+const GAIN := {"reed": 0.17, "square": 0.15, "lyre": 0.3, "arp": 0.13, "bass": 0.3, "D": 0.55, "t": 0.2, "s": 0.09,
+	"A": 0.3, "a": 0.18, "f": 0.14}
 
 static var inst: Music
 static var enabled := true
@@ -325,4 +326,30 @@ func _synth(kind: String, midi: int, length: int) -> PackedFloat32Array:
 				var r := rng.randf_range(-1.0, 1.0)
 				out[i] = (r - last * 0.7) * pow(1.0 - u, 3.0) + (sin(i * TAU * 900.0 / RATE) * 0.5 * pow(1.0 - u, 4.0) if kind == "t" else 0.0)
 				last = r
+		"A", "a":
+			# Hammer on an anvil: a hard strike, then inharmonic metal ringing.
+			# "A" is the full swing, "a" a lighter tap.
+			var big := kind == "A"
+			var n := int(RATE * (0.7 if big else 0.28))
+			out.resize(n)
+			rng.seed = 51 if big else 53
+			var f0 := 520.0 if big else 690.0
+			for i in n:
+				var tt := float(i) / RATE
+				var ring := 0.0
+				for k: Array in [[1.0, 1.0], [2.76, 0.6], [5.4, 0.35], [8.93, 0.2]]:
+					ring += sin(tt * TAU * f0 * k[0]) * k[1] * exp(-tt * (5.0 + k[0] * 1.5))
+				var strike := rng.randf_range(-1.0, 1.0) * exp(-tt * 90.0)
+				out[i] = (ring * 0.55 + strike) * minf(1.0, (n - i) / 300.0)
+		"f":
+			# Fire: a soft rushing hiss with a few crackles in it.
+			var n := int(RATE * 0.18)
+			out.resize(n)
+			rng.seed = 61
+			var lp := 0.0
+			for i in n:
+				var u := float(i) / n
+				lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.35
+				var crackle := rng.randf_range(-1.0, 1.0) if rng.randf() < 0.012 else 0.0
+				out[i] = (lp * 0.8 * sin(PI * u) + crackle) * (1.0 - u)
 	return out

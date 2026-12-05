@@ -85,7 +85,7 @@ const DATA := {
 			"Her owl grades the homework. The owl is a harsh marker."],
 	},
 	"ares": {
-		"home": ["troy", "styx"],
+		"home": ["forge", "troy"],
 		"taunts": ["FINALLY. Someone to hit!",
 			"Don't block. Blocking is for cowards and Athena."],
 		"tip": "Ares never stops attacking. Block patiently, then punish his big swings.",
@@ -117,7 +117,7 @@ const DATA := {
 			"The moon rose, the hounds ran, and the woods were silent at last."],
 	},
 	"hermes": {
-		"home": ["olympus", "delphi"],
+		"home": ["olympia", "olympus"],
 		"taunts": ["Try to keep up. No, really, try. It's funnier.",
 			"I've got six more deliveries after this, so let's be quick."],
 		"tip": "The fastest fighter of all, but fragile. One solid combo hurts him badly.",
@@ -133,7 +133,7 @@ const DATA := {
 			"He ran around the whole world. Twice. Just for fun."],
 	},
 	"achilles": {
-		"home": ["troy", "styx"],
+		"home": ["troy", "forge"],
 		"taunts": ["They'll sing songs about this fight. Short ones.",
 			"Take your best shot. Anywhere but the heel."],
 		"tip": "Strong everywhere, with one weak spot: low attacks hurt Achilles more.",
@@ -181,7 +181,7 @@ const DATA := {
 			"The Golden Fleece is now a rug in his cabin. It really ties the boat together."],
 	},
 	"atalanta": {
-		"home": ["delphi", "acropolis"],
+		"home": ["hesperides", "olympia"],
 		"taunts": ["Catch me and you can hit me. Nobody ever has.",
 			"I'll race you to your own defeat."],
 		"tip": "She rushes in fast and dives from the air. Block standing up, then answer.",
@@ -197,7 +197,7 @@ const DATA := {
 			"First prize is a golden apple. Nobody else has ever won one."],
 	},
 	"heracles": {
-		"home": ["labyrinth", "cyclops"],
+		"home": ["hesperides", "labyrinth"],
 		"taunts": ["I wrestled a lion before breakfast. You're more of a snack.",
 			"Don't worry, I'll be gentle. That's a lie. I don't know how."],
 		"tip": "Don't stand next to Heracles. His grabs go straight through a block. Jump or back away.",

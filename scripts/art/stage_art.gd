@@ -19,6 +19,9 @@ const LIST := [
 	{"id": "acropolis", "name": "The Acropolis", "sub": "Athens"},
 	{"id": "delphi", "name": "Oracle of Delphi", "sub": "Mount Parnassus"},
 	{"id": "cyclops", "name": "Cyclops' Cave", "sub": "The Odyssey"},
+	{"id": "olympia", "name": "Olympia Stadium", "sub": "The first Games"},
+	{"id": "forge", "name": "Forge of Hephaestus", "sub": "Under Mount Etna"},
+	{"id": "hesperides", "name": "Garden of the Hesperides", "sub": "The edge of the world"},
 ]
 
 static var _ci: Variant   # a CanvasItem, or a Pen batching for one
@@ -51,6 +54,12 @@ static func draw(target: Variant, id: String, cam_x: float, time: float, xf: Tra
 			_delphi()
 		"cyclops":
 			_cyclops()
+		"olympia":
+			_olympia()
+		"forge":
+			_forge()
+		"hesperides":
+			_hesperides()
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	Pen.end(ci)
 
@@ -564,3 +573,208 @@ static func _cyclops() -> void:
 	for i in 10:
 		var tx := _x(i * 230.0 + _h(i + 4.0) * 90.0, 1.0)
 		_poly([-40, 0, 0, 60 + _h(i + 17.0) * 90.0, 40, 0], Color("1c120e"), tx, 0, 3.0)
+
+
+static func _olympia() -> void:
+	_grad(Rect2(0, 0, 1280, 720), Color("2f6fc8"), Color("d8eef6"))
+	var sx := _x(300, 0.05)
+	_circle(sx, 120, 120, Color(1, 0.96, 0.75, 0.25))
+	_circle(sx, 120, 62, Color("fff6d0"))
+	for i in 5:
+		_cloud(fposmod(i * 340.0 + _t * 9.0 - _cam * 0.1, 1700.0) - 200.0, 90.0 + _h(i + 5.0) * 120.0, 0.9, Color(1, 1, 1, 0.7))
+	_ridge(0.12, 400.0, 40.0, 0.004, Color("8aa870"), 2.0)
+	_ridge(0.2, 440.0, 24.0, 0.007, Color("6a9058"), 5.0)
+	# The temple of Zeus beyond the stadium.
+	_temple(1180, 470, 6, 46, 120, Color("eadfc4"), 0.3)
+	# The crowd on the embankment, cheering in waves.
+	var top := 420.0
+	_poly([-40, 560, -40, top + 20, 1320, top + 20, 1320, 560], Color("9a8a5a"))
+	var shirts := [Color("e23b2e"), Color("3b7be2"), Color("f4efe0"), Color("e8b830"), Color("2f8a5a"), Color("8a4ab0")]
+	for row in 3:
+		var y0 := top + 44.0 + row * 34.0
+		_rect(0, y0 + 10.0, 1280, 6, Color("b8a676"))
+		for i in 36:
+			var hx := fposmod(i * 58.0 + row * 29.0 - _cam * (0.45 + row * 0.05), 2088.0) - 60.0
+			if hx > 1300.0:
+				continue
+			var bob := absf(sin(_t * 6.0 + i * 0.9 + row * 1.7)) * 7.0
+			var shirt: Color = shirts[int(_h(i * 3.0 + row) * 6.0)]
+			_rect(hx - 10, y0 - 8 - bob, 20, 20, shirt)
+			_circle(hx, y0 - 16 - bob, 9, Color("c98a5e") if (i + row) % 3 else Color("e8b48a"))
+			if (i + row) % 5 == 0:
+				_line(hx + 8, y0 - 6 - bob, hx + 16, y0 - 30 - bob * 2.0, shirt.darkened(0.2), 5.0)
+	_rect(0, 552, 1280, 34, Color("cdbd8c"))
+	_line(0, 552, 1280, 552, INK, 3.0)
+	# Pennants on poles along the wall.
+	for i in 6:
+		var px := _x(i * 340.0 + 60.0, 0.7)
+		_line(px, 552, px, 380, Color("6a4a2a"), 5.0)
+		var wave := sin(_t * 5.0 + i) * 8.0
+		_poly([0, 0, 70, 12 + wave, 0, 34], shirts[i % 6], px, 384, 2.5)
+	_floor(Color("e2c48e"), Color("b38c58"), Color("c9a46c"), 170.0)
+	# The stone starting line (the balbis) and lane marks.
+	var lx := _x(950, 1.0)
+	_rect(lx - 300, GROUND_TOP + 30, 600, 12, Color("ece4d2"), 2.5)
+	for k in 7:
+		_line(lx - 300 + k * 100, GROUND_TOP + 30, lx - 300 + k * 100, GROUND_TOP + 42, INK, 2.5)
+	# Victors' pillars with olive wreaths, and the flame.
+	for wx in [140.0, 1760.0]:
+		var cx := _x(wx, 1.0)
+		_column(cx, 260, GROUND_TOP + 4, 80, Color("f2ead8"), 4.0)
+		_ci.draw_arc(Vector2(cx, 214), 28, 0.0, TAU, 20, INK, 12.0, UI.AA)
+		_ci.draw_arc(Vector2(cx, 214), 28, 0.0, TAU, 20, Color("6a9a3a"), 7.0, UI.AA)
+		for k in 8:
+			var a := k * TAU / 8.0
+			_circle(cx + cos(a) * 28.0, 214 + sin(a) * 28.0, 6, Color("8aba4a"))
+	for wx in [520.0, 1380.0]:
+		_brazier(_x(wx, 1.0), GROUND_TOP + 6, wx)
+
+
+static func _forge() -> void:
+	_grad(Rect2(0, 0, 1280, 720), Color("120606"), Color("5a1a0a"))
+	# Cavern walls with lava falling down them.
+	for i in 7:
+		var fx := _x(i * 320.0 + 80.0, 0.2)
+		var w := 18.0 + _h(i + 7.0) * 16.0
+		_rect(fx - w * 1.6, 0, w * 3.2, 520, Color(1, 0.35, 0.05, 0.10))
+		_rect(fx - w * 0.5, 0, w, 520, Color("e2502a"))
+		for k in 6:
+			var yy := fposmod(_t * 160.0 + k * 90.0 + i * 37.0, 540.0)
+			_rect(fx - w * 0.3, yy, w * 0.6, 26, Color("ffd24a"))
+	_ridge(0.25, 300.0, 70.0, 0.006, Color("2a0e0a"), 3.0)
+	_ridge(0.35, 420.0, 40.0, 0.009, Color("1c0806"), 8.0)
+	# The lava lake behind the forge floor.
+	_grad(Rect2(0, 470, 1280, 120), Color("ff8a2a"), Color("c2300e"))
+	for i in 8:
+		var bx := fposmod(i * 190.0 - _cam * 0.45 + sin(_t + i) * 20.0, 1500.0) - 100.0
+		var r := 8.0 + absf(sin(_t * 2.0 + i * 1.3)) * 10.0
+		_circle(bx, 500.0 + _h(i + 2.0) * 60.0, r, Color("ffd24a"))
+	# Two Cyclops smiths at a giant anvil, hammering in turn.
+	var ax := _x(1050, 0.5)
+	_poly([-150, 0, -110, -70, -200, -100, 200, -100, 150, -70, 190, 0], Color("3a3238"), ax, 560, 4.0)
+	_rect(ax - 190, -112 + 560, 380, 14, Color("5a5058"), 3.0)
+	for k in 2:
+		var side := -1.0 if k == 0 else 1.0
+		var cx := ax + side * 300.0
+		var body := Color("2a1612")
+		_poly([-80, 560, -90, 400, -50, 330, 50, 330, 90, 400, 80, 560], body, cx, 0, 4.0)
+		_circle(cx, 300, 54, INK)
+		_circle(cx, 300, 50, body.lightened(0.06))
+		_circle(cx + side * -8.0, 292, 16, Color("ffd24a"))
+		_circle(cx + side * -8.0, 292, 7, INK)
+		# The hammer rises slowly, then slams down onto the anvil.
+		var ph := fposmod(_t * 0.8 + k * 0.5, 1.0)
+		var up := ph / 0.8 if ph < 0.8 else 1.0 - (ph - 0.8) / 0.2
+		var ang := lerpf(0.15, -1.9, up * up * (3.0 - 2.0 * up))
+		var sh := Vector2(cx - side * 50.0, 360)
+		var dir := Vector2(-side * cos(ang), sin(ang))
+		var hand := sh + dir * 170.0
+		_line(sh.x, sh.y, hand.x, hand.y, INK, 30.0)
+		_line(sh.x, sh.y, hand.x, hand.y, body.lightened(0.1), 22.0)
+		var perp := Vector2(-dir.y, dir.x) * 34.0
+		_line(hand.x - perp.x, hand.y - perp.y, hand.x + perp.x, hand.y + perp.y, INK, 30.0)
+		_line(hand.x - perp.x, hand.y - perp.y, hand.x + perp.x, hand.y + perp.y, Color("6a6268"), 22.0)
+		if ph > 0.97 or ph < 0.08:
+			var hit := Vector2(ax - side * 90.0, 448)
+			_circle(hit.x, hit.y, 60, Color(1, 0.8, 0.3, 0.35))
+			_ci.draw_colored_polygon(_spark_star(hit, 70.0, 22.0, 9, _t * 9.0), Color("ffe27a"))
+	# Rim light from the lava.
+	_rect(0, 0, 1280, 720, Color(1, 0.3, 0.05, 0.05))
+	_floor(Color("3a2420"), Color("120806"), Color("5a2a1a"), 160.0)
+	# Glowing cracks in the floor.
+	var glow := 0.55 + 0.45 * sin(_t * 3.0)
+	for i in 8:
+		var cx2 := _x(i * 260.0 + 70.0, 1.0)
+		_line(cx2, GROUND_TOP + 18, cx2 + 40, GROUND_TOP + 46, Color(1, 0.55, 0.1, glow), 4.0)
+		_line(cx2 + 40, GROUND_TOP + 46, cx2 + 26, GROUND_TOP + 90, Color(1, 0.55, 0.1, glow), 3.0)
+	# Embers drifting up.
+	for i in 18:
+		var ex := fposmod(_h(i + 31.0) * 1500.0 - _cam * 0.8 + sin(_t * 1.5 + i) * 30.0, 1400.0) - 60.0
+		var ey := 640.0 - fposmod(_t * (60.0 + _h(i) * 70.0) + i * 53.0, 640.0)
+		_circle(ex, ey, 2.0 + _h(i + 3.0) * 2.5, Color(1, 0.7, 0.2, 0.85))
+	for wx in [140.0, 1760.0]:
+		_brazier(_x(wx, 1.0), GROUND_TOP + 6, wx)
+
+
+# A spiky burst (for the forge's anvil sparks).
+static func _spark_star(c: Vector2, r_out: float, r_in: float, n: int, rot: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in n * 2:
+		var a := rot + i * PI / n
+		var r := r_out if i % 2 == 0 else r_in
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+	return pts
+
+
+static func _hesperides() -> void:
+	_grad(Rect2(0, 0, 1280, 720), Color("2a2258"), Color("f39a4a"))
+	_grad(Rect2(0, 300, 1280, 160), Color(0, 0, 0, 0), Color(1, 0.75, 0.4, 0.5))
+	_stars(30, 160.0, Color(1, 1, 1, 0.6))
+	# Atlas on the far horizon, holding up the sky.
+	var atx := _x(300, 0.08)
+	var shade := Color("2a1838")
+	_circle(atx, 140, 130, Color("3a2a6a"))
+	for i in 14:
+		_circle(atx + (_h(i + 70.0) - 0.5) * 210.0, 140 + (_h(i + 80.0) - 0.5) * 210.0, 2.0, Color(1, 0.95, 0.7, 0.8))
+	_ci.draw_arc(Vector2(atx, 140), 130, 0.0, TAU, 40, Color(1, 0.85, 0.5, 0.35), 4.0, UI.AA)
+	_poly([-120, 430, -110, 330, -70, 290, -96, 230, -60, 240, -30, 268, 30, 268, 60, 240, 96, 230, 70, 290, 110, 330, 120, 430], shade, atx)
+	_circle(atx, 262, 28, shade)
+	# The setting sun on the sea.
+	var sx := _x(780, 0.06)
+	_circle(sx, 420, 150, Color(1, 0.7, 0.3, 0.25))
+	_circle(sx, 420, 80, Color("ffd27a"))
+	_rect(0, 420, 1280, 60, Color("c86a4a"))
+	for k in 5:
+		var w := 120.0 - k * 18.0
+		_rect(sx - w * 0.5 + sin(_t * 2.0 + k) * 6.0, 428 + k * 10, w, 4, Color(1, 0.9, 0.6, 0.7))
+	_ridge(0.25, 470.0, 30.0, 0.006, Color("4a6a3a"), 4.0)
+	_ridge(0.4, 520.0, 22.0, 0.009, Color("35562e"), 9.0)
+	# The golden apple tree, with Ladon coiled around the trunk.
+	var tx := _x(1300, 0.6)
+	_poly([-36, 590, -26, 420, -54, 330, -20, 350, 0, 300, 20, 350, 56, 330, 28, 420, 40, 590], Color("6a4226"), tx, 0, 4.0)
+	for c in [[-120, 300, 90], [0, 250, 110], [120, 300, 90], [-60, 200, 80], [70, 190, 80], [0, 330, 80]]:
+		_circle(tx + c[0], c[1], c[2] + 4, INK)
+	for c in [[-120, 300, 90], [0, 250, 110], [120, 300, 90], [-60, 200, 80], [70, 190, 80], [0, 330, 80]]:
+		_circle(tx + c[0], c[1], c[2], Color("3f8a3a"))
+	for c in [[-60, 260, 50], [60, 230, 50], [0, 180, 40]]:
+		_circle(tx + c[0], c[1], c[2], Color("5aa84a"))
+	for i in 12:
+		var a := Vector2(tx + (_h(i + 40.0) - 0.5) * 300.0, 170.0 + _h(i + 41.0) * 190.0)
+		var glint := 0.5 + 0.5 * sin(_t * 3.0 + i)
+		_circle(a.x, a.y, 15, INK)
+		_circle(a.x, a.y, 12, Color("f5c542"))
+		_circle(a.x - 4, a.y - 4, 4, Color(1, 1, 0.85, glint))
+	var coil := PackedVector2Array()
+	for k in 22:
+		var u := k / 21.0
+		coil.append(Vector2(tx + sin(u * 12.0 + _t * 0.8) * 44.0, 580.0 - u * 250.0))
+	var head: Vector2 = coil[21] + Vector2(50.0 + sin(_t * 1.3) * 10.0, -20.0 + sin(_t * 0.9) * 8.0)
+	coil.append(head)
+	_ci.draw_polyline(coil, INK, 26.0, UI.AA)
+	_ci.draw_polyline(coil, Color("2f7a5a"), 18.0, UI.AA)
+	_ci.draw_polyline(coil, Color("6fc08a"), 5.0, UI.AA)
+	_poly([-10, -14, 36, -6, 40, 6, -10, 14], Color("2f7a5a"), head.x, head.y, 3.0)
+	var blink := 0.3 if fposmod(_t, 6.0) < 0.2 else 1.0
+	_circle(head.x + 14, head.y - 4, 4.5 * blink, Color("ffe14a"))
+	_floor(Color("6aa84a"), Color("2f5a2a"), Color("4f8a3a"), 160.0)
+	# Flowers in the grass and blossoms on the breeze.
+	for i in 14:
+		var fx := _x(i * 140.0 + _h(i + 60.0) * 80.0, 1.0)
+		var fy := GROUND_TOP + 16.0 + _h(i + 61.0) * 90.0
+		var petal: Color = [Color("f4efe0"), Color("f5c542"), Color("e88aa8")][i % 3]
+		for k in 5:
+			var a := k * TAU / 5.0
+			_circle(fx + cos(a) * 6.0, fy + sin(a) * 6.0, 5, petal)
+		_circle(fx, fy, 4, Color("e8a030"))
+	for i in 12:
+		var bx := fposmod(_h(i + 90.0) * 1400.0 + _t * 40.0 - _cam * 0.8, 1400.0) - 60.0
+		var by := fposmod(_h(i + 91.0) * 600.0 + _t * 30.0, 620.0)
+		_circle(bx + sin(_t * 2.0 + i) * 14.0, by, 4, Color(1, 0.85, 0.9, 0.8))
+	# Fireflies as the light goes.
+	for i in 10:
+		var ff := Vector2(fposmod(_h(i + 120.0) * 1300.0 + sin(_t * 0.7 + i) * 60.0, 1300.0), 380.0 + _h(i + 121.0) * 180.0 + sin(_t * 1.1 + i * 2.0) * 20.0)
+		var on := maxf(0.0, sin(_t * 2.5 + i * 1.9))
+		_circle(ff.x, ff.y, 9, Color(1, 0.95, 0.5, 0.25 * on))
+		_circle(ff.x, ff.y, 3, Color(1, 0.95, 0.6, on))
+	for wx in [140.0, 1760.0]:
+		_column(_x(wx, 1.0), 200, GROUND_TOP + 4, 84, Color("f2ead8"), 4.0)

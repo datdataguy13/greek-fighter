@@ -83,7 +83,8 @@ Jason, Atalanta, Heracles, Hippolyta, Medusa, Medea.
 ## Arenas
 
 Mount Olympus, Walls of Troy, River Styx, the Labyrinth, Deck of the Argo,
-the Acropolis, Oracle of Delphi, Cyclops' Cave.
+the Acropolis, Oracle of Delphi, Cyclops' Cave, Olympia Stadium, the Forge of
+Hephaestus and the Garden of the Hesperides. Each has its own song.
 
 ## How the code is laid out
 
