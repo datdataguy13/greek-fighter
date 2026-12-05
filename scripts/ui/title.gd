@@ -121,3 +121,5 @@ func _draw() -> void:
 
 	UI.centered(self, 664, "P1:  W A S D  +  F  G  H  T          P2:  ARROWS  +  K  L  ;  O          GAMEPADS WORK TOO", 22, Color("c8d0e8"))
 	UI.centered(self, 696, "PUNCH / ENTER = SELECT        KICK = BACK        ESC = PAUSE", 22, Color("9aa4c0"))
+	# Which release this is, so players can tell if they are up to date.
+	UI.text(self, Vector2(0, 696), "v" + str(ProjectSettings.get_setting("application/config/version", "?")), 20, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_RIGHT, UI.W - 16)
