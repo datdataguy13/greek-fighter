@@ -58,7 +58,7 @@ func _ready() -> void:
 		p.border_w = 3.0
 		# Beaten opponents are greyed out; the ones still to come stay a mystery.
 		if i <= st["idx"]:
-			p.set_look(Looks.L[st["ladder"][i]["opp"]])
+			p.set_look(Looks.dress(st["ladder"][i]["opp"], st["ladder"][i]["costume"]))
 		p.dim = i < st["idx"]
 		p.mouth = 2 if i < st["idx"] else 0
 		p.bg = Color("3a4468") if i <= st["idx"] else Color("23283c")
@@ -101,8 +101,12 @@ func _slide() -> float:
 	return 1.0 - pow(1.0 - minf(1.0, t / 22.0), 3.0)
 
 
+func _look(i: int) -> Dictionary:
+	return Looks.dress(game.session["ids"][i], game.session["costumes"][i])
+
+
 func _fighter_xf(i: int) -> Transform2D:
-	var look: Dictionary = Roster.get_def(game.session["ids"][i])["look"]
+	var look := _look(i)
 	var s: float = look.get("scale", 1.0) * 1.3
 	var slide := _slide()
 	var x := lerpf(-260.0, 200.0, slide) if i == 0 else lerpf(UI.W + 260.0, UI.W - 200.0, slide)
@@ -127,7 +131,7 @@ func _paint_panels(ci: CanvasItem) -> void:
 # A fighter and its shadow. On a Layer `xf` is the identity (the Layer
 # itself is moved to _fighter_xf); otherwise it is _fighter_xf.
 func _paint_fighter(ci: CanvasItem, i: int, xf: Transform2D) -> void:
-	var look: Dictionary = Roster.get_def(game.session["ids"][i])["look"]
+	var look := _look(i)
 	Rig.draw_shadow(ci, xf.origin, 0.0, absf(xf.x.x))
 	Rig.draw(ci, xf, look, Poses.idle(time + i), {"time": time})
 

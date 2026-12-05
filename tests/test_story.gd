@@ -90,6 +90,40 @@ func _initialize() -> void:
 	_expect(tours, "every journey visits at least 5 different arenas")
 	_expect(arms_ok, "no pose bends an elbow or a knee the wrong way")
 
+	# Costumes: two per fighter, each named and different from the others,
+	# changing only clothes and colors, never what the fighter fights with.
+	var costumes_ok := true
+	var fixed := ["weapon", "skin", "female", "bulk", "scale", "hair_style", "shield", "quiver"]
+	for id: String in Looks.ORDER:
+		var list: Array = Looks.COSTUMES.get(id, [])
+		if list.size() != Looks.COSTUME_COUNT - 1:
+			costumes_ok = false
+			continue
+		var seen_looks: Array = []
+		for c in Looks.COSTUME_COUNT:
+			var look := Looks.dress(id, c)
+			if look in seen_looks or Looks.costume_name(id, c) == "":
+				costumes_ok = false
+			seen_looks.append(look)
+			for key: String in fixed:
+				if look.get(key) != Looks.L[id].get(key):
+					costumes_ok = false
+			var def := Roster.dressed(id, c)
+			if def["look"] != look or def["hp"] != Roster.get_def(id)["hp"] or def["specials"] != Roster.get_def(id)["specials"]:
+				costumes_ok = false
+	_expect(costumes_ok, "every fighter has 2 named costumes that change the look but not the fighter")
+	var dressed_ok := true
+	for run in 10:
+		var s3 := {"ids": ["medea", "zeus"], "costumes": [2, 0], "level_idx": 1, "level": 0.5, "stage": "olympus"}
+		Story.begin(s3, rng)
+		for i in Story.FIGHTS:
+			Story.setup_fight(s3)
+			var f3 := Story.fight(s3)
+			if s3["costumes"][0] != 2 or (f3["kind"] != "" and s3["costumes"][1] != 0):
+				dressed_ok = false
+			Story.advance(s3)
+	_expect(dressed_ok, "story mode keeps your costume; the rival and final opponent wear their classic look")
+
 	var session2 := {"ids": ["heracles", "zeus"], "level_idx": 1, "level": 0.5, "stage": "olympus"}
 	Story.begin(session2, rng)
 	Story.setup_fight(session2)

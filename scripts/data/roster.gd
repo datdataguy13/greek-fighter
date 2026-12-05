@@ -33,6 +33,16 @@ static func get_def(id: String) -> Dictionary:
 	return _by_id[id]
 
 
+# A fighter wearing costume `c` (see Looks.COSTUMES): the same moves and
+# stats, only the look differs.
+static func dressed(id: String, c: int) -> Dictionary:
+	if c <= 0:
+		return get_def(id)
+	var d: Dictionary = get_def(id).duplicate()
+	d["look"] = Looks.dress(id, c)
+	return d
+
+
 static func _add(d: Dictionary) -> void:
 	var look: Dictionary = Looks.L[d["id"]]
 	d["look"] = look

@@ -2,8 +2,10 @@ class_name SelectScreen
 extends Node2D
 
 # Fighter select. In 2-player mode each player moves their own cursor; against
-# the CPU, player 1 picks both fighters one after the other. The last tile
-# is RANDOM: it picks a fighter when it is chosen.
+# the CPU, player 1 picks both fighters one after the other. Choosing a
+# fighter then opens their wardrobe: left and right flick through their
+# three costumes on the big preview, and a second press locks it in. The
+# last tile is RANDOM: it picks a fighter and a costume when it is chosen.
 
 const COLS := 8
 const TILE := 96.0
@@ -14,6 +16,8 @@ var game: Game
 var defs: Array = []
 var cur := [0, COLS - 1]
 var locked := [false, false]
+var dressing := [false, false]   # choosing a costume for the fighter under the cursor
+var costume := [0, 0]
 var time := 0.0
 var done_t := 0
 var tiles: Array[Portrait] = []
@@ -76,6 +80,7 @@ func _physics_process(delta: float) -> void:
 		done_t += 1
 		if done_t > 40:
 			game.session["ids"] = [defs[cur[0]]["id"], defs[cur[1]]["id"]]
+			game.session["costumes"] = costume.duplicate()
 			if story:
 				var rng := RandomNumberGenerator.new()
 				rng.randomize()
@@ -97,6 +102,21 @@ func _physics_process(delta: float) -> void:
 				locked[i] = false
 				Sfx.play("back")
 			continue
+		if dressing[i]:
+			var dx := Controls.menu_dir(pad).x
+			if dx != 0:
+				costume[i] = _free_costume(i, costume[i] + dx, dx)
+				Sfx.play("move")
+			if Controls.confirm(pad):
+				dressing[i] = false
+				locked[i] = true
+				Sfx.play("ok")
+				if game.session["mode"] != "2p":
+					break
+			elif Controls.back(pad):
+				dressing[i] = false
+				Sfx.play("back")
+			continue
 		var d := Controls.menu_dir(pad)
 		if d != Vector2i.ZERO:
 			var col := posmod(cur[i] % COLS + d.x, COLS)
@@ -104,12 +124,17 @@ func _physics_process(delta: float) -> void:
 			cur[i] = mini(row * COLS + col, defs.size())  # defs.size() is RANDOM
 			Sfx.play("move")
 		if Controls.confirm(pad):
-			if cur[i] == defs.size():
-				cur[i] = rng.randi() % defs.size()
-			locked[i] = true
 			Sfx.play("ok")
-			if game.session["mode"] != "2p":
-				break
+			if cur[i] == defs.size():
+				# RANDOM leaves the outfit to the Fates as well.
+				cur[i] = rng.randi() % defs.size()
+				costume[i] = _free_costume(i, rng.randi() % Looks.COSTUME_COUNT, 1)
+				locked[i] = true
+				if game.session["mode"] != "2p":
+					break
+			else:
+				costume[i] = _free_costume(i, 0, 1)
+				dressing[i] = true
 		elif Controls.back(pad):
 			if game.session["mode"] != "2p" and i == 1:
 				locked[0] = false
@@ -121,12 +146,25 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+# Costume `c` (wrapped around), or the next one along in direction `step`
+# if the other side has already locked in the same fighter in it, so a
+# mirror match never has two identical fighters.
+func _free_costume(i: int, c: int, step: int) -> int:
+	c = posmod(c, Looks.COSTUME_COUNT)
+	var j := 1 - i
+	if locked[j] and cur[j] == cur[i] and costume[j] == c:
+		c = posmod(c + step, Looks.COSTUME_COUNT)
+	return c
+
+
 # Which fighter each side shows (on the RANDOM tile, a dark silhouette that
-# flicks through the roster), and whether it shows at all yet.
+# flicks through the roster) and in what, and whether it shows at all yet.
 func _pick(i: int) -> Dictionary:
 	var rnd: bool = cur[i] == defs.size()
 	var def: Dictionary = defs[int(time * 7.0 + i * 6) % defs.size()] if rnd else defs[cur[i]]
-	return {"def": def, "rnd": rnd, "active": _driver(i) >= 0 or locked[i]}
+	var c: int = costume[i] if (dressing[i] or locked[i]) and not rnd else 0
+	return {"def": def, "rnd": rnd, "costume": c, "look": Looks.dress(def["id"], c),
+		"active": _driver(i) >= 0 or locked[i] or dressing[i]}
 
 
 func _pick_xf(i: int) -> Transform2D:
@@ -140,7 +178,7 @@ func _place_layers() -> void:
 		return
 	for i in 2:
 		var pk := _pick(i)
-		var key := "%s %s %s %s" % [pk["def"]["id"], pk["rnd"], pk["active"], locked[i]]
+		var key := "%s %s %s %s %s" % [pk["def"]["id"], pk["costume"], pk["rnd"], pk["active"], locked[i]]
 		pick_layers[i].transform = _pick_xf(i)
 		if key != painted_key[i] or tick % 3 == i:
 			painted_key[i] = key
@@ -156,7 +194,7 @@ func _paint_pick(ci: CanvasItem, i: int, xf: Transform2D) -> void:
 		opts = {"time": time, "flash": 1.0, "flash_col": Color("120e20")}
 	var pose := Poses.pose("win") if locked[i] else Poses.idle(time + i)
 	Rig.draw_shadow(ci, xf.origin, 0.0, absf(xf.x.x))
-	Rig.draw(ci, xf, pk["def"]["look"], pose, opts)
+	Rig.draw(ci, xf, pk["look"], pose, opts)
 
 
 func _paint_backdrop(ci: CanvasItem) -> void:
@@ -228,15 +266,13 @@ func _draw() -> void:
 			UI.text(self, Vector2(tx, yy), line.trim_suffix(".") + ".", 19, Color("e8e0d0"), align, 330, 2)
 			yy += 22.0
 		yy += 10.0
-		for st in _stat(def):
-			var bx := tx + 86.0 if left else tx + 330.0 - 86.0 - 150.0
-			UI.text(self, Vector2(tx, yy + 12), st[0], 18, Color("c8d0e8"), align, 330, 2)
-			draw_rect(Rect2(bx - 2, yy - 2, 154, 16), UI.INK)
-			draw_rect(Rect2(bx, yy, 150, 12), Color("23283c"))
-			draw_rect(Rect2(bx, yy, 150.0 * clampf(st[1], 0.08, 1.0), 12), UI.P_COL[i].lightened(0.2))
-			yy += 22.0
+		if dressing[i] or locked[i]:
+			_draw_wardrobe(i, def, tx, yy, align)
+		else:
+			_draw_stats(i, def, tx, yy, left, align)
 		if locked[i]:
 			UI.text(self, Vector2(tx, 452), "READY!", 40, UI.GOLD, align, 330)
+
 
 	# Cursor frames sit just outside each tile so they show around the portraits.
 	for i in 2:
@@ -248,7 +284,40 @@ func _draw() -> void:
 		draw_rect(Rect2(p - Vector2(grow + inset, grow + inset), Vector2(TILE, TILE) + Vector2(grow + inset, grow + inset) * 2.0), UI.P_COL[i], false, 6.0)
 		var tag := ("P%d" % (i + 1)) if (two_p or i == 0) else "CPU"
 		UI.text(self, p + Vector2(0 if i == 0 else TILE - 44, -10), tag, 22, UI.P_COL[i].lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
-	UI.centered(self, 712, "PUNCH = SELECT      KICK = BACK", 20, Color("9aa4c0"))
+	var hint := "PUNCH = SELECT      KICK = BACK"
+	if dressing[0] or dressing[1]:
+		hint = "LEFT / RIGHT = OUTFIT      PUNCH = SELECT      KICK = BACK"
+	UI.centered(self, 712, hint, 20, Color("9aa4c0"))
+
+
+func _draw_stats(i: int, def: Dictionary, tx: float, yy: float, left: bool, align: HorizontalAlignment) -> void:
+	for st in _stat(def):
+		var bx := tx + 86.0 if left else tx + 330.0 - 86.0 - 150.0
+		UI.text(self, Vector2(tx, yy + 12), st[0], 18, Color("c8d0e8"), align, 330, 2)
+		draw_rect(Rect2(bx - 2, yy - 2, 154, 16), UI.INK)
+		draw_rect(Rect2(bx, yy, 150, 12), Color("23283c"))
+		draw_rect(Rect2(bx, yy, 150.0 * clampf(st[1], 0.08, 1.0), 12), UI.P_COL[i].lightened(0.2))
+		yy += 22.0
+
+
+# The costume being chosen: its name between arrows, and a pip for each of
+# the fighter's costumes with the current one lit.
+func _draw_wardrobe(i: int, def: Dictionary, tx: float, yy: float, align: HorizontalAlignment) -> void:
+	var c: int = costume[i]
+	UI.text(self, Vector2(tx, yy + 14), "OUTFIT", 18, Color("c8d0e8"), align, 330, 2)
+	var name := Looks.costume_name(def["id"], c).to_upper()
+	if dressing[i]:
+		name = "<  %s  >" % name
+	var fs := 30
+	while fs > 18 and UI.width(name, fs) > 330.0:
+		fs -= 2
+	UI.text(self, Vector2(tx, yy + 50), name, fs, UI.CREAM, align, 330, 4)
+	var n := Looks.COSTUME_COUNT
+	var x0 := tx if align == HORIZONTAL_ALIGNMENT_LEFT else tx + 330.0 - (n * 22.0 - 8.0)
+	for k in n:
+		var r := Rect2(x0 + k * 22.0, yy + 64, 14, 14)
+		draw_rect(r, UI.P_COL[i].lightened(0.3) if k == c else Color("23283c"))
+		draw_rect(r, UI.INK, false, 3.0)
 
 
 func _draw_random_tile(ci: CanvasItem) -> void:

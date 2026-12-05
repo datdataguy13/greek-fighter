@@ -2,7 +2,8 @@ extends Node2D
 
 # Art-check sheet: draws fighters in chosen poses on a flat background.
 # GALLERY env var: "roster" (everyone idle), "poses:<id>:<a,b,c>" (named poses),
-# or "heads" (big portraits).
+# "heads" (big portraits) or "costumes:<page>" (four fighters per page, each
+# in their three costumes).
 
 var mode := "roster"
 
@@ -41,6 +42,25 @@ func _draw() -> void:
 				var xf := Transform2D(0.0, Vector2(2.3, 2.3), 0.0, Vector2(x3 - 20, y3 + 250))
 				Rig.draw(self, xf, look, Poses.pose("stand"), {"time": 0.4})
 				i2 += 1
+		"costumes":
+			var page := int(parts[1])
+			for k in 4:
+				var n2 := page * 4 + k
+				if n2 >= Looks.ORDER.size():
+					break
+				var id2: String = Looks.ORDER[n2]
+				var ox := 30.0 + (k % 2) * 625.0
+				var oy := 40.0 + (k / 2) * 345.0
+				draw_rect(Rect2(ox, oy, 600, 330), Color(0, 0, 0, 0.12))
+				draw_string(ThemeDB.fallback_font, Vector2(ox + 12, oy + 24), id2.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
+				for c in Looks.COSTUME_COUNT:
+					var pos := Vector2(ox + 105.0 + c * 195.0, oy + 290.0)
+					var lk := Looks.dress(id2, c)
+					var sc: float = lk.get("scale", 1.0) * 0.82
+					Rig.draw_shadow(self, pos, 0.0, sc)
+					Rig.draw(self, Transform2D(0.0, Vector2(sc, sc), 0.0, pos), lk, Poses.pose("stand"), {"time": 0.4})
+					draw_string(ThemeDB.fallback_font, Vector2(pos.x - 90, oy + 320), Looks.costume_name(id2, c),
+						HORIZONTAL_ALIGNMENT_CENTER, 180, 16)
 
 
 func _figure(id: String, pose: Dictionary, pos: Vector2, scale_mul: float, facing: int) -> void:

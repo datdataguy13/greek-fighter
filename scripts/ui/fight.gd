@@ -57,7 +57,8 @@ func _ready() -> void:
 		Story.setup_fight(s)
 	stage_id = s["stage"]
 	Music.play(stage_id)
-	sim = FightSim.new(Roster.get_def(s["ids"][0]), Roster.get_def(s["ids"][1]))
+	var cs: Array = s.get("costumes", [0, 0])
+	sim = FightSim.new(Roster.dressed(s["ids"][0], cs[0]), Roster.dressed(s["ids"][1], cs[1]))
 	rng.randomize()
 	if s["mode"] == "cpu" or story:
 		cpus[1] = Cpu.new(rng.randi(), s["level"])

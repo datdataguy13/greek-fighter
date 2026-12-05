@@ -74,6 +74,11 @@ down" needs the stick back to neutral in between.
   The CPU LEVEL setting on the title screen sets how hard the journey is.
 - **2 player versus**, **1 player vs CPU** and **watch CPU vs CPU**.
   The fighter and arena select screens each end with a **RANDOM** tile.
+- **Costumes:** every fighter has three looks: their classic one and two
+  alternates. After choosing a fighter, press left/right to pick an outfit,
+  then Punch to lock it in. Costumes change only the look, never the moves.
+  In a mirror match the second player always gets a different outfit.
+  Story-mode opponents sometimes turn up in an alternate costume.
 
 The title screen also has a MUSIC on/off switch (remembered between runs).
 
@@ -91,7 +96,7 @@ Hephaestus and the Garden of the Hesperides. Each has its own song.
 ## How the code is laid out
 
     scripts/sim/     the rules: fighters, moves, hits, rounds, CPU (no drawing, no engine input)
-    scripts/data/    roster.gd (stats and moves), looks.gd (what each fighter looks like),
+    scripts/data/    roster.gd (stats and moves), looks.gd (what each fighter looks like, and their costumes),
                      story.gd (story mode: rivals, taunts, tips, intros and endings)
     scripts/art/     rig.gd + poses.gd (cartoon fighters), stage_art.gd, fx.gd
     scripts/ui/      title, fighter select, arena select, versus and story pages, fight screen and HUD
@@ -103,7 +108,9 @@ Hephaestus and the Garden of the Hesperides. Each has its own song.
 - **Add a fighter:** add a look to `scripts/data/looks.gd` (and its id to `ORDER`)
   and an entry to `scripts/data/roster.gd`, with a `super_cmd` no one else
   uses (the tests check).
-  Give them a story in `scripts/data/story.gd` too.
+  Give them a story in `scripts/data/story.gd` and two costumes in
+  `Looks.COSTUMES` too (`GALLERY=costumes:<page>` with tools/gallery.gd draws
+  them all side by side).
 - **Add an arena:** add an entry to `LIST` in `scripts/art/stage_art.gd` and a
   matching draw function, and a song with the same id in `scripts/audio/songs.gd`.
 - **Change the music:** every tune is a few lines of text in

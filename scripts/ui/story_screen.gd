@@ -72,7 +72,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _hero_xf() -> Transform2D:
-	var s: float = Roster.get_def(me)["look"].get("scale", 1.0) * 1.5
+	var s: float = _look().get("scale", 1.0) * 1.5
 	return Transform2D(0.0, Vector2(s, s), 0.0, Vector2(240, 640))
 
 
@@ -89,8 +89,12 @@ func _paint_page(ci: CanvasItem) -> void:
 
 
 # The fighter and their shadow; `xf` works as in VersusScreen._paint_fighter.
+func _look() -> Dictionary:
+	return Looks.dress(me, game.session["story"]["costume"])
+
+
 func _paint_hero(ci: CanvasItem, xf: Transform2D) -> void:
-	var look: Dictionary = Roster.get_def(me)["look"]
+	var look := _look()
 	var pose := Poses.idle(time)
 	if kind == "ending":
 		pose = Poses.pose("win").duplicate()

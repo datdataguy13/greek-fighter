@@ -1,14 +1,15 @@
 class_name Game
 extends Node
 
-# Root of the game: owns the session (who is fighting where) and swaps
+# Root of the game: owns the session (who is fighting where, in what) and swaps
 # between the title, fighter select, stage select and fight screens.
 
 const LEVELS := [["EASY", 0.15], ["NORMAL", 0.5], ["HARD", 1.0]]
 
 # mode: "story" (a ten-fight journey, see story.gd), "2p" (two humans),
 # "cpu" (player 1 vs CPU) or "watch" (CPU vs CPU)
-var session := {"mode": "2p", "ids": ["achilles", "zeus"], "stage": "olympus", "level": 0.5, "level_idx": 1}
+# costumes: which look each side wears (0 = classic, see Looks.COSTUMES)
+var session := {"mode": "2p", "ids": ["achilles", "zeus"], "costumes": [0, 0], "stage": "olympus", "level": 0.5, "level_idx": 1}
 var screen: Node
 
 
@@ -27,6 +28,9 @@ func _ready() -> void:
 			session[key] = OS.get_environment("GF_" + key.to_upper())
 	if OS.has_environment("GF_P1"):
 		session["ids"] = [OS.get_environment("GF_P1"), OS.get_environment("GF_P2")]
+	if OS.has_environment("GF_COSTUMES"):
+		var cs := OS.get_environment("GF_COSTUMES").split(",")
+		session["costumes"] = [int(cs[0]), int(cs[1])]
 	if session["mode"] == "story":
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 5

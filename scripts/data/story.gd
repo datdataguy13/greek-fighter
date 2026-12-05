@@ -449,9 +449,13 @@ static func begin(session: Dictionary, rng: RandomNumberGenerator) -> void:
 		if i < FIGHTS - 1 and used.get(home[0], 0) > used.get(home[1], 0):
 			stage = home[1]
 		used[stage] = used.get(stage, 0) + 1
-		ladder.append({"opp": opponents[i], "stage": stage,
+		# Opponents along the way may wear any of their costumes; the rival
+		# and the final opponent come in their classic look.
+		var costume := rng.randi_range(0, Looks.COSTUME_COUNT - 1) if i < FIGHTS - 2 else 0
+		ladder.append({"opp": opponents[i], "stage": stage, "costume": costume,
 			"kind": "boss" if i == FIGHTS - 1 else ("rival" if i == FIGHTS - 2 else "")})
-	session["story"] = {"me": me, "ladder": ladder, "idx": 0, "continues": 0, "tries": 0}
+	var mine: int = session.get("costumes", [0, 0])[0]
+	session["story"] = {"me": me, "costume": mine, "ladder": ladder, "idx": 0, "continues": 0, "tries": 0}
 
 
 static func fight(session: Dictionary) -> Dictionary:
@@ -464,6 +468,7 @@ static func setup_fight(session: Dictionary) -> void:
 	var st: Dictionary = session["story"]
 	var f := fight(session)
 	session["ids"] = [st["me"], f["opp"]]
+	session["costumes"] = [st["costume"], f["costume"]]
 	session["stage"] = f["stage"]
 	var ramp: Array = RAMP[session["level_idx"]]
 	var level := lerpf(ramp[0], ramp[1], st["idx"] / float(FIGHTS - 1))

@@ -119,3 +119,138 @@ const L := {
 
 const ORDER := ["zeus", "poseidon", "hades", "athena", "ares", "artemis", "hermes",
 	"achilles", "odysseus", "jason", "atalanta", "heracles", "hippolyta", "medusa", "medea"]
+
+
+# Two alternate costumes per fighter, after their classic look (costume 0).
+# Each one changes only colors and clothing on top of the classic look; a
+# null removes a key. Weapons, skin, build and size are never touched, so a
+# fighter is always recognizable and plays exactly the same.
+const COSTUMES := {
+	"zeus": [
+		{"name": "Storm King", "outfit": "chiton", "cloth": Color("34406a"), "skirt_col": Color("34406a"), "trim": Color("9ad8ff"),
+			"sash": null, "headgear": "crown", "gear_col": Color("c9ccd6"), "crest": Color("7fd8ff"),
+			"cape": Color("1f2640"), "cape_trim": Color("9ad8ff"), "cape_len": 118.0, "metal": Color("c9ccd6")},
+		{"name": "Titan Slayer", "outfit": "armor", "metal": Color("c9973a"), "skirt_col": Color("5a2a8a"), "trim": Color("e8c14a"),
+			"sash": null, "headgear": "helm", "gear_col": Color("c9973a"), "crest": Color("f2f2f2"),
+			"pauldron": true, "legs": "greaves", "leg_col": Color("c9973a")},
+	],
+	"poseidon": [
+		{"name": "Deep Trench", "outfit": "chiton", "one_shoulder": true, "cloth": Color("1c2a4a"), "skirt_col": Color("1c2a4a"), "trim": Color("4fd0e0"), "gear_col": Color("e8735a"),
+			"crest": Color("ffd0a0"), "cape": Color("13324a"), "cape_trim": Color("4fd0e0"), "cape_len": 110.0, "metal": Color("7fa8b8")},
+		{"name": "Atlantean Armor", "outfit": "armor", "metal": Color("3aa8a0"), "skirt_col": Color("e8e4d0"), "trim": Color("e8c14a"),
+			"pauldron": true, "legs": "greaves", "leg_col": Color("3aa8a0")},
+	],
+	"hades": [
+		{"name": "Lord of Riches", "cloth": Color("201c18"), "trim": Color("f0c23a"), "cape": Color("2a1e10"),
+			"cape_trim": Color("f0c23a"), "gear_col": Color("f0c23a"), "crest": Color("ff8a2a"), "eye_col": Color("ffb04a"),
+			"leg_col": Color("2a1e10")},
+		{"name": "Helm of Darkness", "outfit": "armor", "metal": Color("3a3a46"), "skirt_col": Color("2c2140"), "trim": Color("6ae0a0"),
+			"headgear": "corinthian", "gear_col": Color("2a2a34"), "crest": Color("6ae0a0"), "eye_col": Color("9affc8"),
+			"cape": Color("121a16"), "cape_trim": Color("6ae0a0"), "pauldron": true, "legs": "greaves", "leg_col": Color("3a3a46")},
+	],
+	"athena": [
+		{"name": "Goddess of Wisdom", "outfit": "chiton", "cloth": Color("f4f1e6"), "trim": Color("3a6ad0"), "skirt": 1.0,
+			"headgear": "diadem", "gear_col": Color("e8c14a"), "cape": Color("3a6ad0"), "cape_len": 110.0,
+			"legs": "sandals", "leg_col": Color("c9973a"), "arms": "bare"},
+		{"name": "Night Owl", "metal": Color("8a94a8"), "skirt_col": Color("2a2a4a"), "trim": Color("c8ccd8"),
+			"gear_col": Color("8a94a8"), "crest": Color("e8e8f0"), "shield_col": Color("2a2a4a")},
+	],
+	"ares": [
+		{"name": "Black and Gold", "metal": Color("26222a"), "skirt_col": Color("1a1a1a"), "trim": Color("e8c14a"),
+			"gear_col": Color("26222a"), "crest": Color("e8c14a"), "cape": Color("141218"), "cape_trim": Color("e8c14a"),
+			"leg_col": Color("26222a"), "arm_col": Color("26222a"), "eye_col": Color("ffd04a")},
+		{"name": "Berserker", "outfit": "bare", "skirt_col": Color("5a3a2a"), "trim": Color("c8201e"),
+			"gear_col": Color("8a8a90"), "crest": Color("1a1a1a"), "metal": Color("8a8a90"), "cape": null,
+			"arms": "wrap", "arm_col": Color("5a3a2a"), "legs": "boots", "leg_col": Color("5a3a2a")},
+	],
+	"artemis": [
+		{"name": "Moonlight", "cloth": Color("2a3a6a"), "trim": Color("e8ecf8"), "gear_col": Color("e8ecf8"),
+			"leg_col": Color("3a3050"), "arm_col": Color("3a3050"), "cape": Color("1a2244"), "cape_trim": Color("e8ecf8"), "cape_len": 90.0},
+		{"name": "Winter Hunt", "cloth": Color("e8ecf0"), "trim": Color("7ab0d8"), "leg_col": Color("a89878"),
+			"arm_col": Color("a89878"), "cape": Color("b8a890"), "fleece": true, "cape_len": 92.0},
+	],
+	"hermes": [
+		{"name": "Express Delivery", "cloth": Color("c8302a"), "trim": Color("f0c23a"), "cape": Color("f0c23a"),
+			"gear_col": Color("f0c23a")},
+		{"name": "Trickster", "cloth": Color("2a2a3a"), "trim": Color("9a6ae0"), "cape": Color("1a1a2a"),
+			"cape_trim": Color("9a6ae0"), "gear_col": Color("a8a8b8"), "leg_col": Color("a8a8b8")},
+	],
+	"achilles": [
+		{"name": "Myrmidon", "metal": Color("2a2a30"), "gear_col": Color("2a2a30"), "crest": Color("e8c14a"),
+			"skirt_col": Color("1a1a1a"), "trim": Color("c9973a"), "cape": Color("1a1a20"), "cape_trim": Color("c9973a"),
+			"shield_col": Color("c9973a")},
+		{"name": "Armor of Hephaestus", "metal": Color("f0c23a"), "gear_col": Color("f0c23a"), "crest": Color("f4f1e6"),
+			"skirt_col": Color("f4f1e6"), "trim": Color("3a6ad0"), "cape": Color("3a6ad0"), "shield_col": Color("3a6ad0")},
+	],
+	"odysseus": [
+		{"name": "King of Ithaca", "cloth": Color("6a2a5a"), "trim": Color("e8c14a"), "headgear": "crown",
+			"gear_col": Color("e8c14a"), "crest": Color("c8201e"), "cape": Color("4a1a3a"), "cape_len": 100.0},
+		{"name": "Veteran of Troy", "outfit": "armor", "metal": Color("9a7a4a"), "skirt_col": Color("3a6a9a"), "trim": Color("e8d8a0"),
+			"headgear": "helm", "gear_col": Color("9a7a4a"), "crest": Color("3a6a9a"), "legs": "greaves", "leg_col": Color("9a7a4a")},
+	],
+	"jason": [
+		{"name": "Argonaut", "outfit": "chiton", "cloth": Color("e8e4d8"), "trim": Color("2a4a8a"), "one_shoulder": true,
+			"skirt": 0.5, "skirt_col": null, "headgear": "headband", "crest": Color("2a4a8a"),
+			"legs": "sandals", "leg_col": Color("7a4a2a"), "arms": "wrap", "arm_col": Color("7a4a2a")},
+		{"name": "Prince of Iolcos", "metal": Color("c9973a"), "skirt_col": Color("8a1a4a"), "trim": Color("e8c14a"),
+			"headgear": "crown", "gear_col": Color("e8c14a"), "crest": Color("8a1a4a"), "leg_col": Color("e8c14a"), "arm_col": Color("e8c14a")},
+	],
+	"atalanta": [
+		{"name": "Calydonian Hunt", "cloth": Color("6a4a2e"), "trim": Color("c8a060"), "crest": Color("c8a060"),
+			"cape": Color("8a5a3a"), "fleece": true, "cape_len": 78.0, "arm_col": Color("c8a060"),
+			"legs": "boots", "leg_col": Color("4a3020")},
+		{"name": "Golden Apple", "cloth": Color("f0c23a"), "trim": Color("c8302a"), "crest": Color("c8302a"),
+			"arm_col": Color("c8302a"), "leg_col": Color("c8302a")},
+	],
+	"heracles": [
+		{"name": "Olympian", "headgear": "laurel", "gear_col": Color("e8c14a"), "skirt_col": Color("f4f1e6"), "trim": Color("e8c14a"),
+			"cape": Color("c8302a"), "cape_len": 110.0, "sash": Color("c8302a"), "arms": "bracer", "arm_col": Color("e8c14a")},
+		{"name": "Bronze Champion", "outfit": "armor", "metal": Color("9a6a3a"), "skirt_col": Color("5a3a2a"), "trim": Color("c8a060"),
+			"pauldron": true, "legs": "greaves", "leg_col": Color("9a6a3a"), "arm_col": Color("9a6a3a")},
+	],
+	"hippolyta": [
+		{"name": "Amazon Raider", "outfit": "chiton", "cloth": Color("a83a2a"), "trim": Color("e8c14a"), "one_shoulder": true,
+			"skirt": 0.45, "skirt_col": null, "pauldron": false, "cape": Color("c89848"), "fleece": true, "cape_len": 80.0,
+			"legs": "boots", "leg_col": Color("5a3a2a"), "arms": "wrap", "arm_col": Color("5a3a2a")},
+		{"name": "Queen of Themiscyra", "metal": Color("dcdce6"), "skirt_col": Color("1a4a6a"), "trim": Color("e8c14a"),
+			"headgear": "crown", "gear_col": Color("e8c14a"), "crest": Color("3a9ad0"), "cape": Color("1a4a6a")},
+	],
+	"medusa": [
+		{"name": "Crimson Coils", "hair": Color("c84a2a"), "cloth": Color("3a1a1e"), "trim": Color("e8c14a")},
+		{"name": "Golden Scales", "hair": Color("2a6a5a"), "cloth": Color("c99a2a"), "trim": Color("2a5a4a"),
+			"arm_col": Color("2a5a4a"), "leg_col": Color("2a5a4a")},
+	],
+	"medea": [
+		{"name": "Daughter of the Sun", "cloth": Color("c8302a"), "trim": Color("f0c23a"), "cape": Color("f08a2a"),
+			"cape_trim": Color("f0c23a"), "eye_col": Color("ffb04a"), "weapon_col": Color("ffb04a")},
+		{"name": "Hecate's Witch", "cloth": Color("1a1a24"), "trim": Color("9cff6a"), "cape": Color("2a1a3a"),
+			"cape_trim": Color("9cff6a"), "gear_col": Color("c8ccd8"), "arm_col": Color("c8ccd8"), "leg_col": Color("c8ccd8")},
+	],
+}
+const COSTUME_COUNT := 3
+
+static var _dressed := {}
+
+
+# The name of costume `c` (0 is the classic look).
+static func costume_name(id: String, c: int) -> String:
+	return "Classic" if c == 0 else COSTUMES[id][c - 1]["name"]
+
+
+# Fighter `id` in costume `c`: the classic look with the costume's changes.
+static func dress(id: String, c: int) -> Dictionary:
+	if c <= 0:
+		return L[id]
+	var key := "%s/%d" % [id, c]
+	if not _dressed.has(key):
+		var look: Dictionary = L[id].duplicate()
+		var changes: Dictionary = COSTUMES[id][c - 1]
+		for k: String in changes:
+			if k == "name":
+				continue
+			if changes[k] == null:
+				look.erase(k)
+			else:
+				look[k] = changes[k]
+		_dressed[key] = look
+	return _dressed[key]
