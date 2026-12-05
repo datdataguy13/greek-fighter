@@ -176,9 +176,12 @@ static func _temple(cx: float, base: float, cols: int, gap: float, height: float
 	for k in 3:
 		_rect(c - half - 30 + k * 12, base - 14.0 * (k + 1), (half + 30 - k * 12) * 2.0, 14, col.darkened(0.06 * k), 3.0)
 	var top := base - 42.0 - height
-	_rect(c - half + 10, top + 30, (half - 10) * 2.0, height - 30, col.darkened(0.45))
+	# The roof's beam ends at top + 18; columns and the shadowed inside start
+	# right there, so nothing shows between the roof and the capitals.
+	var w := gap * 0.34
+	_rect(c - half + 10, top + 18, (half - 10) * 2.0, height - 18, col.darkened(0.45))
 	for i in cols:
-		_column(x0 + i * gap, top + 34, base - 42, gap * 0.34, col)
+		_column(x0 + i * gap, top + 18 + w * 0.3, base - 42, w, col)
 	_rect(c - half, top - 16, half * 2.0, 34, col, 3.0)
 	for i in range(int(-half / 30.0) + 1, int(half / 30.0)):
 		_line(c + i * 30.0, top - 10, c + i * 30.0, top + 12, col.darkened(0.3), 3.0)
