@@ -496,7 +496,7 @@ func _move_list(i: int, x: float, y: float) -> void:
 		UI.text(self, Vector2(x + 20, yy + 22), r[0] + "    " + r[2], 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 		yy += 54.0
 	UI.text(self, Vector2(x, yy), "SUPER: " + d["super"]["name"].to_upper(), 26, Color("ff9a2e"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
-	UI.text(self, Vector2(x + 20, yy + 22), "DOWN, DOWN + SPECIAL   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+	UI.text(self, Vector2(x + 20, yy + 22), d["super_cmd"]["label"] + "   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 	if cpus[i] != null:
 		return
 	if Controls.arcade:

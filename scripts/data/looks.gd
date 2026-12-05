@@ -106,7 +106,16 @@ const L := {
 		"weapon": "none", "arms": "bracer", "arm_col": Color("d8b84a"), "legs": "sandals", "leg_col": Color("d8b84a"),
 		"bulk": 0.92, "scale": 1.0,
 	},
+	"medea": {
+		"female": true, "skin": Color("dca577"), "hair": Color("1e1622"), "hair_style": "long",
+		"headgear": "tiara", "gear_col": Color("f0c23a"), "eye_col": Color("9cff6a"),
+		"outfit": "chiton", "cloth": Color("5a1e6e"), "trim": Color("f0c23a"), "skirt": 0.9,
+		"cape": Color("1f5a3c"), "cape_len": 98.0,
+		"weapon": "staff", "weapon_col": Color("9cff6a"),
+		"arms": "bracer", "arm_col": Color("f0c23a"), "legs": "sandals", "leg_col": Color("f0c23a"),
+		"bulk": 0.88, "scale": 0.98,
+	},
 }
 
 const ORDER := ["zeus", "poseidon", "hades", "athena", "ares", "artemis", "hermes",
-	"achilles", "odysseus", "jason", "atalanta", "heracles", "hippolyta", "medusa"]
+	"achilles", "odysseus", "jason", "atalanta", "heracles", "hippolyta", "medusa", "medea"]

@@ -11,6 +11,13 @@ var time := 0.0
 var stage_id := "olympus"
 var posers: Array = []
 var items: Array = ITEMS.duplicate()
+var tick := 0
+
+# The Pi build paints the arena once onto a Layer that drifts, and repaints
+# the two fighters every third frame, in turn (see VersusScreen).
+var layered := not UI.AA
+var backdrop: Layer
+var poser_layers: Array[Layer] = []
 
 
 func _ready() -> void:
@@ -26,6 +33,11 @@ func _ready() -> void:
 	for i in ITEMS.size():
 		if ITEMS[i][1] == game.session["mode"]:
 			sel = i
+	if layered:
+		backdrop = Layer.add(self, -5, _paint_backdrop.bind(310.0, 0.0))
+		for i in 2:
+			poser_layers.append(Layer.add(self, -3, _paint_poser.bind(i, Transform2D.IDENTITY)))
+		_place_layers()
 	Music.play("title")
 
 
@@ -50,19 +62,42 @@ func _physics_process(delta: float) -> void:
 		game.session["mode"] = ITEMS[sel][1]
 		Sfx.play("ok")
 		game.goto("select")
+	tick += 1
+	if layered:
+		_place_layers()
 	queue_redraw()
 
 
-func _draw() -> void:
-	StageArt.draw(self, stage_id, 310.0 + sin(time * 0.25) * 250.0, time)
-	draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.05, 0.03, 0.12, 0.55))
-	UI.halftone(self, Rect2(0, 380, UI.W, 340), Color(0, 0, 0, 0.22))
+func _poser_xf(i: int) -> Transform2D:
+	var s: float = Looks.L[posers[i]].get("scale", 1.0) * 1.25
+	return Transform2D(0.0, Vector2(s if i == 0 else -s, s), 0.0, Vector2(190.0 if i == 0 else UI.W - 190.0, 690.0))
+
+
+func _place_layers() -> void:
+	Layer.drift(backdrop, sin(time * 0.25) * 70.0, 1.12)
 	for i in 2:
-		var look: Dictionary = Looks.L[posers[i]]
-		var s: float = look.get("scale", 1.0) * 1.25
-		var pos := Vector2(190.0 if i == 0 else UI.W - 190.0, 690.0)
-		Rig.draw_shadow(self, pos, 0.0, s)
-		Rig.draw(self, Transform2D(0.0, Vector2(s if i == 0 else -s, s), 0.0, pos), look, Poses.idle(time + i), {"time": time})
+		poser_layers[i].transform = _poser_xf(i)
+		if tick % 3 == i or tick <= 1:
+			poser_layers[i].queue_redraw()
+
+
+func _paint_backdrop(ci: CanvasItem, cam: float, at: float) -> void:
+	StageArt.draw(ci, stage_id, cam, at)
+	ci.draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.05, 0.03, 0.12, 0.55))
+	UI.halftone(ci, Rect2(0, 380, UI.W, 340), Color(0, 0, 0, 0.22))
+
+
+# One of the two fighters posing; `xf` works as in VersusScreen._paint_fighter.
+func _paint_poser(ci: CanvasItem, i: int, xf: Transform2D) -> void:
+	Rig.draw_shadow(ci, xf.origin, 0.0, absf(xf.x.x))
+	Rig.draw(ci, xf, Looks.L[posers[i]], Poses.idle(time + i), {"time": time})
+
+
+func _draw() -> void:
+	if not layered:
+		_paint_backdrop(self, 310.0 + sin(time * 0.25) * 250.0, time)
+		for i in 2:
+			_paint_poser(self, i, _poser_xf(i))
 
 	var bob := sin(time * 2.0) * 4.0
 	draw_set_transform(Vector2(UI.W * 0.5, 190 + bob), -0.035, Vector2.ONE)

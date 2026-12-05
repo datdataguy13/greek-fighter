@@ -811,6 +811,15 @@ static func _head(look: Dictionary, pose: Dictionary, sway: float, lift: float, 
 			var moon := _arc(mc.x, mc.y, 9.0, 0, 180, 10)
 			moon.append_array(_arc(mc.x, mc.y - 3.0, 9.3, 157, 23, 8))
 			_poly(moon, gear.lightened(0.35), 2.0)
+		"tiara":
+			# A gold band with the sun disc of Helios, Medea's grandfather.
+			_line(_arc(0, 0, HEAD_R + 1.5, 208, 334, 10), INK, 7.0)
+			_line(_arc(0, 0, HEAD_R + 1.5, 209, 333, 10), gear, 4.0)
+			var sc := Vector2(cos(deg_to_rad(290.0)), sin(deg_to_rad(290.0))) * (HEAD_R + 11.0)
+			for k in 8:
+				var ra := k * TAU / 8.0 + 0.2
+				_stroke(sc + Vector2(cos(ra), sin(ra)) * 8.0, sc + Vector2(cos(ra), sin(ra)) * 14.0, gear, 2.2)
+			_ball(sc, 7.5, gear.lightened(0.25))
 		"headband":
 			var band_col: Color = look.get("crest", Color("c8322b"))
 			var knot := Vector2(cos(deg_to_rad(202.0)), sin(deg_to_rad(202.0))) * (HEAD_R + 1.5)
@@ -895,6 +904,19 @@ static func _weapon(j: Dictionary, look: Dictionary, pose: Dictionary, t: float)
 				_line(snake, Color("4fa06a") if sgn < 0 else Color("3f8a8a"), 2.4)
 				_poly(_pts([62, sgn * 3, 70, sgn * 22, 50, sgn * 26, 56, sgn * 16, 46, sgn * 14, 54, sgn * 5]), Color("f7f7ff"), 2.0)
 			_ball(Vector2(77, 0), 5.0, gold.lightened(0.3))
+		"staff":
+			# A sorceress's staff: dark wood, a coiled serpent and a glowing orb.
+			var glow: Color = look.get("weapon_col", Color("9cff6a"))
+			_seg(Vector2(-60, 0), Vector2(84, 0), 3.0 + 1.5, INK)
+			_seg(Vector2(-60, 0), Vector2(84, 0), 2.4, Color("4a2e22"))
+			var coil := PackedVector2Array()
+			for k in 11:
+				coil.append(Vector2(30.0 + k * 5.2, sin(k * 1.1) * 7.0))
+			_line(coil, INK, 4.6)
+			_line(coil, Color("2f7a4a"), 2.4)
+			_dot(Vector2(88, 0), 15.0 + sin(t * 6.0) * 2.0, Color(glow, 0.3))
+			_ball(Vector2(88, 0), 8.0, glow)
+			_dot(Vector2(85, -3), 2.6, Color.WHITE)
 		"bolt":
 			var jit := sin(t * 40.0) * 1.5
 			var zig := _pts([-34, -3, 0, -11 + jit, -4, -2, 34, -10 - jit, 30, -1, 98, 0, 40, 10, 44, 3 + jit, 6, 11, 10, 4 - jit, -30, 7])

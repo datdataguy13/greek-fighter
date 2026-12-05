@@ -18,6 +18,13 @@ var tip_lines := PackedStringArray()
 var stage_name := ""
 var pips: Array[Portrait] = []
 
+# The Pi build paints the arena and the coloured panels once, onto Layers
+# that only move afterwards, and repaints each fighter every third frame, in
+# turn. Repainting all of it every frame is what made this screen choppy.
+var layered := not UI.AA
+var backdrop: Layer
+var fighter_layers: Array[Layer] = []
+
 
 func _ready() -> void:
 	Story.setup_fight(game.session)
@@ -46,6 +53,12 @@ func _ready() -> void:
 		p.bg = Color("3a4468") if i <= st["idx"] else Color("23283c")
 		add_child(p)
 		pips.append(p)
+	if layered:
+		backdrop = Layer.add(self, -5, func(ci: CanvasItem) -> void: StageArt.draw(ci, fight["stage"], 310.0, 0.0))
+		Layer.add(self, -4, _paint_panels)
+		for i in 2:
+			fighter_layers.append(Layer.add(self, -3, _paint_fighter.bind(i, Transform2D.IDENTITY)))
+		_place_layers()
 	Music.play("versus")
 	Music.prepare(fight["stage"])
 	Sfx.play("gong", -6.0, 1.2)
@@ -64,17 +77,51 @@ func _physics_process(delta: float) -> void:
 	if t > 60 * 20:
 		game.goto("fight")
 		return
+	if layered:
+		_place_layers()
 	queue_redraw()
+
+
+func _slide() -> float:
+	return 1.0 - pow(1.0 - minf(1.0, t / 22.0), 3.0)
+
+
+func _fighter_xf(i: int) -> Transform2D:
+	var look: Dictionary = Roster.get_def(game.session["ids"][i])["look"]
+	var s: float = look.get("scale", 1.0) * 1.3
+	var slide := _slide()
+	var x := lerpf(-260.0, 200.0, slide) if i == 0 else lerpf(UI.W + 260.0, UI.W - 200.0, slide)
+	return Transform2D(0.0, Vector2(s if i == 0 else -s, s), 0.0, Vector2(x, 560))
+
+
+func _place_layers() -> void:
+	Layer.drift(backdrop, sin(time * 0.3) * 40.0, 1.08)
+	for i in 2:
+		fighter_layers[i].transform = _fighter_xf(i)
+		if t % 3 == i or t <= 1:
+			fighter_layers[i].queue_redraw()
+
+
+func _paint_panels(ci: CanvasItem) -> void:
+	ci.draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.04, 0.03, 0.1, 0.62))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(0, 110), Vector2(470, 110), Vector2(380, 610), Vector2(0, 610)]), Color(UI.RED, 0.5))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(UI.W, 110), Vector2(UI.W - 380, 110), Vector2(UI.W - 470, 610), Vector2(UI.W, 610)]), Color(UI.BLUE, 0.5))
+	UI.halftone(ci, Rect2(0, 110, UI.W, 500), Color(0, 0, 0, 0.16))
+
+
+# A fighter and its shadow. On a Layer `xf` is the identity (the Layer
+# itself is moved to _fighter_xf); otherwise it is _fighter_xf.
+func _paint_fighter(ci: CanvasItem, i: int, xf: Transform2D) -> void:
+	var look: Dictionary = Roster.get_def(game.session["ids"][i])["look"]
+	Rig.draw_shadow(ci, xf.origin, 0.0, absf(xf.x.x))
+	Rig.draw(ci, xf, look, Poses.idle(time + i), {"time": time})
 
 
 func _draw() -> void:
 	var st: Dictionary = game.session["story"]
-	StageArt.draw(self, fight["stage"], 310.0 + sin(time * 0.3) * 60.0, time)
-	draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.04, 0.03, 0.1, 0.62))
-	var slide := 1.0 - pow(1.0 - minf(1.0, t / 22.0), 3.0)
-	draw_colored_polygon(PackedVector2Array([Vector2(0, 110), Vector2(470, 110), Vector2(380, 610), Vector2(0, 610)]), Color(UI.RED, 0.5))
-	draw_colored_polygon(PackedVector2Array([Vector2(UI.W, 110), Vector2(UI.W - 380, 110), Vector2(UI.W - 470, 610), Vector2(UI.W, 610)]), Color(UI.BLUE, 0.5))
-	UI.halftone(self, Rect2(0, 110, UI.W, 500), Color(0, 0, 0, 0.16))
+	if not layered:
+		StageArt.draw(self, fight["stage"], 310.0 + sin(time * 0.3) * 60.0, time)
+		_paint_panels(self)
 
 	var boss: bool = fight["kind"] == "boss"
 	UI.centered(self, 56, Story.heading(game.session), 50, UI.RED if boss else UI.GOLD)
@@ -83,13 +130,9 @@ func _draw() -> void:
 	var ids: Array = game.session["ids"]
 	for i in 2:
 		var def: Dictionary = Roster.get_def(ids[i])
-		var look: Dictionary = def["look"]
-		var s: float = look.get("scale", 1.0) * 1.3
 		var left := i == 0
-		var x := lerpf(-260.0, 200.0, slide) if left else lerpf(UI.W + 260.0, UI.W - 200.0, slide)
-		var pose := Poses.idle(time + i)
-		Rig.draw_shadow(self, Vector2(x, 560), 0.0, s)
-		Rig.draw(self, Transform2D(0.0, Vector2(s if left else -s, s), 0.0, Vector2(x, 560)), look, pose, {"time": time})
+		if not layered:
+			_paint_fighter(self, i, _fighter_xf(i))
 		var align := HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT
 		var tx := 30.0 if left else UI.W - 30.0 - 300.0
 		UI.text(self, Vector2(tx, 604), def["name"].to_upper(), 46, UI.CREAM, align, 300)

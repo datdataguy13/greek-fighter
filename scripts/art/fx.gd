@@ -70,7 +70,7 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 		Pen.end(ci)
 		return
 	var spin := 0.0
-	if kind in ["caduceus", "axe", "apple", "boulder"]:
+	if kind in ["caduceus", "axe", "apple", "boulder", "potion"]:
 		spin = age * 0.45 * dir
 	elif kind == "arrow" or kind == "venom":
 		spin = Vector2(p["vx"] * dir, p["vy"]).angle()
@@ -221,6 +221,50 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 			_poly([-12, -rise * 0.94, 0, -rise * 0.94 - 22, 12, -rise * 0.94], Color("c9973a"), 2.5)
 			for k in [-40.0, 40.0]:
 				_poly([k - 14, 0, k, -22, k + 14, 0], Color("6a4a32"), 2.5)
+		"potion":
+			# Medea's brew: a stoppered flask trailing green vapour.
+			_circle(0, 0, 30, Color(0.6, 1.0, 0.4, 0.22))
+			_ball(0, 6, 17, Color("6fd04a"))
+			_poly([-6, -8, -6, -22, 6, -22, 6, -8], Color("d9dde6"), 2.5)
+			_poly([-8, -22, -8, -30, 8, -30, 8, -22], Color("8a5a34"), 2.0)
+			_circle(-5, 2, 5, Color("d8ffb8"))
+		"flames":
+			# Colchian fire: tongues of flame bursting up from the ground.
+			var w3: float = p["w"]
+			var up2 := minf(1.0, age / 3.0)
+			var fh2: float = p["h"] * up2
+			for k in 5:
+				var fx2 := (k - 2) * w3 * 0.18
+				var hk := fh2 * (0.6 + 0.4 * sin(t * 18.0 + k * 2.3))
+				var c2 := Color("e2502a") if k % 2 == 0 else Color("f5a524")
+				_poly([fx2 - w3 * 0.16, 0, fx2 - w3 * 0.08, -hk * 0.55, fx2 + sin(t * 24.0 + k) * 8.0, -hk, fx2 + w3 * 0.08, -hk * 0.55, fx2 + w3 * 0.16, 0], c2, 0.0)
+			_poly([-w3 * 0.18, 0, -w3 * 0.08, -fh2 * 0.4, 0, -fh2 * 0.62, w3 * 0.08, -fh2 * 0.4, w3 * 0.18, 0], Color("fff0a0"), 0.0)
+			ci.draw_set_transform(pos, 0.0, Vector2(1.0, 0.25))
+			ci.draw_arc(Vector2.ZERO, w3 * 0.6, 0.0, TAU, 24, Color("f5a524"), 8.0, UI.AA)
+		"chariot":
+			# The golden chariot of Helios, pulled by two serpent-dragons.
+			var bob2 := sin(t * 6.0) * 4.0
+			_circle(-40, -110 + bob2, 120, Color(1.0, 0.8, 0.3, 0.18))
+			for k in 2:
+				var dx := 40.0 + k * 70.0
+				var nk := PackedVector2Array()
+				for i in 7:
+					nk.append(Vector2(dx + i * 12.0, -40.0 - i * 9.0 + sin(t * 10.0 + i + k) * 6.0 + bob2))
+				_ci.draw_polyline(nk, INK, 20.0)
+				_ci.draw_polyline(nk, Color("2f8a4a") if k == 0 else Color("3a9a5a"), 13.0)
+				var hd2: Vector2 = nk[6]
+				_poly([hd2.x - 8, hd2.y - 10, hd2.x + 24, hd2.y - 4, hd2.x + 22, hd2.y + 8, hd2.x - 6, hd2.y + 10], Color("3fa05a"), 2.5)
+				_circle(hd2.x + 8, hd2.y - 3, 3, Color("ffe14a"))
+				_poly([hd2.x + 22, hd2.y + 2, hd2.x + 50 + sin(t * 30.0) * 6.0, hd2.y - 4, hd2.x + 46, hd2.y + 10], Color("f5a524"), 0.0)
+			_poly([-120, -40 + bob2, -110, -110 + bob2, 20, -110 + bob2, 40, -40 + bob2], Color("e8b830"), 4.0)
+			_poly([-100, -96 + bob2, 14, -96 + bob2, 22, -56 + bob2, -94, -56 + bob2], Color("c9902a"), 0.0)
+			_ball(-40, -76 + bob2, 16, Color("fff0a0"))
+			_ball(-60, -28 + bob2, 30, Color("e8b830"))
+			for k in 6:
+				var sa := k * TAU / 6.0 + age * 0.3
+				_line(-60, -28 + bob2, -60 + cos(sa) * 26.0, -28 + bob2 + sin(sa) * 26.0, Color("8a5a1a"), 4.0)
+			for i in 4:
+				_circle(-150.0 - i * 34.0, -60.0 - absf(sin(t * 10.0 + i)) * 26.0 + bob2, 12.0 - i * 2.0, Color(1.0, 0.85, 0.4, 0.6))
 		_:
 			_ball(0, 0, 22, Color("ffd24a"))
 			_circle(-4, -5, 7, Color.WHITE)

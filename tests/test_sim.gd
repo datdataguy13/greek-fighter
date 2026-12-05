@@ -195,11 +195,36 @@ func _specials_and_motions() -> void:
 	s = _sim()
 	_play(s, [[D, 3], [0, 3], [D, 2], [D | Inp.S, 1], [D, 1]])
 	_expect(s.f[0].move_key == "sd", "down, down + Special without meter is the down special")
-	s = _sim()
+	# Every fighter's super has its own command: it works with a full meter,
+	# does nothing special without one, and no two fighters share one.
+	var all_ok := true
+	var froze := true
+	var cmds := {}
+	for def: Dictionary in Roster.all():
+		var cmd: Dictionary = def["super_cmd"]
+		cmds[cmd["text"]] = true
+		var steps: Array = []
+		for step: Array in cmd["cpu"]:
+			steps.append([step[0], step[1]])
+		steps.append([0, 1])
+		s = _sim(def["id"], "jason")
+		s.f[0].meter = 100.0
+		_play(s, steps)
+		if s.f[0].move_key != "super" or s.f[0].meter != 0.0:
+			all_ok = false
+			printerr("        %s: %s did %s" % [def["id"], cmd["label"], s.f[0].move_key])
+		froze = froze and s.superfreeze > 0
+	_expect(all_ok, "each fighter's own super command does their super with a full meter")
+	_expect(froze, "a super freezes the action")
+	_expect(cmds.size() == Roster.all().size(), "no two fighters share a super command")
+	s = _sim("achilles", "jason")
 	s.f[0].meter = 100.0
 	_play(s, [[D, 3], [0, 3], [D, 2], [D | Inp.S, 1], [D, 1]])
-	_expect(s.f[0].move_key == "super" and s.f[0].meter == 0.0, "down, down + Special with full meter does the super")
-	_expect(s.superfreeze > 0, "a super freezes the action")
+	_expect(s.f[0].move_key == "sd", "someone else's super command is just a special (Achilles' is down, down + Heavy)")
+	s = _sim("zeus", "jason")
+	s.f[0].meter = 100.0
+	_play(s, [[D, 30], [0, 30], [D, 2], [D | Inp.S, 1], [D, 1]])
+	_expect(s.f[0].move_key == "sd", "a super command entered too slowly is just a special")
 
 	s = _sim("achilles", "jason", 120.0)
 	_play(s, [[R | Inp.S, 1], [0, 3]], 0)

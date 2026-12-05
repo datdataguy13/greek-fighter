@@ -177,6 +177,29 @@ static func beam(name: String, o: Dictionary = {}) -> Dictionary:
 		"petrify": true, "ai": "zone"}, name, o)
 
 
+# Each fighter's super has its own three-part command: two directions, then a
+# button, written like "DF H" (down, forward, Heavy). D = down, F = forward,
+# B = back (relative to facing); P, K, H, S = the buttons. Doubled directions
+# ("DD") need a return to neutral in between, like a double tap.
+const CMD_DIRS := {"D": [2, Inp.DOWN, "DOWN"], "F": [6, Inp.RIGHT, "FWD"], "B": [4, Inp.LEFT, "BACK"]}
+const CMD_BTNS := {"P": [Inp.P, "PUNCH"], "K": [Inp.K, "KICK"], "H": [Inp.H, "HEAVY"], "S": [Inp.S, "SPECIAL"]}
+
+
+# "DF H" -> {seq (numpad, for FighterSim.motion), btn, cpu (input steps in
+# facing-relative bits, right = forward), label (for move lists)}.
+static func super_cmd(text: String) -> Dictionary:
+	var parts := text.split(" ")
+	var a: Array = CMD_DIRS[parts[0][0]]
+	var b: Array = CMD_DIRS[parts[0][1]]
+	var btn: Array = CMD_BTNS[parts[1]]
+	var seq := [a[0], 5, b[0]] if a[0] == b[0] else [a[0], b[0]]
+	return {
+		"text": text, "seq": seq, "btn": btn[0],
+		"cpu": [[a[1], 2], [0, 2], [b[1], 2], [b[1] | btn[0], 1]],
+		"label": "%s, %s + %s" % [a[2], b[2], btn[1]],
+	}
+
+
 # A one-off special built from scratch.
 static func custom(name: String, o: Dictionary) -> Dictionary:
 	return _special({}, name, o)

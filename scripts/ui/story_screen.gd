@@ -15,6 +15,12 @@ var total := 0
 var stage_id := "olympus"
 var done := false
 
+# The Pi build paints the arena and the page once, onto Layers, and repaints
+# the fighter every other frame (see VersusScreen).
+var layered := not UI.AA
+var backdrop: Layer
+var hero: Layer
+
 
 func _ready() -> void:
 	var st: Dictionary = game.session["story"]
@@ -35,6 +41,11 @@ func _ready() -> void:
 		for w in wrapped:
 			total += w.length()
 		total += 24  # a pause between sentences
+	if layered:
+		backdrop = Layer.add(self, -5, func(ci: CanvasItem) -> void: StageArt.draw(ci, stage_id, 310.0, 0.0))
+		Layer.add(self, -4, _paint_page)
+		hero = Layer.add(self, -3, _paint_hero.bind(Transform2D.IDENTITY))
+		_place_layers()
 
 
 func _physics_process(delta: float) -> void:
@@ -55,24 +66,46 @@ func _physics_process(delta: float) -> void:
 			Sfx.play("ok")
 			game.goto("title")
 			return
+	if layered:
+		_place_layers()
 	queue_redraw()
+
+
+func _hero_xf() -> Transform2D:
+	var s: float = Roster.get_def(me)["look"].get("scale", 1.0) * 1.5
+	return Transform2D(0.0, Vector2(s, s), 0.0, Vector2(240, 640))
+
+
+func _place_layers() -> void:
+	Layer.drift(backdrop, sin(time * 0.2) * 60.0, 1.12)
+	hero.transform = _hero_xf()
+	if t % 2 == 0 or t <= 1:
+		hero.queue_redraw()
+
+
+func _paint_page(ci: CanvasItem) -> void:
+	ci.draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.04, 0.03, 0.1, 0.5))
+	UI.panel(ci, Rect2(470, 70, 760, 520), Color(0.07, 0.06, 0.14, 0.86), UI.GOLD, 5.0)
+
+
+# The fighter and their shadow; `xf` works as in VersusScreen._paint_fighter.
+func _paint_hero(ci: CanvasItem, xf: Transform2D) -> void:
+	var look: Dictionary = Roster.get_def(me)["look"]
+	var pose := Poses.idle(time)
+	if kind == "ending":
+		pose = Poses.pose("win").duplicate()
+		pose["hf"] = pose["hf"] + Vector2(0, sin(time * 6.0) * 8.0)
+	Rig.draw_shadow(ci, xf.origin, 0.0, absf(xf.x.x))
+	Rig.draw(ci, xf, look, pose, {"time": time})
 
 
 func _draw() -> void:
 	var st: Dictionary = game.session["story"]
 	var def: Dictionary = Roster.get_def(me)
-	var look: Dictionary = def["look"]
-	StageArt.draw(self, stage_id, 310.0 + sin(time * 0.2) * 120.0, time)
-	draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.04, 0.03, 0.1, 0.5))
-	UI.panel(self, Rect2(470, 70, 760, 520), Color(0.07, 0.06, 0.14, 0.86), UI.GOLD, 5.0)
-
-	var s: float = look.get("scale", 1.0) * 1.5
-	var pose := Poses.idle(time)
-	if kind == "ending":
-		pose = Poses.pose("win").duplicate()
-		pose["hf"] = pose["hf"] + Vector2(0, sin(time * 6.0) * 8.0)
-	Rig.draw_shadow(self, Vector2(240, 640), 0.0, s)
-	Rig.draw(self, Transform2D(0.0, Vector2(s, s), 0.0, Vector2(240, 640)), look, pose, {"time": time})
+	if not layered:
+		StageArt.draw(self, stage_id, 310.0 + sin(time * 0.2) * 120.0, time)
+		_paint_page(self)
+		_paint_hero(self, _hero_xf())
 
 	if done:
 		UI.text(self, Vector2(470, 250), "THE END", 130, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 760)

@@ -14,6 +14,7 @@ const DASH_FRAMES := 13
 const BACKDASH_FRAMES := 15
 const BUFFER := 9  # frames a button press stays live
 const MOTION_WINDOW := 20
+const SUPER_WINDOW := 22
 const MAX_JUGGLE := 3
 const DOWN_FRAMES := 30
 const GETUP_FRAMES := 16
@@ -390,11 +391,12 @@ func _can_start(m: Dictionary) -> bool:
 func _try_super() -> bool:
 	if meter < MAX_METER:
 		return false
-	var by_s := pressed(Inp.S) and motion([2, 5, 2], 26)
-	var by_p := pressed(Inp.P) and motion([2, 3, 6, 2, 3, 6], 40)
-	if not (by_s or by_p):
+	# Every fighter has their own command (see Moves.super_cmd). The first
+	# direction has to be recent, so walking about first doesn't count.
+	var cmd: Dictionary = def["super_cmd"]
+	if not (pressed(cmd["btn"]) and motion(cmd["seq"], SUPER_WINDOW)):
 		return false
-	consume(Inp.S if by_s else Inp.P)
+	consume(cmd["btn"])
 	start(def["super"], "super")
 	return true
 

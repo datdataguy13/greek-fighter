@@ -200,7 +200,7 @@ func _decide(sim: FightSim, me: FighterSim, opp: FighterSim) -> int:
 		var sup: Dictionary = me.def["super"]
 		var range_ok := gap < 110.0 if sup.has("grab") else (gap < 620.0 if sup.has("proj") else gap < _reach(sup) * me.sz + 120.0)
 		if range_ok:
-			queue = [[Inp.DOWN, 2], [0, 2], [Inp.DOWN, 2], [Inp.DOWN | Inp.S, 1]]
+			queue = me.def["super_cmd"]["cpu"].duplicate(true)
 			return 0
 
 	var r := rng.randf()
@@ -292,7 +292,7 @@ func _follow_up(me: FighterSim, opp: FighterSim, gap: float) -> int:
 	if m["rank"] == 2 and _chance(0.7):
 		return Inp.H
 	if me.meter >= FighterSim.MAX_METER and opp.st == St.HITSTUN and not me.def["super"].has("grab"):
-		queue = [[Inp.DOWN, 2], [0, 2], [Inp.DOWN, 2], [Inp.DOWN | Inp.S, 1]]
+		queue = me.def["super_cmd"]["cpu"].duplicate(true)
 		return 0
 	for tag in ["rush", "close", "aa"]:
 		var slot := _slot(me, tag)

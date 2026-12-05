@@ -45,7 +45,22 @@ gamepad 2 is player 2. In menus, Punch selects and Kick goes back.
 - Specials: **Special**, **forward/back + Special**, **down + Special**
   (or the classic motions: quarter-circle forward + Punch, forward-down-down/forward
   + Punch, quarter-circle back + Kick). Some fighters have an air Special.
-- Super: **down, down + Special** when the meter is full.
+- Super: when the meter is full, each fighter has their **own** three-part
+  command: two directions, then a button. The pause menu shows it.
+
+| Fighter   | Super command          | Fighter   | Super command           |
+|-----------|------------------------|-----------|-------------------------|
+| Zeus      | down, down + Special   | Odysseus  | fwd, back + Heavy       |
+| Poseidon  | back, fwd + Heavy      | Jason     | down, fwd + Special     |
+| Hades     | down, back + Special   | Atalanta  | down, down + Kick       |
+| Athena    | back, fwd + Special    | Heracles  | fwd, down + Heavy       |
+| Ares      | down, fwd + Heavy      | Hippolyta | down, back + Heavy      |
+| Artemis   | fwd, back + Special    | Medusa    | back, down + Special    |
+| Hermes    | down, fwd + Kick       | Medea     | fwd, down + Special     |
+| Achilles  | down, down + Heavy     |           |                         |
+
+Enter the two directions quickly (within about a third of a second); "down,
+down" needs the stick back to neutral in between.
 
 ## Modes
 
@@ -56,13 +71,14 @@ gamepad 2 is player 2. In menus, Punch selects and Kick goes back.
   (the CPU eases off a little each time); win all ten for your fighter's ending.
   The CPU LEVEL setting on the title screen sets how hard the journey is.
 - **2 player versus**, **1 player vs CPU** and **watch CPU vs CPU**.
+  The fighter and arena select screens each end with a **RANDOM** tile.
 
 The title screen also has a MUSIC on/off switch (remembered between runs).
 
 ## Fighters
 
 Zeus, Poseidon, Hades, Athena, Ares, Artemis, Hermes, Achilles, Odysseus,
-Jason, Atalanta, Heracles, Hippolyta, Medusa.
+Jason, Atalanta, Heracles, Hippolyta, Medusa, Medea.
 
 ## Arenas
 
@@ -82,7 +98,8 @@ the Acropolis, Oracle of Delphi, Cyclops' Cave.
     tools/           balance run, screenshot and art-check helpers
 
 - **Add a fighter:** add a look to `scripts/data/looks.gd` (and its id to `ORDER`)
-  and an entry to `scripts/data/roster.gd`.
+  and an entry to `scripts/data/roster.gd`, with a `super_cmd` no one else
+  uses (the tests check).
   Give them a story in `scripts/data/story.gd` too.
 - **Add an arena:** add an entry to `LIST` in `scripts/art/stage_art.gd` and a
   matching draw function, and a song with the same id in `scripts/audio/songs.gd`.

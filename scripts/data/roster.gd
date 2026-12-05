@@ -9,7 +9,9 @@ extends RefCounted
 #   sf  forward/back + Special  (or forward, down, down-forward + Punch)
 #   sd  down + Special     (or down, down-back, back + Kick)
 #   sa  Special in the air (only some fighters)
-#   super  down, down + Special with a full meter
+#   super  with a full meter: the fighter's own super_cmd, two directions
+#          and a button, e.g. "DF H" = down, forward + Heavy (Moves.super_cmd).
+#          No two fighters share one.
 #
 # Balance levers, roughly in order of impact: hp, walk speed, normal power,
 # then each special's damage / startup / recovery. tools/balance.gd plays the
@@ -35,6 +37,7 @@ static func _add(d: Dictionary) -> void:
 	var look: Dictionary = Looks.L[d["id"]]
 	d["look"] = look
 	d["size"] = look.get("scale", 1.0)
+	d["super_cmd"] = Moves.super_cmd(d["super_cmd"])
 	if not d.has("traits"):
 		d["traits"] = []
 	_all.append(d)
@@ -47,6 +50,7 @@ static func _build() -> void:
 		"tagline": "Rules the sky. Terrible at boundaries.",
 		"quotes": ["I'd apologize, but I'm Zeus.", "You were warned. There was thunder and everything."],
 		"hp": 1000, "walk": 3.3, "dash": 9.5, "jump": 21.0, "jump_x": 5.4,
+		"super_cmd": "DD S",
 		"normals": Moves.normals("swing", 1.04, 1),
 		"specials": {
 			"sn": Moves.projectile("Thunderbolt", {"startup": 15, "recovery": 31, "proj": {"kind": "bolt", "vx": 12.0, "dmg": 58, "w": 76.0, "h": 34.0}}),
@@ -61,6 +65,7 @@ static func _build() -> void:
 		"tagline": "Earth-shaker, wave-maker, grudge-holder.",
 		"quotes": ["Consider yourself washed up.", "The sea always wins. I am the sea."],
 		"hp": 1030, "walk": 3.4, "dash": 9.5, "jump": 20.5, "jump_x": 5.2,
+		"super_cmd": "BF H",
 		"normals": Moves.normals("thrust", 1.02, 1),
 		"specials": {
 			"sn": Moves.projectile("Tidal Wave", {"startup": 16, "recovery": 34,
@@ -78,6 +83,7 @@ static func _build() -> void:
 		"tagline": "Not evil. Just very, very busy.",
 		"quotes": ["See you soon. Everyone does.", "I've added you to the list. It's a long list."],
 		"hp": 990, "walk": 4.0, "dash": 10.5, "jump": 21.5, "jump_x": 6.0,
+		"super_cmd": "DB S",
 		"normals": Moves.normals("thrust", 1.0, 0),
 		"specials": {
 			"sn": Moves.projectile("Soul Fire", {"recovery": 24, "proj": {"kind": "soul", "vx": 5.5, "life": 200, "dmg": 60, "w": 54.0, "h": 54.0}}),
@@ -93,6 +99,7 @@ static func _build() -> void:
 		"tagline": "Already read your strategy. Left notes in the margins.",
 		"quotes": ["I planned this before you woke up.", "Wisdom is knowing you'd lose. Strategy is making sure."],
 		"hp": 970, "walk": 4.2, "dash": 11.0, "jump": 21.5, "jump_x": 6.0,
+		"super_cmd": "BF S",
 		"normals": Moves.normals("thrust", 1.0, 0),
 		"specials": {
 			"sn": Moves.projectile("Javelin of Wisdom", {"startup": 14, "recovery": 30, "proj": {"kind": "spear", "vx": 12.5, "w": 96.0, "h": 22.0, "dmg": 50}}),
@@ -107,6 +114,7 @@ static func _build() -> void:
 		"tagline": "Has one hobby. You're looking at it.",
 		"quotes": ["AGAIN!", "That wasn't a war. That was a warm-up."],
 		"hp": 1050, "walk": 4.4, "dash": 11.5, "jump": 21.0, "jump_x": 6.0,
+		"super_cmd": "DF H",
 		"normals": Moves.normals("swing", 1.03, 0),
 		"specials": {
 			"sn": Moves.flurry("War Cry", {"dmg": 21}),
@@ -122,6 +130,7 @@ static func _build() -> void:
 		"tagline": "Never misses. Don't make it weird.",
 		"quotes": ["You ran well. For prey.", "The moon saw everything."],
 		"hp": 980, "walk": 4.9, "dash": 12.0, "jump": 22.5, "jump_x": 6.6,
+		"super_cmd": "FB S",
 		"normals": Moves.normals("fist", 1.0, -1),
 		"specials": {
 			"sn": Moves.projectile("Moonshot", {"anim": "bow", "startup": 12, "recovery": 22,
@@ -142,6 +151,7 @@ static func _build() -> void:
 		"tagline": "Fastest god alive. Yes, he'll tell you.",
 		"quotes": ["Message delivered.", "Sorry, were you still fighting? I finished."],
 		"hp": 970, "walk": 5.6, "dash": 13.5, "jump": 22.5, "jump_x": 7.2,
+		"super_cmd": "DF K",
 		"normals": Moves.normals("swing", 0.96, -1),
 		"specials": {
 			"sn": Moves.projectile("Caduceus Toss", {"startup": 11, "recovery": 20,
@@ -159,6 +169,7 @@ static func _build() -> void:
 		"tagline": "Nearly invincible. Don't ask about the heel.",
 		"quotes": ["Sing of THAT, Muse.", "Mind the heel. Kidding - you never got close."],
 		"hp": 980, "walk": 4.3, "dash": 11.0, "jump": 21.5, "jump_x": 6.2,
+		"super_cmd": "DD H",
 		"traits": ["heel"],  # low attacks hurt him a little more
 		"normals": Moves.normals("thrust", 1.0, 0),
 		"specials": {
@@ -174,6 +185,7 @@ static func _build() -> void:
 		"tagline": "Ten-year commute. Still made it home.",
 		"quotes": ["Who beat you? Nobody.", "I had a plan. I always have a plan."],
 		"hp": 1040, "walk": 4.3, "dash": 11.0, "jump": 21.5, "jump_x": 6.2,
+		"super_cmd": "FB H",
 		"normals": Moves.normals("swing", 1.04, 0),
 		"specials": {
 			"sn": Moves.projectile("Great Bow", {"anim": "bow", "weapon": "bow", "startup": 14, "recovery": 22,
@@ -193,6 +205,7 @@ static func _build() -> void:
 		"tagline": "Great at quests. Outsources the hard parts.",
 		"quotes": ["Fleece: golden. Victory: also golden.", "The Argonauts did most of it, honestly."],
 		"hp": 980, "walk": 4.4, "dash": 11.0, "jump": 21.5, "jump_x": 6.2,
+		"super_cmd": "DF S",
 		"normals": Moves.normals("swing", 1.0, 0),
 		"specials": {
 			"sn": Moves.remote("Dragon's Teeth", {"anim": "cast",
@@ -209,6 +222,7 @@ static func _build() -> void:
 		"tagline": "Outran every suitor. Only stops for apples.",
 		"quotes": ["Too slow. They always are.", "Was that the whole race?"],
 		"hp": 1000, "walk": 5.2, "dash": 13.0, "jump": 22.5, "jump_x": 7.0,
+		"super_cmd": "DD K",
 		"normals": Moves.normals("fist", 1.04, -1),
 		"specials": {
 			"sn": Moves.projectile("Golden Apple", {"startup": 11, "recovery": 22,
@@ -225,6 +239,7 @@ static func _build() -> void:
 		"tagline": "Twelve labors down. You're number thirteen.",
 		"quotes": ["Easier than the hydra.", "Add it to the list of labors."],
 		"hp": 1120, "walk": 3.3, "dash": 9.5, "jump": 20.0, "jump_x": 5.0,
+		"super_cmd": "FD H",
 		"normals": Moves.normals("swing", 1.16, 1),
 		"specials": {
 			"sn": Moves.projectile("Boulder Toss", {"startup": 20, "recovery": 28,
@@ -242,6 +257,7 @@ static func _build() -> void:
 		"tagline": "Wears the war-belt. Earned it twice.",
 		"quotes": ["Bow to your queen.", "The Amazons send their regards."],
 		"hp": 1000, "walk": 4.5, "dash": 11.5, "jump": 21.5, "jump_x": 6.3,
+		"super_cmd": "DB H",
 		"normals": Moves.normals("swing", 1.04, 0),
 		"specials": {
 			"sn": Moves.projectile("Labrys Throw", {"proj": {"kind": "axe", "vx": 10.5, "dmg": 60, "w": 64.0, "h": 64.0}}),
@@ -257,6 +273,7 @@ static func _build() -> void:
 		"tagline": "Bad hair day, every day. Don't stare.",
 		"quotes": ["Rock solid performance.", "You'd make a lovely statue."],
 		"hp": 1040, "walk": 4.2, "dash": 10.5, "jump": 21.5, "jump_x": 6.0,
+		"super_cmd": "BD S",
 		"normals": Moves.normals("swing", 1.06, -1),
 		"specials": {
 			"sn": Moves.beam("Stone Gaze", {"startup": 12, "recovery": 22, "dmg": 60, "hitstun": 50}),
@@ -266,4 +283,24 @@ static func _build() -> void:
 		},
 		"super": Moves.super_move(Moves.beam("Gorgon's Curse", {"startup": 10, "active": 24, "recovery": 34, "hits": 6, "gap": 4, "dmg": 47,
 			"chip": 5, "hitstun": 20, "box": Rect2(40, -262, 900, 150)})),
+	})
+	_add({
+		"id": "medea", "name": "Medea", "title": "Sorceress of Colchis", "style": "Trap caster",
+		"tagline": "Tamed the bulls. Sang the dragon to sleep. Jason took the credit.",
+		"quotes": ["Old family recipe. Do you feel it yet?", "I won the Fleece. I can certainly win this."],
+		"hp": 990, "walk": 4.0, "dash": 10.5, "jump": 21.5, "jump_x": 6.0,
+		"super_cmd": "FD S",
+		"normals": Moves.normals("swing", 1.0, 0),
+		"specials": {
+			"sn": Moves.projectile("Witch's Brew", {"startup": 14, "recovery": 24,
+				"proj": {"kind": "potion", "vx": 8.0, "vy": -10.5, "g": 0.6, "dmg": 62, "w": 44.0, "h": 44.0,
+					"oy": -220.0, "life": 120, "hitstun": 19}}),
+			"sf": Moves.remote("Colchian Fire", {"anim": "cast", "startup": 15, "recovery": 26,
+				"proj": {"kind": "flames", "delay": 22, "w": 96.0, "h": 260.0, "life": 12, "dmg": 42,
+					"hits": 2, "gap": 5, "launch": Vector2(2.0, -12.0)}}),
+			"sd": Moves.uppercut("Serpent of Colchis", {"dmg": 90, "box": Rect2(20, -300, 110, 250)}),
+		},
+		"super": Moves.super_move(Moves.projectile("Chariot of the Sun", {"anim": "summon", "startup": 12, "recovery": 40,
+			"proj": {"kind": "chariot", "vx": 11.0, "w": 250.0, "h": 190.0, "anchor": "ground", "life": 150,
+				"hits": 5, "gap": 5, "dmg": 56, "chip": 6, "pierce": true, "ox": -200.0}})),
 	})

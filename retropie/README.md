@@ -52,5 +52,6 @@ need one).
 The Pi build is tuned for the Pi: it switches the screen to 720p while it
 runs (the size the game is drawn at), draws without edge smoothing, batches
 its shapes, and repaints the stage and each fighter in turn. A Pi 4 runs
-fights at about 55 fps. `~/greek-fighter.log` has the frame rate once a
+fights at about 55 fps. The menus and story screens work the same way: their
+backgrounds are painted once and the fighters on them in turn. `~/greek-fighter.log` has the frame rate once a
 second (`Project FPS: ...`) and, if the game ever crashes, what it printed.
