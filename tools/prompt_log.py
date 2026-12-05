@@ -11,7 +11,10 @@ models answered them, from Claude Code's saved session transcripts
 Both files are kept out of git (.gitignore): they quote everything typed.
 
 Sessions are found by project folder: this one, plus the folder the project
-lived in before it moved (see FOLDERS). Run it again any time to refresh.
+lived in before it moved (see FOLDERS). Sessions started from the parent
+MyBuildPlate folder (see SHARED_FOLDERS) count only when their first prompt
+is about Greek Fighter, since that folder holds other projects too. Run it
+again any time to refresh.
 """
 import collections
 import glob
@@ -24,6 +27,12 @@ FOLDERS = [
     "-Users-thomasmatthews-Desktop-Greek-Fighter",               # where the game was first built
     "-Users-thomasmatthews-Desktop-MyBuildPlate-Greek-Fighter",  # where it lives now
 ]
+# Folders shared with other projects: a session there is included only when
+# its first prompt mentions the game.
+SHARED_FOLDERS = [
+    "-Users-thomasmatthews-Desktop-MyBuildPlate",
+]
+ABOUT_GAME = re.compile(r"greek", re.I)
 PROJECTS = os.path.expanduser("~/.claude/projects")
 FRIENDLY = {
     "claude-fable-5-2": "Fable 5.2",
@@ -100,9 +109,11 @@ def main():
     share = "--share" in sys.argv
     out = "docs/prompt-log-share.md" if share else "docs/prompt-log.md"
     sessions = []
-    for folder in FOLDERS:
+    for folder in FOLDERS + SHARED_FOLDERS:
         for path in glob.glob(os.path.join(PROJECTS, folder, "*.jsonl")):
             prompts, models = read_session(path)
+            if folder in SHARED_FOLDERS and not (prompts and ABOUT_GAME.search(prompts[0][1])):
+                continue
             if share:
                 for p in prompts:
                     p[1] = mask(p[1])
