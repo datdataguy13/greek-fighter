@@ -58,6 +58,12 @@ func _input(event: InputEvent) -> void:
 
 
 func goto(name: String) -> void:
+	# One line per screen change, so a crash log shows where the game was.
+	var s := session
+	var what := "%s %s" % [s["mode"], name]
+	if name in ["fight", "versus"]:
+		what += "  %s(%d) vs %s(%d) at %s" % [s["ids"][0], s["costumes"][0], s["ids"][1], s["costumes"][1], s["stage"]]
+	print("[game %s] %s" % [Time.get_time_string_from_system(), what])
 	if screen != null:
 		screen.queue_free()
 	match name:

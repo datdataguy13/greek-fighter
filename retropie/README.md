@@ -53,5 +53,26 @@ The Pi build is tuned for the Pi: it switches the screen to 720p while it
 runs (the size the game is drawn at), draws without edge smoothing, batches
 its shapes, and repaints the stage and each fighter in turn. A Pi 4 runs
 fights at about 55 fps. The menus and story screens work the same way: their
-backgrounds are painted once and the fighters on them in turn. `~/greek-fighter.log` has the frame rate once a
-second (`Project FPS: ...`) and, if the game ever crashes, what it printed.
+backgrounds are painted once and the fighters on them in turn.
+
+## Crash logs
+
+Every run gets its own log in `~/greek-fighter-logs` (the last 15 are kept),
+and `~/greek-fighter.log` points at the newest. It has:
+
+- the frame rate once a second (`Project FPS: ...`)
+- a `[game]` line, with the time, each time the screen changes (which
+  fighters, costumes and arena)
+- a `[mon]` line every 5 seconds: temperature, throttling flags, CPU and GPU
+  clocks, core voltage, load and memory
+- any new kernel messages, as `[kernel]` lines
+
+The monitor flushes everything to the SD card every 5 seconds, so even if the
+whole Pi freezes or loses power, the log shows what happened up to the last
+few seconds. A `throttled=` value other than `0x0` means under-voltage or
+overheating (see the Raspberry Pi docs for `vcgencmd get_throttled`).
+
+If the screen ever goes black after about 10 minutes and the log shows
+`Project FPS: 1`, that is X's screen blanking (a gamepad doesn't count as
+activity to X). The launcher turns it off; `DISPLAY=:0 xset q` over ssh
+shows `Monitor is Off` while it is happening.

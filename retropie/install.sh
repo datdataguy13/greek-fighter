@@ -31,23 +31,67 @@ if ! command -v xinit >/dev/null 2>&1 || ! command -v xrandr >/dev/null 2>&1; th
 fi
 
 # What X runs: drop to 720p (the size the game is drawn at, so the Pi draws
-# no extra pixels; a Pi 4 can't keep up at 4K or 1080p), then start the
-# game. No .sh extension, so EmulationStation doesn't list it as a second game.
+# no extra pixels; a Pi 4 can't keep up at 4K or 1080p), then start the game
+# with the crash monitor beside it. No .sh extension, so EmulationStation
+# doesn't list it as a second game.
 cat > "$GAME_DIR/session" <<'SESSION'
 #!/bin/bash
 xrandr -s 1280x720 2>/dev/null || true
+# X blanks the screen after 10 minutes without keyboard or mouse input, and
+# a gamepad doesn't count. With the screen off X lets the game draw only one
+# frame a second, so it looks exactly like a freeze. Never blank during play.
+xset s off s noblank -dpms 2>/dev/null || true
+"$(dirname "$0")/monitor" &
+MON=$!
 # OpenGL ES 3 is the Pi's native GPU API; --fullscreen fills the TV;
 # --print-fps writes the frame rate to the log once a second.
 "$(dirname "$0")/greek-fighter" --fullscreen --rendering-driver opengl3_es --print-fps
 echo "Game exit code: $?"
+kill $MON 2>/dev/null
+sync
 SESSION
 chmod +x "$GAME_DIR/session"
 
-# The launcher EmulationStation lists. Everything the game prints goes to
-# ~/greek-fighter.log, to look at if it ever crashes.
+# The crash monitor. Every 5 seconds it notes the time, temperature, clock
+# speeds, power and throttling flags, memory and any new kernel messages,
+# then flushes everything to the SD card. If the Pi freezes or loses power,
+# the log still shows what was happening up to the last few seconds (without
+# the sync, the last minutes of every log are lost along with the freeze).
+cat > "$GAME_DIR/monitor" <<'MONITOR'
+#!/bin/bash
+mhz() { echo $(( $(vcgencmd measure_clock "$1" | cut -d= -f2) / 1000000 )); }
+seen=$(dmesg | wc -l)
+echo "[mon] $(uname -r); $(vcgencmd get_config arm_freq) $(vcgencmd get_config gpu_freq) $(vcgencmd get_config over_voltage)"
+while true; do
+  echo "[mon $(date +%T)] temp=$(vcgencmd measure_temp | cut -d= -f2)" \
+    "throttled=$(vcgencmd get_throttled | cut -d= -f2)" \
+    "arm=$(mhz arm)MHz gpu=$(mhz v3d)MHz core=$(vcgencmd measure_volts core | cut -d= -f2)" \
+    "load=$(cut -d' ' -f1 /proc/loadavg)" \
+    "free=$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)MB" \
+    "game=$(ps -o rss= -C greek-fighter | awk '{print int($1 / 1024)}')MB"
+  now=$(dmesg | wc -l)
+  if [ "$now" -gt "$seen" ]; then
+    dmesg | tail -n +$((seen + 1)) | sed 's/^/[kernel] /'
+    seen=$now
+  fi
+  sync
+  sleep 5
+done
+MONITOR
+chmod +x "$GAME_DIR/monitor"
+
+# The launcher EmulationStation lists. Each run gets its own log in
+# ~/greek-fighter-logs (the last 15 are kept), and ~/greek-fighter.log always
+# points at the newest, to look at if the game ever crashes.
 cat > "$HOME/RetroPie/roms/ports/Greek Fighter.sh" <<LAUNCH
 #!/bin/bash
-xinit "$GAME_DIR/session" -- :0 -nocursor vt\$(fgconsole 2>/dev/null || echo 1) > "\$HOME/greek-fighter.log" 2>&1
+LOGS="\$HOME/greek-fighter-logs"
+mkdir -p "\$LOGS"
+LOG="\$LOGS/\$(date +%Y-%m-%d_%H-%M-%S).log"
+ls -1t "\$LOGS"/*.log 2>/dev/null | tail -n +15 | xargs -r rm -f
+rm -f "\$HOME/greek-fighter.log"
+ln -s "\$LOG" "\$HOME/greek-fighter.log"
+xinit "$GAME_DIR/session" -- :0 -nocursor vt\$(fgconsole 2>/dev/null || echo 1) >> "\$LOG" 2>&1
 LAUNCH
 chmod +x "$HOME/RetroPie/roms/ports/Greek Fighter.sh"
 
