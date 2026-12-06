@@ -67,6 +67,10 @@ func goto(name: String) -> void:
 	if name in ["fight", "versus"]:
 		what += "  %s(%d) vs %s(%d) at %s" % [s["ids"][0], s["costumes"][0], s["ids"][1], s["costumes"][1], s["stage"]]
 	print("[game %s] %s" % [Time.get_time_string_from_system(), what])
+	if name == "fight":
+		Analytics.event("fight-%s" % s["mode"])
+	elif name == "ending":
+		Analytics.event("story-complete")
 	if screen != null:
 		screen.queue_free()
 	match name:

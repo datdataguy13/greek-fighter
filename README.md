@@ -8,6 +8,8 @@ sound and music is generated in code, so the project has no image or audio files
 
 - **In a browser (nothing to install):** https://datdataguy13.github.io/greek-fighter/
   Works in Chrome, Edge, Firefox and Safari on a computer, and gamepads work too.
+  It counts visits and fights started with [GoatCounter](https://www.goatcounter.com)
+  (no cookies, nothing personal); the downloads don't count anything.
 - **Download for Mac, Linux or Raspberry Pi:** get the zip for your machine from
   the [Releases page](https://github.com/datdataguy13/greek-fighter/releases).
   - **Mac:** unzip and open *Greek Fighter.app*. It isn't from the App Store,
