@@ -66,6 +66,37 @@ func _initialize() -> void:
 	screen._input(_key(KEY_ESCAPE))
 	_expect(Controls.keys[0]["p"] == KEY_J and not screen.capturing, "Esc cancels without changing the key")
 	screen.free()
+
+	# Controller kinds: every one draws each button it uses, and no button
+	# does two things.
+	var kinds_ok := true
+	for type: String in Pads.ORDER:
+		var t: Dictionary = Pads.TYPES[type]
+		var used := {}
+		for a in ["p", "k", "h", "s"]:
+			for id: int in t["binds"][a]:
+				if used.has(id) or Pads.label(type, id) == "?":
+					kinds_ok = false
+				used[id] = true
+	_expect(kinds_ok, "every controller kind draws its buttons and uses each once")
+	_expect(Pads.detect("Saffun Controller", true, true) == "gamecube", "the GameCube-style pad is recognised")
+	_expect(Pads.detect("Xbox Wireless Controller", true, false) == "xbox", "Xbox")
+	_expect(Pads.detect("DualSense Wireless Controller", true, false) == "playstation", "PS5")
+	_expect(Pads.detect("Sony Interactive Entertainment Wireless Controller", true, true) == "playstation", "PS4 on Linux")
+	_expect(Pads.detect("Nintendo Switch Pro Controller", true, false) == "switch", "Switch Pro")
+	_expect(Pads.detect("USB Gamepad", true, true) == "arcade" and Pads.detect("USB Gamepad", true, false) == "xbox",
+		"a USB Gamepad is the arcade stick only on the Pi")
+	_expect(Pads.detect("Mystery Pad 3000", false, false) == "generic", "an unknown controller")
+	_expect(Pads.TYPES["gamecube"]["binds"]["p"] == [JOY_BUTTON_A] and Pads.label("gamecube", JOY_BUTTON_X) == "B",
+		"GameCube: the big A punches, B (reported as X) kicks")
+	_expect(Pads.summary("playstation")[0].begins_with("PUNCH SQUARE"), "PlayStation buttons are named: " + Pads.summary("playstation")[0])
+
+	# A kind picked for a controller is saved by its GUID.
+	Controls.pad_choice = {"abc123": "snes"}
+	Controls.save_keys()
+	Controls.pad_choice = {}
+	Controls.load_keys()
+	_expect(Controls.pad_choice.get("abc123", "") == "snes", "a picked controller kind is saved and loaded")
 	DirAccess.remove_absolute(Controls.save_path)
 
 	if failures == 0:

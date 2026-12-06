@@ -6,6 +6,8 @@ extends Node
 #   GF_CONTROLS_AT=<n>  open the CONTROLS overlay after n frames (title or
 #                    fight); GF_CROW=<row>,<col> picks the highlighted row
 #   GF_SEL=<n>       highlight a title menu row
+#   GF_CPAGE=<0|1>   CONTROLS page (1 = GAMEPADS); GF_CTYPE=<kind> shows that
+#                    controller kind (Pads.ORDER) as a preview
 
 var frames := 0
 
@@ -31,5 +33,9 @@ func _process(_delta: float) -> void:
 			var rc := OS.get_environment("GF_CROW").split(",")
 			c.row = int(rc[0])
 			c.col = int(rc[1])
+		if OS.has_environment("GF_CPAGE"):
+			c.page = int(OS.get_environment("GF_CPAGE"))
+		if OS.has_environment("GF_CTYPE"):
+			c.preview = Pads.ORDER.find(OS.get_environment("GF_CTYPE"))
 		screen.set("controls", c)
 		screen.add_child(c)

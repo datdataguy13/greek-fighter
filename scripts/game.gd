@@ -15,13 +15,16 @@ var screen: Node
 
 func _ready() -> void:
 	Controls.setup()
+	# A controller plugged in (or paired) later gets its own buttons too.
+	Input.joy_connection_changed.connect(func(device: int, _connected: bool) -> void: Controls.refresh_pad(device))
 	add_child(Sfx.new())
 	add_child(Music.new())
 	if OS.has_environment("GF_PROFILE"):
 		add_child(PerfLog.new())
 	if OS.has_environment("GF_PADLOG"):
 		for device in Input.get_connected_joypads():
-			printerr("PAD %d connected: %s (known layout: %s)" % [device, Input.get_joy_name(device), Input.is_joy_known(device)])
+			printerr("PAD %d connected: %s (known layout: %s, guid %s, set up as %s)" % [device, Input.get_joy_name(device),
+				Input.is_joy_known(device), Input.get_joy_guid(device), Controls.pad_types[device] if device < 2 else "-"])
 	# Developer hooks for screenshots/tests: jump straight to a screen.
 	for key in ["mode", "stage"]:
 		if OS.has_environment("GF_" + key.to_upper()):

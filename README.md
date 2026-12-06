@@ -27,7 +27,7 @@ sound and music is generated in code, so the project has no image or audio files
 
 ## Controls
 
-|            | Player 1 | Player 2 | Gamepad |
+|            | Player 1 | Player 2 | Gamepad (Xbox letters) |
 |------------|----------|----------|---------|
 | Move       | W A S D  | Arrows   | D-pad / left stick |
 | Punch      | F        | K        | X |
@@ -46,6 +46,13 @@ between two players' hands), One Player (arrows to move, A S D F to fight) and
 Number Pad (player 2 on a full-size keyboard's number pad). Keys are saved
 right away and remembered next time, in the browser too. Esc, P and Enter stay
 fixed for the menus.
+
+**Gamepads:** the game recognises Xbox, PlayStation, Switch, GameCube-style,
+SNES-style USB and arcade-stick controllers and sets their buttons up to
+match. **CONTROLS → GAMEPADS** shows a drawing of each player's controller
+with what every button does; buttons light up as you press them. If it
+guessed the wrong kind, pick the right one there (it's remembered for that
+controller). With no controller plugged in you can still look through them.
 
 - Hold **back** to block. Crouch-block low attacks; stand to block jump attacks.
 - **Punch > Kick > Heavy** chains into a combo, and normals cancel into specials.

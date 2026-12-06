@@ -3,7 +3,10 @@ extends RefCounted
 
 # Input actions for both players (keyboard + gamepad), registered in code so
 # the project works the same on desktop, web and a Raspberry Pi.
-# Gamepad 0 drives player 1 and gamepad 1 drives player 2.
+# Gamepad 0 drives player 1 and gamepad 1 drives player 2. Which gamepad
+# buttons attack depends on the kind of controller (see Pads): it's worked
+# out from the controller's name when it connects, and a kind picked on the
+# CONTROLS screen is remembered for that controller.
 
 # The keyboard keys each player can change on the CONTROLS screen, in the
 # order it lists them, with the names it shows.
@@ -39,32 +42,14 @@ const KEY_SYMBOLS := {KEY_SEMICOLON: ";", KEY_APOSTROPHE: "'", KEY_COMMA: ",", K
 	KEY_QUOTELEFT: "`", KEY_SPACE: "SPACE", KEY_SHIFT: "SHIFT", KEY_CTRL: "CTRL", KEY_ALT: "ALT", KEY_META: "CMD",
 	KEY_TAB: "TAB", KEY_BACKSPACE: "BACKSPACE", KEY_CAPSLOCK: "CAPS LOCK"}
 
-const PAD_BUTTONS := {
-	"left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
-	"up": [JOY_BUTTON_DPAD_UP], "down": [JOY_BUTTON_DPAD_DOWN],
-	"p": [JOY_BUTTON_X], "k": [JOY_BUTTON_A], "h": [JOY_BUTTON_B],
-	"s": [JOY_BUTTON_Y, JOY_BUTTON_RIGHT_SHOULDER], "start": [JOY_BUTTON_START],
-}
-# The Raspberry Pi build is laid out for an 8-button arcade pad (two rows of
-# four, the stick moves), as a "USB Gamepad" encoder reports them:
-#   top row     button 3 | button 0 | button 2  | left trigger
-#               PUNCH      PUNCH      HEAVY       SPECIAL
-#   bottom row  button 1 | LB       | RB        | right trigger
-#               KICK       KICK       HEAVY       SPECIAL
-const ARCADE_BUTTONS := {
-	"left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
-	"up": [JOY_BUTTON_DPAD_UP], "down": [JOY_BUTTON_DPAD_DOWN],
-	"p": [JOY_BUTTON_Y, JOY_BUTTON_A], "k": [JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER],
-	"h": [JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER], "s": [], "start": [JOY_BUTTON_START],
-}
-const ARCADE_TRIGGERS := {"s": [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]}
-const ARCADE_LABELS := ["TOP ROW:  PUNCH   PUNCH   HEAVY   SPECIAL", "BOTTOM ROW:  KICK   KICK   HEAVY   SPECIAL"]
 # Pause (move lists, RESUME / QUIT TO MENU): Select opens and closes it,
 # Start opens it (on the menu Start picks the highlighted item instead).
 # Select + Start together quits the game (see Game._process), like the
 # RetroPie hotkey does for emulators.
 const PAUSE_BUTTONS := [JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_GUIDE]
 const RESUME_BUTTONS := [JOY_BUTTON_BACK, JOY_BUTTON_GUIDE]
+const DPAD := {"left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT,
+	"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN}
 const PAD_AXES := {
 	"left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0],
 	"up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0],
@@ -72,7 +57,11 @@ const PAD_AXES := {
 const BITS := {"left": Inp.LEFT, "right": Inp.RIGHT, "up": Inp.UP, "down": Inp.DOWN,
 	"p": Inp.P, "k": Inp.K, "h": Inp.H, "s": Inp.S}
 static var _ready := false
-static var arcade := OS.has_feature("pi") or OS.has_environment("GF_PI")
+static var pi := OS.has_feature("pi") or OS.has_environment("GF_PI")
+# The kind of controller (a Pads.TYPES key) each player's gamepad is.
+static var pad_types: Array = ["arcade" if pi else "xbox", "arcade" if pi else "xbox"]
+# Kinds picked on the CONTROLS screen, by controller GUID.
+static var pad_choice := {}
 # Each player's keyboard keys, action -> physical keycode.
 static var keys: Array = [PRESETS[0][1].duplicate(), PRESETS[0][2].duplicate()]
 static var save_path := SAVE_PATH
@@ -85,25 +74,8 @@ static func setup() -> void:
 	load_keys()
 	for i in 2:
 		for name in ACTIONS + ["start"]:
-			var action := "p%d_%s" % [i + 1, name]
-			InputMap.add_action(action, 0.5)
-			for button in (ARCADE_BUTTONS if arcade else PAD_BUTTONS).get(name, []):
-				var jb := InputEventJoypadButton.new()
-				jb.device = i
-				jb.button_index = button
-				InputMap.action_add_event(action, jb)
-			for axis in (ARCADE_TRIGGERS.get(name, []) if arcade else []):
-				var tm := InputEventJoypadMotion.new()
-				tm.device = i
-				tm.axis = axis
-				tm.axis_value = 1.0
-				InputMap.action_add_event(action, tm)
-			if PAD_AXES.has(name):
-				var jm := InputEventJoypadMotion.new()
-				jm.device = i
-				jm.axis = PAD_AXES[name][0]
-				jm.axis_value = PAD_AXES[name][1]
-				InputMap.action_add_event(action, jm)
+			InputMap.add_action("p%d_%s" % [i + 1, name], 0.5)
+		refresh_pad(i)
 	_apply_keys()
 	for action in ["pause", "resume"]:
 		InputMap.add_action(action)
@@ -123,6 +95,55 @@ static func setup() -> void:
 		var ok := InputEventKey.new()
 		ok.physical_keycode = code
 		InputMap.action_add_event("menu_ok", ok)
+
+
+# Works out which kind of controller gamepad `device` is and binds its
+# buttons. Called at start and whenever a controller connects.
+static func refresh_pad(device: int) -> void:
+	if device > 1:
+		return
+	if device in Input.get_connected_joypads():
+		var guid := Input.get_joy_guid(device)
+		pad_types[device] = pad_choice.get(guid, Pads.detect(Input.get_joy_name(device), Input.is_joy_known(device), pi))
+	_apply_pad(device)
+
+
+# The CONTROLS screen: this controller is `type`. Remembered for it.
+static func set_pad_type(device: int, type: String) -> void:
+	pad_choice[Input.get_joy_guid(device)] = type
+	save_keys()
+	refresh_pad(device)
+
+
+static func _apply_pad(device: int) -> void:
+	var binds: Dictionary = Pads.TYPES[pad_types[device]]["binds"]
+	for name in ACTIONS + ["start"]:
+		var action := "p%d_%s" % [device + 1, name]
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+				InputMap.action_erase_event(action, ev)
+		var ids: Array = binds.get(name, [])
+		if name == "start":
+			ids = [JOY_BUTTON_START]
+		elif PAD_AXES.has(name):
+			ids = [DPAD[name]]
+			var jm := InputEventJoypadMotion.new()
+			jm.device = device
+			jm.axis = PAD_AXES[name][0]
+			jm.axis_value = PAD_AXES[name][1]
+			InputMap.action_add_event(action, jm)
+		for id: int in ids:
+			if id == Pads.LT or id == Pads.RT:
+				var tm := InputEventJoypadMotion.new()
+				tm.device = device
+				tm.axis = JOY_AXIS_TRIGGER_LEFT if id == Pads.LT else JOY_AXIS_TRIGGER_RIGHT
+				tm.axis_value = 1.0
+				InputMap.action_add_event(action, tm)
+			else:
+				var jb := InputEventJoypadButton.new()
+				jb.device = device
+				jb.button_index = id as JoyButton
+				InputMap.action_add_event(action, jb)
 
 
 # Puts the players' keyboard keys into the input map, replacing the old ones
@@ -183,6 +204,8 @@ static func save_keys() -> void:
 	for i in 2:
 		for name in ACTIONS:
 			cfg.set_value("keys", "p%d_%s" % [i + 1, name], keys[i][name])
+	for guid in pad_choice:
+		cfg.set_value("pads", guid, pad_choice[guid])
 	cfg.save(save_path)
 
 
@@ -193,6 +216,12 @@ static func load_keys() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(save_path) != OK:
 		return
+	pad_choice = {}
+	if cfg.has_section("pads"):
+		for guid in cfg.get_section_keys("pads"):
+			var type: String = str(cfg.get_value("pads", guid, ""))
+			if Pads.TYPES.has(type):
+				pad_choice[guid] = type
 	var loaded: Array = [{}, {}]
 	var seen := {}
 	for i in 2:

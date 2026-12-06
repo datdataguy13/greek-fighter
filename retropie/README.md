@@ -23,24 +23,33 @@ on the Pi: `unzip -o greek-fighter-retropie.zip -d greek-fighter && bash greek-f
 
 ## Controls
 
-The first gamepad is player 1, the second is player 2. The Pi build is laid
-out for an 8-button arcade pad, two rows of four; the stick moves (up jumps):
+The first gamepad is player 1, the second is player 2. The game works out
+what kind of controller each one is from its name and sets up its buttons to
+match. **CONTROLS → GAMEPADS** on the title menu (or the pause menu) shows a
+drawing of it with every button's job, lights buttons up as you press them,
+and lets you pick a different kind if it guessed wrong; that's remembered for
+that controller. The stick or D-pad moves (up jumps).
+
+An 8-button arcade pad (a "USB Gamepad" encoder, two rows of four):
 
 |            | 1     | 2     | 3     | 4       |
 | ---------- | ----- | ----- | ----- | ------- |
 | Top row    | Punch | Punch | Heavy | Special |
 | Bottom row | Kick  | Kick  | Heavy | Special |
 
+A GameCube-style pad: **A** punch, **B** kick, **X** heavy, **Y** or **Z**
+special. Xbox, PlayStation, Switch and SNES-style pads: left face button
+punch, bottom kick, right heavy, top or right shoulder special.
+
 - **Select** pauses a fight: both players' move lists, RESUME and QUIT TO MENU.
   On that menu, punch or Start picks, kick or Select resumes.
 - **Select + Start** together quits straight back to EmulationStation.
   QUIT on the title screen does too.
 
-On an ordinary gamepad (Xbox style) the rows land on Y, A, X, LT and
-B, LB, RB, RT. If a button does nothing, add `export GF_PADLOG=1` as line 2 of
+If a button does nothing, add `export GF_PADLOG=1` as line 2 of
 `~/RetroPie/roms/ports/greek-fighter/session`, press each button in the game,
 quit with Select + Start, and `grep PAD ~/greek-fighter.log` shows what the
-pad sent.
+pad sent and what kind of controller the game took it for.
 
 ## What the installer does
 

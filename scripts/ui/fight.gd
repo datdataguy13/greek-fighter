@@ -513,13 +513,14 @@ func _move_list(i: int, x: float, y: float) -> void:
 	UI.text(self, Vector2(x + 20, yy + 22), d["super_cmd"]["label"] + "   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 	if cpus[i] != null:
 		return
-	if Controls.arcade:
-		for n in Controls.ARCADE_LABELS.size():
-			UI.text(self, Vector2(x, yy + 62 + n * 22), Controls.ARCADE_LABELS[n], 18, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
-		return
-	UI.text(self, Vector2(x, yy + 62), "MOVE %s    PUNCH %s   KICK %s   HEAVY %s   SPECIAL %s" % [Controls.move_label(i),
-		Controls.attack_label(i, "p"), Controls.attack_label(i, "k"), Controls.attack_label(i, "h"), Controls.attack_label(i, "s")],
-		18, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+	var lines := []
+	if i in Input.get_connected_joypads():
+		lines = Pads.summary(Controls.pad_types[i])
+	if lines.size() < 2:
+		lines.append("MOVE %s    PUNCH %s   KICK %s   HEAVY %s   SPECIAL %s" % [Controls.move_label(i),
+			Controls.attack_label(i, "p"), Controls.attack_label(i, "k"), Controls.attack_label(i, "h"), Controls.attack_label(i, "s")])
+	for n in lines.size():
+		UI.text(self, Vector2(x, yy + 62 + n * 22), lines[n], 18, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 
 
 func _draw_menu_items(items: Array, y: float) -> void:
