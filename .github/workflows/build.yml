@@ -35,7 +35,7 @@ jobs:
       - name: Run tests
         run: |
           godot --headless --path . --import >/dev/null 2>&1 || true
-          for t in test_combat test_sim test_story; do
+          for t in test_combat test_sim test_story test_controls; do
             godot --headless --path . --quit-after 20000 -s "res://tests/$t.gd"
           done
 

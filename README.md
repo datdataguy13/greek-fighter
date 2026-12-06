@@ -36,7 +36,16 @@ sound and music is generated in code, so the project has no image or audio files
 | Special    | T        | O        | Y or RB |
 
 Esc or P pauses and shows both fighters' move lists. Gamepad 1 is player 1,
-gamepad 2 is player 2. In menus, Punch selects and Kick goes back.
+gamepad 2 is player 2. In menus, Punch (or Enter) selects and Kick goes back.
+
+**Changing keys:** pick **CONTROLS** on the title menu, or in the pause menu
+during a fight. Choose an action, press Punch or Enter, then press the new key.
+A key that's already in use swaps over, so no key ever does two things. The
+**LAYOUT** row has ready-made sets: Classic (above), Spread Out (more room
+between two players' hands), One Player (arrows to move, A S D F to fight) and
+Number Pad (player 2 on a full-size keyboard's number pad). Keys are saved
+right away and remembered next time, in the browser too. Esc, P and Enter stay
+fixed for the menus.
 
 - Hold **back** to block. Crouch-block low attacks; stand to block jump attacks.
 - **Punch > Kick > Heavy** chains into a combo, and normals cancel into specials.

@@ -3,6 +3,9 @@ extends Node
 # Screenshot helper: boots the real game (see the GF_* variables in game.gd).
 #   GF_FAST=<n>      run the simulation n times faster (to reach the end of a match)
 #   GF_PAUSE_AT=<n>  open the pause menu after n frames
+#   GF_CONTROLS_AT=<n>  open the CONTROLS overlay after n frames (title or
+#                    fight); GF_CROW=<row>,<col> picks the highlighted row
+#   GF_SEL=<n>       highlight a title menu row
 
 var frames := 0
 
@@ -19,3 +22,14 @@ func _process(_delta: float) -> void:
 	if OS.has_environment("GF_PAUSE_AT") and frames == int(OS.get_environment("GF_PAUSE_AT")):
 		var fight: Node = get_child(0).get("screen")
 		fight.set("paused", true)
+	if OS.has_environment("GF_SEL") and frames == 2:
+		get_child(0).get("screen").set("sel", int(OS.get_environment("GF_SEL")))
+	if OS.has_environment("GF_CONTROLS_AT") and frames == int(OS.get_environment("GF_CONTROLS_AT")):
+		var screen: Node = get_child(0).get("screen")
+		var c := ControlsScreen.new()
+		if OS.has_environment("GF_CROW"):
+			var rc := OS.get_environment("GF_CROW").split(",")
+			c.row = int(rc[0])
+			c.col = int(rc[1])
+		screen.set("controls", c)
+		screen.add_child(c)

@@ -2,8 +2,13 @@ class_name TitleScreen
 extends Node2D
 
 const ITEMS := [["STORY MODE", "story"], ["2 PLAYER VERSUS", "2p"], ["1 PLAYER VS CPU", "cpu"], ["WATCH CPU VS CPU", "watch"]]
-const ROW_Y := 336.0
-const ROW_H := 46.0
+const ROW_Y := 322.0
+const ROW_H := 42.0
+# Rows after the game modes, in order: CPU LEVEL, MUSIC, CONTROLS, QUIT.
+const LEVEL_ROW := 4
+const MUSIC_ROW := 5
+const CONTROLS_ROW := 6
+const QUIT_ROW := 7
 
 var game: Game
 var sel := 0
@@ -12,6 +17,7 @@ var stage_id := "olympus"
 var posers: Array = []
 var items: Array = ITEMS.duplicate()
 var tick := 0
+var controls: ControlsScreen
 
 # The Pi build paints the arena once onto a Layer that drifts, and repaints
 # the two fighters every third frame, in turn (see VersusScreen).
@@ -43,29 +49,42 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	time += delta
+	tick += 1
+	if layered:
+		_place_layers()
+	queue_redraw()
+	if controls != null:
+		return
 	var d := Controls.menu_dir()
 	if d.y != 0:
-		sel = posmod(sel + d.y, items.size() + 2)
+		sel = posmod(sel + d.y, items.size() + 3)
 		Sfx.play("move")
-	if sel == ITEMS.size() and d.x != 0:
+	if sel == LEVEL_ROW and d.x != 0:
 		var idx := posmod(game.session["level_idx"] + d.x, Game.LEVELS.size())
 		game.session["level_idx"] = idx
 		game.session["level"] = Game.LEVELS[idx][1]
 		Sfx.play("move")
-	if sel == ITEMS.size() + 1 and (d.x != 0 or Controls.confirm()):
+	if sel == MUSIC_ROW and (d.x != 0 or Controls.confirm()):
 		Music.set_enabled(not Music.enabled)
 		Sfx.play("move")
-	if Controls.confirm() and sel >= ITEMS.size() + 2:
+	if Controls.confirm() and sel == CONTROLS_ROW:
+		Sfx.play("ok")
+		controls = ControlsScreen.new()
+		controls.closed.connect(_close_controls)
+		add_child(controls)
+		return
+	if Controls.confirm() and sel == QUIT_ROW:
 		get_tree().quit()
 		return
 	if Controls.confirm() and sel < ITEMS.size():
 		game.session["mode"] = ITEMS[sel][1]
 		Sfx.play("ok")
 		game.goto("select")
-	tick += 1
-	if layered:
-		_place_layers()
-	queue_redraw()
+
+
+func _close_controls() -> void:
+	controls.queue_free()
+	controls = null
 
 
 func _poser_xf(i: int) -> Transform2D:
@@ -110,16 +129,24 @@ func _draw() -> void:
 	for i in ITEMS.size():
 		var on := i == sel
 		UI.centered(self, ROW_Y + i * ROW_H, ("> %s <" % ITEMS[i][0]) if on else ITEMS[i][0], 46 if on else 38, UI.GOLD if on else UI.CREAM)
-	var on2 := sel == ITEMS.size()
 	var lvl: String = Game.LEVELS[game.session["level_idx"]][0]
-	UI.centered(self, ROW_Y + ITEMS.size() * ROW_H + 6.0, "CPU LEVEL:  < %s >" % lvl, 34 if on2 else 30, UI.GOLD if on2 else Color("9aa4c0"))
-	var on3 := sel == ITEMS.size() + 1
-	UI.centered(self, ROW_Y + (ITEMS.size() + 1) * ROW_H, "MUSIC:  < %s >" % ("ON" if Music.enabled else "OFF"), 34 if on3 else 30, UI.GOLD if on3 else Color("9aa4c0"))
+	_row(LEVEL_ROW, ROW_Y + LEVEL_ROW * ROW_H + 4.0, "CPU LEVEL:  < %s >" % lvl, true)
+	_row(MUSIC_ROW, ROW_Y + MUSIC_ROW * ROW_H - 2.0, "MUSIC:  < %s >" % ("ON" if Music.enabled else "OFF"), true)
+	_row(CONTROLS_ROW, ROW_Y + CONTROLS_ROW * ROW_H - 8.0, "CONTROLS", false)
 	if items.size() > ITEMS.size():
-		var on4 := sel == ITEMS.size() + 2
-		UI.centered(self, ROW_Y + (ITEMS.size() + 2) * ROW_H - 6.0, "> QUIT <" if on4 else "QUIT", 34 if on4 else 30, UI.GOLD if on4 else Color("9aa4c0"))
+		_row(QUIT_ROW, ROW_Y + QUIT_ROW * ROW_H - 14.0, "QUIT", false)
 
-	UI.centered(self, 664, "P1:  W A S D  +  F  G  H  T          P2:  ARROWS  +  K  L  ;  O          GAMEPADS WORK TOO", 22, Color("c8d0e8"))
+	var keys := "          ".join([0, 1].map(func(i: int) -> String:
+		return "P%d:  %s  +  %s" % [i + 1, Controls.move_label(i),
+			"  ".join(["p", "k", "h", "s"].map(func(a: String) -> String: return Controls.attack_label(i, a)))]))
+	UI.centered(self, 664, keys + "          GAMEPADS WORK TOO", 22, Color("c8d0e8"))
 	UI.centered(self, 696, "PUNCH / ENTER = SELECT        KICK = BACK        ESC = PAUSE", 22, Color("9aa4c0"))
 	# Which release this is, so players can tell if they are up to date.
 	UI.text(self, Vector2(0, 696), "v" + str(ProjectSettings.get_setting("application/config/version", "?")), 20, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_RIGHT, UI.W - 16)
+
+
+# One of the smaller settings rows under the game modes. `arrows`: the row
+# already shows < > for left/right, so it isn't wrapped in > < when picked.
+func _row(idx: int, y: float, label: String, arrows: bool) -> void:
+	var on := sel == idx
+	UI.centered(self, y, ("> %s <" % label) if on and not arrows else label, 34 if on else 30, UI.GOLD if on else Color("9aa4c0"))

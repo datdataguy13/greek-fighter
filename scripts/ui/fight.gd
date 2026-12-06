@@ -9,7 +9,7 @@ const BAR_W := 470.0
 const BAR_X := 120.0
 const BAR_Y := 36.0
 const BAR_H := 30.0
-const PAUSE_ITEMS := ["RESUME", "QUIT TO MENU"]
+const PAUSE_ITEMS := ["RESUME", "CONTROLS", "QUIT TO MENU"]
 const OVER_ITEMS := ["REMATCH", "CHANGE FIGHTERS", "MAIN MENU"]
 const CONTINUE_SECS := 10
 
@@ -28,6 +28,7 @@ var combos := [{"n": 0, "dmg": 0, "t": 0}, {"n": 0, "dmg": 0, "t": 0}]
 var ko_flash := 0.0
 var half_step := false
 var paused := false
+var controls: ControlsScreen  # the CONTROLS overlay, open from the pause menu
 var menu_sel := 0
 var over_t := 0
 var quote := ""
@@ -115,6 +116,9 @@ func _physics_process(delta: float) -> void:
 
 func _step(delta: float) -> void:
 	time += delta
+	if controls != null:
+		queue_redraw()
+		return
 	if gave_up >= 0:
 		gave_up += 1
 		if gave_up > 150:
@@ -280,6 +284,10 @@ func _menu(items: Array) -> void:
 	match items[menu_sel]:
 		"RESUME":
 			paused = false
+		"CONTROLS":
+			controls = ControlsScreen.new()
+			controls.closed.connect(_close_controls)
+			add_child(controls)
 		"NEXT FIGHT", "SEE THE ENDING":
 			game.goto("ending" if Story.advance(game.session) else "versus")
 		"CONTINUE":
@@ -293,6 +301,11 @@ func _menu(items: Array) -> void:
 			game.goto("select")
 		"QUIT TO MENU", "MAIN MENU":
 			game.goto("title")
+
+
+func _close_controls() -> void:
+	controls.queue_free()
+	controls = null
 
 
 # Story mode: after a loss the player has a few seconds to choose to continue.
@@ -381,7 +394,7 @@ func _draw() -> void:
 
 	_draw_hud()
 	_draw_banner()
-	if paused:
+	if paused and controls == null:
 		_draw_pause()
 	elif sim.phase == FightSim.Phase.OVER:
 		_draw_over()
@@ -504,8 +517,8 @@ func _move_list(i: int, x: float, y: float) -> void:
 		for n in Controls.ARCADE_LABELS.size():
 			UI.text(self, Vector2(x, yy + 62 + n * 22), Controls.ARCADE_LABELS[n], 18, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 		return
-	var k: Dictionary = Controls.KEY_LABELS[i]
-	UI.text(self, Vector2(x, yy + 62), "MOVE %s    PUNCH %s   KICK %s   HEAVY %s   SPECIAL %s" % [k["move"], k["p"], k["k"], k["h"], k["s"]],
+	UI.text(self, Vector2(x, yy + 62), "MOVE %s    PUNCH %s   KICK %s   HEAVY %s   SPECIAL %s" % [Controls.move_label(i),
+		Controls.attack_label(i, "p"), Controls.attack_label(i, "k"), Controls.attack_label(i, "h"), Controls.attack_label(i, "s")],
 		18, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 
 
@@ -522,8 +535,8 @@ func _draw_pause() -> void:
 	_move_list(0, 70, 170)
 	_move_list(1, 690, 170)
 	UI.centered(self, 530, "PUNCH > KICK > HEAVY CHAINS INTO A COMBO.  HOLD BACK TO BLOCK.  FWD + HEAVY UP CLOSE THROWS.", 20, Color("9aa4c0"))
-	_draw_menu_items(PAUSE_ITEMS, 600)
-	UI.centered(self, 702, "PUNCH OR START: CHOOSE     KICK OR SELECT: RESUME     SELECT + START: QUIT GAME", 18, Color("9aa4c0"))
+	_draw_menu_items(PAUSE_ITEMS, 580)
+	UI.centered(self, 710, "PUNCH OR START: CHOOSE     KICK OR SELECT: RESUME     SELECT + START: QUIT GAME", 18, Color("9aa4c0"))
 
 
 func _draw_over() -> void:

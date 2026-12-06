@@ -5,12 +5,40 @@ extends RefCounted
 # the project works the same on desktop, web and a Raspberry Pi.
 # Gamepad 0 drives player 1 and gamepad 1 drives player 2.
 
-const KEYS := [
-	{"left": KEY_A, "right": KEY_D, "up": KEY_W, "down": KEY_S,
-		"p": KEY_F, "k": KEY_G, "h": KEY_H, "s": KEY_T, "start": KEY_ENTER},
-	{"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN,
-		"p": KEY_K, "k": KEY_L, "h": KEY_SEMICOLON, "s": KEY_O, "start": KEY_BACKSLASH},
+# The keyboard keys each player can change on the CONTROLS screen, in the
+# order it lists them, with the names it shows.
+const ACTIONS := ["up", "down", "left", "right", "p", "k", "h", "s"]
+const ACTION_NAMES := {"up": "UP / JUMP", "down": "DOWN / CROUCH", "left": "LEFT", "right": "RIGHT",
+	"p": "PUNCH", "k": "KICK", "h": "HEAVY", "s": "SPECIAL"}
+# Ready-made keyboard layouts: [name, player 1 keys, player 2 keys].
+const PRESETS := [
+	["CLASSIC",
+		{"up": KEY_W, "down": KEY_S, "left": KEY_A, "right": KEY_D, "p": KEY_F, "k": KEY_G, "h": KEY_H, "s": KEY_T},
+		{"up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "p": KEY_K, "k": KEY_L, "h": KEY_SEMICOLON, "s": KEY_O}],
+	# Two players with more room between their hands than CLASSIC: three
+	# key columns (H J K) between player 1's attacks and player 2's.
+	["SPREAD OUT",
+		{"up": KEY_W, "down": KEY_S, "left": KEY_A, "right": KEY_D, "p": KEY_F, "k": KEY_G, "h": KEY_R, "s": KEY_T},
+		{"up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "p": KEY_L, "k": KEY_SEMICOLON, "h": KEY_APOSTROPHE, "s": KEY_O}],
+	# One player against the CPU: arrows to move, the left hand's home row
+	# to fight.
+	["ONE PLAYER",
+		{"up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "p": KEY_A, "k": KEY_S, "h": KEY_D, "s": KEY_F},
+		{"up": KEY_I, "down": KEY_K, "left": KEY_J, "right": KEY_L, "p": KEY_7, "k": KEY_8, "h": KEY_9, "s": KEY_0}],
+	# A full-size keyboard: player 2 fights on the number pad.
+	["NUMBER PAD",
+		{"up": KEY_W, "down": KEY_S, "left": KEY_A, "right": KEY_D, "p": KEY_F, "k": KEY_G, "h": KEY_H, "s": KEY_T},
+		{"up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT, "p": KEY_KP_4, "k": KEY_KP_1, "h": KEY_KP_5, "s": KEY_KP_2}],
 ]
+# Kept for the menus, so nobody can lock themselves out: Esc and P pause and
+# back out, Enter always picks.
+const RESERVED := [KEY_ESCAPE, KEY_P, KEY_ENTER, KEY_KP_ENTER]
+const SAVE_PATH := "user://controls.cfg"
+const KEY_SYMBOLS := {KEY_SEMICOLON: ";", KEY_APOSTROPHE: "'", KEY_COMMA: ",", KEY_PERIOD: ".", KEY_SLASH: "/",
+	KEY_BACKSLASH: "\\", KEY_BRACKETLEFT: "[", KEY_BRACKETRIGHT: "]", KEY_MINUS: "-", KEY_EQUAL: "=",
+	KEY_QUOTELEFT: "`", KEY_SPACE: "SPACE", KEY_SHIFT: "SHIFT", KEY_CTRL: "CTRL", KEY_ALT: "ALT", KEY_META: "CMD",
+	KEY_TAB: "TAB", KEY_BACKSPACE: "BACKSPACE", KEY_CAPSLOCK: "CAPS LOCK"}
+
 const PAD_BUTTONS := {
 	"left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
 	"up": [JOY_BUTTON_DPAD_UP], "down": [JOY_BUTTON_DPAD_DOWN],
@@ -43,26 +71,22 @@ const PAD_AXES := {
 }
 const BITS := {"left": Inp.LEFT, "right": Inp.RIGHT, "up": Inp.UP, "down": Inp.DOWN,
 	"p": Inp.P, "k": Inp.K, "h": Inp.H, "s": Inp.S}
-const KEY_LABELS := [
-	{"move": "W A S D", "p": "F", "k": "G", "h": "H", "s": "T"},
-	{"move": "ARROWS", "p": "K", "k": "L", "h": ";", "s": "O"},
-]
-
 static var _ready := false
 static var arcade := OS.has_feature("pi") or OS.has_environment("GF_PI")
+# Each player's keyboard keys, action -> physical keycode.
+static var keys: Array = [PRESETS[0][1].duplicate(), PRESETS[0][2].duplicate()]
+static var save_path := SAVE_PATH
 
 
 static func setup() -> void:
 	if _ready:
 		return
 	_ready = true
+	load_keys()
 	for i in 2:
-		for name in KEYS[i]:
+		for name in ACTIONS + ["start"]:
 			var action := "p%d_%s" % [i + 1, name]
 			InputMap.add_action(action, 0.5)
-			var key := InputEventKey.new()
-			key.physical_keycode = KEYS[i][name]
-			InputMap.action_add_event(action, key)
 			for button in (ARCADE_BUTTONS if arcade else PAD_BUTTONS).get(name, []):
 				var jb := InputEventJoypadButton.new()
 				jb.device = i
@@ -80,6 +104,7 @@ static func setup() -> void:
 				jm.axis = PAD_AXES[name][0]
 				jm.axis_value = PAD_AXES[name][1]
 				InputMap.action_add_event(action, jm)
+	_apply_keys()
 	for action in ["pause", "resume"]:
 		InputMap.add_action(action)
 		for code in [KEY_ESCAPE, KEY_P]:
@@ -92,6 +117,114 @@ static func setup() -> void:
 				sb.device = device
 				sb.button_index = button
 				InputMap.action_add_event(action, sb)
+	# Enter picks in every menu, whatever keys the players have chosen.
+	InputMap.add_action("menu_ok")
+	for code in [KEY_ENTER, KEY_KP_ENTER]:
+		var ok := InputEventKey.new()
+		ok.physical_keycode = code
+		InputMap.action_add_event("menu_ok", ok)
+
+
+# Puts the players' keyboard keys into the input map, replacing the old ones
+# (gamepad buttons stay as they are).
+static func _apply_keys() -> void:
+	for i in 2:
+		for name in ACTIONS:
+			var action := "p%d_%s" % [i + 1, name]
+			for ev in InputMap.action_get_events(action):
+				if ev is InputEventKey:
+					InputMap.action_erase_event(action, ev)
+			var key := InputEventKey.new()
+			key.physical_keycode = keys[i][name]
+			InputMap.action_add_event(action, key)
+
+
+# Sets `player`'s `name` action to `code`. A key another action already uses
+# swaps over to this action's old key, so no key ever does two things.
+# Returns what happened, for the CONTROLS screen to show.
+static func bind(player: int, name: String, code: int) -> String:
+	if code in RESERVED:
+		return "ESC, P AND ENTER ARE KEPT FOR THE MENUS"
+	var old: int = keys[player][name]
+	if code == old:
+		return ""
+	var note := ""
+	for i in 2:
+		for other in ACTIONS:
+			if keys[i][other] == code:
+				keys[i][other] = old
+				note = "SWAPPED: P%d %s IS NOW %s" % [i + 1, ACTION_NAMES[other], key_name(old)]
+	keys[player][name] = code
+	_changed()
+	return note
+
+
+static func use_preset(idx: int) -> void:
+	keys = [PRESETS[idx][1].duplicate(), PRESETS[idx][2].duplicate()]
+	_changed()
+
+
+# Which preset the current keys match, or -1 for a custom layout.
+static func preset_index() -> int:
+	for idx in PRESETS.size():
+		if keys[0] == PRESETS[idx][1] and keys[1] == PRESETS[idx][2]:
+			return idx
+	return -1
+
+
+static func _changed() -> void:
+	if _ready:
+		_apply_keys()
+	save_keys()
+
+
+static func save_keys() -> void:
+	var cfg := ConfigFile.new()
+	for i in 2:
+		for name in ACTIONS:
+			cfg.set_value("keys", "p%d_%s" % [i + 1, name], keys[i][name])
+	cfg.save(save_path)
+
+
+# Reads saved keys. Anything missing, reserved or used twice falls back to
+# the classic layout.
+static func load_keys() -> void:
+	keys = [PRESETS[0][1].duplicate(), PRESETS[0][2].duplicate()]
+	var cfg := ConfigFile.new()
+	if cfg.load(save_path) != OK:
+		return
+	var loaded: Array = [{}, {}]
+	var seen := {}
+	for i in 2:
+		for name in ACTIONS:
+			var code: int = int(cfg.get_value("keys", "p%d_%s" % [i + 1, name], 0))
+			if code == 0 or code in RESERVED or seen.has(code):
+				return
+			seen[code] = true
+			loaded[i][name] = code
+	keys = loaded
+
+
+static func key_name(code: int) -> String:
+	if KEY_SYMBOLS.has(code):
+		return KEY_SYMBOLS[code]
+	var s := OS.get_keycode_string(code).to_upper()
+	return s.replace("KP ", "NUM ")
+
+
+# "W A S D", "ARROWS", or the four keys in up, left, down, right order.
+static func move_label(player: int) -> String:
+	var k: Dictionary = keys[player]
+	var four := [k["up"], k["left"], k["down"], k["right"]]
+	if four == [KEY_W, KEY_A, KEY_S, KEY_D]:
+		return "W A S D"
+	if four == [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]:
+		return "ARROWS"
+	return " ".join(four.map(key_name))
+
+
+static func attack_label(player: int, name: String) -> String:
+	return key_name(keys[player][name])
 
 
 # Select + Start held together on either pad.
@@ -128,7 +261,8 @@ static func confirm(player: int = -1) -> bool:
 	for i in ([player] if player >= 0 else [0, 1]):
 		if just(i, "p") or just(i, "start"):
 			return true
-	return false
+	# Enter counts for player 1 (or "anyone"), as it did when it was P1's Start.
+	return player <= 0 and Input.is_action_just_pressed("menu_ok")
 
 
 # On the fight's pause and match-over menus: any attack but kick, or Start,
@@ -137,7 +271,7 @@ static func confirm_any() -> bool:
 	for i in 2:
 		if just(i, "p") or just(i, "h") or just(i, "s") or just(i, "start"):
 			return true
-	return false
+	return Input.is_action_just_pressed("menu_ok")
 
 
 static func back(player: int = -1) -> bool:
