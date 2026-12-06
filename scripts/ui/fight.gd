@@ -509,16 +509,17 @@ func _move_list(i: int, x: float, y: float) -> void:
 		UI.text(self, Vector2(x, yy), d["specials"][r[1]]["name"].to_upper(), 26, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 		UI.text(self, Vector2(x + 20, yy + 22), r[0] + "    " + r[2], 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 		yy += 50.0
-	UI.text(self, Vector2(x, yy), "SUPER: " + d["super"]["name"].to_upper(), 26, Color("ff9a2e"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
-	UI.text(self, Vector2(x + 20, yy + 22), d["super_cmd"]["label"] + "   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 	# Throws: the same for everyone, but name this player's own Heavy button.
 	var heavy := Controls.attack_label(i, "h")
 	var pad_type: String = Controls.pad_types[i] if i in Input.get_connected_joypads() and cpus[i] == null else ""
 	if pad_type != "":
 		heavy = Pads.buttons_text(pad_type, Controls.binds_for(i), "h")
 	var heavy_txt := "HEAVY" if cpus[i] != null or heavy == "" else "HEAVY (%s)" % heavy
-	UI.text(self, Vector2(x, yy + 50), "THROW", 24, Color("7fd8ff"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
-	UI.text(self, Vector2(x + 76, yy + 50), "UP CLOSE:  FWD OR BACK + %s" % heavy_txt, 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+	UI.text(self, Vector2(x, yy), "THROW", 24, Color("7fd8ff"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
+	UI.text(self, Vector2(x + 76, yy), "UP CLOSE:  FWD OR BACK + %s" % heavy_txt, 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+	# The super last, under everything it builds from.
+	UI.text(self, Vector2(x, yy + 28), "SUPER: " + d["super"]["name"].to_upper(), 26, Color("ff9a2e"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
+	UI.text(self, Vector2(x + 20, yy + 50), d["super_cmd"]["label"] + "   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 	if cpus[i] != null:
 		return
 	var lines := []
