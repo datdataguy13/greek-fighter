@@ -42,8 +42,13 @@ A GameCube-style pad: **A** punch, **B** kick, **X** heavy, **Y** or **Z**
 special. Xbox, PlayStation, Switch and SNES-style pads: left face button
 punch, bottom kick, right heavy, top or right shoulder special.
 
+In menus the bottom face button picks and the right one goes back:
+Xbox **A** / **B**, PlayStation **cross** / **circle**, Switch and SNES-style
+**B** / **A** (the bottom button picks), GameCube **A** / **B**. On an arcade pad,
+punch, heavy or special picks and kick goes back. Start also picks.
+
 - **Select** pauses a fight: both players' move lists, RESUME and QUIT TO MENU.
-  On that menu, punch or Start picks, kick or Select resumes.
+  On that menu, the pick button or Start picks; the back button or Select resumes.
 - **Select + Start** together quits straight back to EmulationStation.
   QUIT on the title screen does too.
 

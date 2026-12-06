@@ -111,7 +111,7 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, TW)
 		UI.text(self, Vector2(p.x, p.y + TH + 58), sub.to_upper(), 18, Color("9aa4c0"),
 			HORIZONTAL_ALIGNMENT_CENTER, TW, 2)
-	UI.centered(self, 704, "PUNCH = FIGHT!      KICK = BACK", 22, Color("9aa4c0"))
+	UI.centered(self, 704, "%s = FIGHT!      %s = BACK" % [Controls.ok_label(), Controls.back_label()], 22, Color("9aa4c0"))
 
 
 func _paint_backdrop(ci: CanvasItem) -> void:

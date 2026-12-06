@@ -106,8 +106,8 @@ func _physics_process(delta: float) -> void:
 		closed.emit()
 
 
-# The GAMEPADS page. Kick doesn't back out here (it's one of the buttons
-# being tried): Select, Home, Esc or DONE do.
+# The GAMEPADS page. The menu back button doesn't back out here (it's one
+# of the buttons being tried): Select, Home, Esc or DONE do.
 func _pad_page() -> void:
 	var d := _dir()
 	if d.y != 0:
@@ -236,7 +236,7 @@ func _draw() -> void:
 	var pname: String = Controls.PRESETS[preset_sel][0]
 	UI.centered(self, 568, "LAYOUT:  < %s >" % pname, 36 if on_p else 30, UI.GOLD if on_p else Color("9aa4c0"))
 	var using := Controls.preset_index()
-	var status := "IN USE" if using == preset_sel else ("PUNCH / ENTER = USE THIS LAYOUT" if on_p else "")
+	var status := "IN USE" if using == preset_sel else ("%s / ENTER = USE THIS LAYOUT" % Controls.ok_label() if on_p else "")
 	if using < 0 and not on_p:
 		status = "YOUR OWN LAYOUT IS IN USE"
 	UI.centered(self, 596, status, 20, Color("9aa4c0"))
@@ -245,7 +245,7 @@ func _draw() -> void:
 
 	if note_t > 0.0 and note != "":
 		UI.centered(self, 678, note, 22, Color(Color("ffe9a8"), minf(1.0, note_t)))
-	var hint := "PRESS THE NEW KEY        ESC = CANCEL" if capturing else "PUNCH / ENTER = CHANGE KEY        KICK / ESC = BACK"
+	var hint := "PRESS THE NEW KEY        ESC = CANCEL" if capturing else "%s / ENTER = CHANGE KEY        %s / ESC = BACK" % [Controls.ok_label(), Controls.back_label()]
 	UI.centered(self, 708, hint, 20, Color("c8d0e8"))
 
 

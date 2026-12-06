@@ -204,6 +204,21 @@ static func label(type: String, id: int) -> String:
 	return "?"
 
 
+# The buttons that pick and go back in menus: [pick ids, back ids], whatever
+# the fight buttons are. A diamond of four picks with the bottom button and
+# goes back with the right one (on Nintendo letters that's B picks, A goes
+# back); the GameCube picks with its big A. An arcade panel has no diamond,
+# so its fight buttons do it (Punch, Heavy or Special picks; Kick goes back).
+static func menu_buttons(type: String, binds: Dictionary) -> Array:
+	match type:
+		"gamecube":
+			return [[JOY_BUTTON_A], [JOY_BUTTON_X]]
+		"arcade":
+			var pick: Array = binds.get("p", []) + binds.get("h", []) + binds.get("s", [])
+			return [pick, (binds.get("k", []) as Array).duplicate()]
+	return [[JOY_BUTTON_A], [JOY_BUTTON_B]]
+
+
 const ACTION_NAMES := {"p": "PUNCH", "k": "KICK", "h": "HEAVY", "s": "SPECIAL", "": "NOTHING"}
 # What a button can be set to on the CONTROLS screen, in order.
 const CHOICES := ["p", "k", "h", "s", ""]

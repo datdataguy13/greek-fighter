@@ -48,6 +48,10 @@ const KEY_SYMBOLS := {KEY_SEMICOLON: ";", KEY_APOSTROPHE: "'", KEY_COMMA: ",", K
 # RetroPie hotkey does for emulators.
 const PAUSE_BUTTONS := [JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_GUIDE]
 const RESUME_BUTTONS := [JOY_BUTTON_BACK, JOY_BUTTON_GUIDE]
+# Per-player menu actions: "start", plus "ok" (pick) and "back". On a
+# gamepad, ok/back are the console's usual buttons (Pads.menu_buttons); on
+# the keyboard, the player's Punch and Kick keys.
+const MENU_ACTIONS := ["start", "ok", "back"]
 const DPAD := {"left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT,
 	"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN}
 const PAD_AXES := {
@@ -76,7 +80,7 @@ static func setup() -> void:
 	_ready = true
 	load_keys()
 	for i in 2:
-		for name in ACTIONS + ["start"]:
+		for name in ACTIONS + MENU_ACTIONS:
 			InputMap.add_action("p%d_%s" % [i + 1, name], 0.5)
 		refresh_pad(i)
 	_apply_keys()
@@ -150,7 +154,8 @@ static func pad_changed(device: int) -> bool:
 
 static func _apply_pad(device: int) -> void:
 	var binds := binds_for(device)
-	for name in ACTIONS + ["start"]:
+	var menu := Pads.menu_buttons(pad_types[device], binds)
+	for name in ACTIONS + MENU_ACTIONS:
 		var action := "p%d_%s" % [device + 1, name]
 		for ev in InputMap.action_get_events(action):
 			if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
@@ -158,6 +163,8 @@ static func _apply_pad(device: int) -> void:
 		var ids: Array = binds.get(name, [])
 		if name == "start":
 			ids = [JOY_BUTTON_START]
+		elif name == "ok" or name == "back":
+			ids = menu[0 if name == "ok" else 1]
 		elif PAD_AXES.has(name):
 			ids = [DPAD[name]]
 			var jm := InputEventJoypadMotion.new()
@@ -183,13 +190,13 @@ static func _apply_pad(device: int) -> void:
 # (gamepad buttons stay as they are).
 static func _apply_keys() -> void:
 	for i in 2:
-		for name in ACTIONS:
+		for name in ACTIONS + ["ok", "back"]:
 			var action := "p%d_%s" % [i + 1, name]
 			for ev in InputMap.action_get_events(action):
 				if ev is InputEventKey:
 					InputMap.action_erase_event(action, ev)
 			var key := InputEventKey.new()
-			key.physical_keycode = keys[i][name]
+			key.physical_keycode = keys[i][{"ok": "p", "back": "k"}.get(name, name)]
 			InputMap.action_add_event(action, key)
 
 
@@ -335,23 +342,33 @@ static func menu_dir(player: int = -1) -> Vector2i:
 
 static func confirm(player: int = -1) -> bool:
 	for i in ([player] if player >= 0 else [0, 1]):
-		if just(i, "p") or just(i, "start"):
+		if just(i, "ok") or just(i, "start"):
 			return true
 	# Enter counts for player 1 (or "anyone"), as it did when it was P1's Start.
 	return player <= 0 and Input.is_action_just_pressed("menu_ok")
 
 
-# On the fight's pause and match-over menus: any attack but kick, or Start,
-# picks the item (an arcade pad's buttons may not be where a gamepad's are).
-static func confirm_any() -> bool:
-	for i in 2:
-		if just(i, "p") or just(i, "h") or just(i, "s") or just(i, "start"):
-			return true
-	return Input.is_action_just_pressed("menu_ok")
-
-
 static func back(player: int = -1) -> bool:
 	for i in ([player] if player >= 0 else [0, 1]):
-		if just(i, "k"):
+		if just(i, "back"):
 			return true
 	return false
+
+
+# What to call the pick and back buttons in on-screen hints: a plugged-in
+# gamepad's own button ("A", "CROSS"), otherwise the keyboard's Punch / Kick.
+static func ok_label() -> String:
+	return _menu_label(0, "PUNCH")
+
+
+static func back_label() -> String:
+	return _menu_label(1, "KICK")
+
+
+static func _menu_label(which: int, keyboard: String) -> String:
+	for device in 2:
+		if device in Input.get_connected_joypads() and pad_types[device] != "arcade":
+			var ids: Array = Pads.menu_buttons(pad_types[device], binds_for(device))[which]
+			if not ids.is_empty():
+				return Pads.label(pad_types[device], ids[0])
+	return keyboard

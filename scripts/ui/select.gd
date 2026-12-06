@@ -284,9 +284,9 @@ func _draw() -> void:
 		draw_rect(Rect2(p - Vector2(grow + inset, grow + inset), Vector2(TILE, TILE) + Vector2(grow + inset, grow + inset) * 2.0), UI.P_COL[i], false, 6.0)
 		var tag := ("P%d" % (i + 1)) if (two_p or i == 0) else "CPU"
 		UI.text(self, p + Vector2(0 if i == 0 else TILE - 44, -10), tag, 22, UI.P_COL[i].lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
-	var hint := "PUNCH = SELECT      KICK = BACK"
+	var hint := "%s = SELECT      %s = BACK" % [Controls.ok_label(), Controls.back_label()]
 	if dressing[0] or dressing[1]:
-		hint = "LEFT / RIGHT = OUTFIT      PUNCH = SELECT      KICK = BACK"
+		hint = "LEFT / RIGHT = OUTFIT      %s = SELECT      %s = BACK" % [Controls.ok_label(), Controls.back_label()]
 	UI.centered(self, 712, hint, 20, Color("9aa4c0"))
 
 

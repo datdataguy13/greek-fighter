@@ -179,7 +179,7 @@ func _draw() -> void:
 			var g := 4.0 + sin(time * 9.0) * 1.5
 			draw_rect(Rect2(p - Vector2(g, g), Vector2(PIP, PIP) + Vector2(g, g) * 2.0), UI.GOLD, false, 5.0)
 	var more := t > 30 and line_i < talk.size() - 1
-	UI.centered(self, 708, "PUNCH = NEXT" if more else "PUNCH = FIGHT!", 20, Color("9aa4c0"))
+	UI.centered(self, 708, ("%s = NEXT" if more else "%s = FIGHT!") % Controls.ok_label(), 20, Color("9aa4c0"))
 
 
 # The line being said, in a bubble nudged towards whoever says it, with its

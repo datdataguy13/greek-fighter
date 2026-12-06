@@ -36,7 +36,9 @@ sound and music is generated in code, so the project has no image or audio files
 | Special    | T        | O        | Y or RB |
 
 Esc or P pauses and shows both fighters' move lists. Gamepad 1 is player 1,
-gamepad 2 is player 2. In menus, Punch (or Enter) selects and Kick goes back.
+gamepad 2 is player 2. In menus, Punch (or Enter) selects and Kick goes back
+on the keyboard; on a gamepad the bottom face button picks and the right one
+goes back (Xbox A / B, PlayStation cross / circle, Switch B / A).
 
 **Changing keys:** pick **CONTROLS** on the title menu, or in the pause menu
 during a fight. Choose an action, press Punch or Enter, then press the new key.

@@ -112,6 +112,34 @@ func _initialize() -> void:
 				fixed_ok = false
 	_expect(fixed_ok, "Start, Select and Home can't be changed")
 
+	# Menus pick and go back with each console's usual buttons, not the
+	# fight buttons.
+	var xm := Pads.menu_buttons("xbox", Pads.TYPES["xbox"]["binds"])
+	_expect(xm == [[JOY_BUTTON_A], [JOY_BUTTON_B]], "Xbox menus: A picks, B goes back")
+	var pm := Pads.menu_buttons("playstation", Pads.TYPES["playstation"]["binds"])
+	_expect(Pads.label("playstation", pm[0][0]) == "CROSS" and Pads.label("playstation", pm[1][0]) == "CIRCLE",
+		"PlayStation menus: cross picks, circle goes back")
+	var sm := Pads.menu_buttons("switch", Pads.TYPES["switch"]["binds"])
+	_expect(Pads.label("switch", sm[0][0]) == "B" and Pads.label("switch", sm[1][0]) == "A",
+		"Switch menus: B (the bottom button) picks, A goes back")
+	var gm := Pads.menu_buttons("gamecube", gc)
+	_expect(Pads.label("gamecube", gm[0][0]) == "A" and Pads.label("gamecube", gm[1][0]) == "B",
+		"GameCube menus: A picks, B goes back")
+	var am := Pads.menu_buttons("arcade", Pads.TYPES["arcade"]["binds"])
+	_expect(am[0].size() == 6 and am[1] == [JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER],
+		"arcade menus follow the fight buttons (punch / heavy / special pick, kick goes back)")
+	var apart := true
+	for type: String in Pads.ORDER:
+		var m := Pads.menu_buttons(type, Pads.TYPES[type]["binds"])
+		for id: int in m[0]:
+			if id in m[1]:
+				apart = false
+	_expect(apart, "no button both picks and goes back")
+	_expect(_pad_in("p1_ok", 0, JOY_BUTTON_A) and _pad_in("p1_back", 0, JOY_BUTTON_B) and not _pad_in("p1_back", 0, JOY_BUTTON_A),
+		"the input map has the gamepad's menu buttons")
+	_expect(_pressed_by("p1_ok", Controls.keys[0]["p"]) and _pressed_by("p1_back", Controls.keys[0]["k"]),
+		"on the keyboard, Punch picks and Kick goes back")
+
 	# A kind picked for a controller is saved by its GUID.
 	Controls.pad_choice = {"abc123": "snes"}
 	Controls.save_keys()
@@ -142,6 +170,13 @@ func _key(code: int) -> InputEventKey:
 func _pressed_by(action: String, code: int) -> bool:
 	for ev in InputMap.action_get_events(action):
 		if ev is InputEventKey and ev.physical_keycode == code:
+			return true
+	return false
+
+
+func _pad_in(action: String, device: int, button: int) -> bool:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton and ev.device == device and ev.button_index == button:
 			return true
 	return false
 

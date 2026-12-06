@@ -119,7 +119,7 @@ func _draw() -> void:
 		UI.text(self, Vector2(470, 400), note, 30, Color("9ad0ff"), HORIZONTAL_ALIGNMENT_CENTER, 760)
 		UI.text(self, Vector2(470, 470), "THANK YOU FOR PLAYING", 34, UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 760)
 		UI.text(self, Vector2(470, 520), "Every fighter has a journey of their own.", 24, Color("c8d0e8"), HORIZONTAL_ALIGNMENT_CENTER, 760, 3)
-		UI.centered(self, 690, "PUNCH = MAIN MENU", 22, Color("9aa4c0"))
+		UI.centered(self, 690, "%s = MAIN MENU" % Controls.ok_label(), 22, Color("9aa4c0"))
 		return
 
 	UI.text(self, Vector2(510, 138), title.to_upper(), 50, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1)
@@ -136,5 +136,5 @@ func _draw() -> void:
 		shown -= 24
 		y += 20.0
 	if t * 1.5 >= total and fposmod(time, 0.8) < 0.5:
-		var prompt := "PUNCH = BEGIN THE JOURNEY" if kind == "intro" else "PUNCH = CONTINUE"
+		var prompt := ("%s = BEGIN THE JOURNEY" if kind == "intro" else "%s = CONTINUE") % Controls.ok_label()
 		UI.centered(self, 690, prompt, 24, UI.GOLD)

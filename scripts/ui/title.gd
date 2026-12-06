@@ -140,7 +140,7 @@ func _draw() -> void:
 		return "P%d:  %s  +  %s" % [i + 1, Controls.move_label(i),
 			"  ".join(["p", "k", "h", "s"].map(func(a: String) -> String: return Controls.attack_label(i, a)))]))
 	UI.centered(self, 664, keys + "          GAMEPADS WORK TOO", 22, Color("c8d0e8"))
-	UI.centered(self, 696, "PUNCH / ENTER = SELECT        KICK = BACK        ESC = PAUSE", 22, Color("9aa4c0"))
+	UI.centered(self, 696, "%s / ENTER = SELECT        %s = BACK        ESC = PAUSE" % [Controls.ok_label(), Controls.back_label()], 22, Color("9aa4c0"))
 	# Which release this is, so players can tell if they are up to date.
 	UI.text(self, Vector2(0, 696), "v" + str(ProjectSettings.get_setting("application/config/version", "?")), 20, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_RIGHT, UI.W - 16)
 

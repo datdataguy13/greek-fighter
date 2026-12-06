@@ -278,7 +278,7 @@ func _menu(items: Array) -> void:
 	if d != 0:
 		menu_sel = posmod(menu_sel + d, items.size())
 		Sfx.play("move")
-	if not Controls.confirm_any():
+	if not Controls.confirm():
 		return
 	Sfx.play("ok")
 	match items[menu_sel]:
@@ -545,7 +545,7 @@ func _draw_pause() -> void:
 	_move_list(1, 690, 170)
 	UI.centered(self, 530, "PUNCH > KICK > HEAVY CHAINS INTO A COMBO.  HOLD BACK TO BLOCK.  THROWS BEAT BLOCKING.", 20, Color("9aa4c0"))
 	_draw_menu_items(PAUSE_ITEMS, 580)
-	UI.centered(self, 710, "PUNCH OR START: CHOOSE     KICK OR SELECT: RESUME     SELECT + START: QUIT GAME", 18, Color("9aa4c0"))
+	UI.centered(self, 710, "%s OR START: CHOOSE     %s OR SELECT: RESUME     SELECT + START: QUIT GAME" % [Controls.ok_label(), Controls.back_label()], 18, Color("9aa4c0"))
 
 
 func _draw_over() -> void:
