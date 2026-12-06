@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Greek Fighter Build Log</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Template for `python3 tools/prompt_log.py --html`: the script puts the masked
+   prompt data where __DATA__ is. Layout: one reading column; a summary band,
+   then each session as a numbered chapter of prompt cards on a timeline rail. */
+:root {
+  --bg: #f6f3ec; --surface: #fffdf8; --ink: #17121c; --muted: #5d5866; --line: #e3ddd0;
+  --gold: #b8860b; --gold-soft: #f5c542; --red: #c8321f; --blue: #2f63c4; --code-bg: #f0ece2;
+  --display: "Bangers", "Impact", "Arial Narrow", sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15111b; --surface: #1e1927; --ink: #f3ecdc; --muted: #a49cae; --line: #332c3e;
+  --gold: #f5c542; --gold-soft: #f5c542; --red: #ff6a55; --blue: #7aa5ff; --code-bg: #120e17; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15111b; --surface: #1e1927; --ink: #f3ecdc; --muted: #a49cae; --line: #332c3e;
+  --gold: #f5c542; --gold-soft: #f5c542; --red: #ff6a55; --blue: #7aa5ff; --code-bg: #120e17; color-scheme: dark }
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(42px, 9vw, 64px); line-height: 1; letter-spacing: 0.02em; margin: 0; text-wrap: balance; }
+h1 span { color: var(--gold); }
+.lede { color: var(--muted); max-width: 62ch; margin: 12px 0 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 28px 0 8px; }
+.stat { border-top: 3px solid var(--ink); padding-top: 8px; }
+.stat b { display: block; font-family: var(--display); font-weight: 400; font-size: 34px; line-height: 1.1; letter-spacing: 0.02em; }
+.stat small { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.models { margin: 28px 0 0; }
+.models h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin: 0 0 10px; }
+.bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.legend em { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.note { margin-top: 18px; font-size: 13px; color: var(--muted); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 36px 0 8px; position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); padding-block: 10px; z-index: 5; border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.toolbar input { flex: 1 1 220px; min-width: 0; font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.toolbar input:focus-visible, summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.toolbar .count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+section.session { margin-top: 44px; }
+.session header { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: baseline; }
+.session .num { font-family: var(--display); font-size: 44px; line-height: 1; color: var(--gold); grid-row: span 2; }
+.session h3 { font-family: var(--display); font-weight: 400; font-size: 30px; letter-spacing: 0.02em; margin: 0; line-height: 1.1; }
+.session .meta { color: var(--muted); font-size: 13px; }
+.session .blurb { margin: 10px 0 18px; max-width: 62ch; }
+ol.prompts { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--line); display: grid; gap: 14px; }
+.prompt { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.prompt::before { content: ""; position: absolute; left: -25px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--gold); }
+.prompt .head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; color: #fff; letter-spacing: 0.02em; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+details pre { font-family: var(--mono); font-size: 12px; line-height: 1.5; background: var(--code-bg); border-radius: 6px; padding: 10px 12px; overflow-x: auto; white-space: pre; margin: 8px 0 0; }
+details summary { cursor: pointer; color: var(--blue); font-size: 13px; margin-top: 8px; }
+.empty { color: var(--muted); padding: 24px 0; }
+footer { margin-top: 56px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+mark { background: var(--gold-soft); color: #17121c; border-radius: 2px; }
+@media (prefers-reduced-motion: no-preference) { .prompt { transition: border-color .15s; } .prompt:hover { border-color: var(--gold); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Greek Fighter <span>Build Log</span></h1>
+  <p class="lede">Every prompt typed into Claude Code while making Greek Fighter, a two-player fighting game with Greek gods and heroes, from the first idea to a Raspberry Pi port. Shown oldest first, with the Claude models that answered each one.</p>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="models">
+    <h2>Replies by model, all sessions</h2>
+    <div class="bar" id="bar" role="img"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <p class="note">A "reply" counts every step a model took, not just its answer: one prompt can lead to dozens of steps, including small helper tasks. Personal details (device addresses, home network, email, usernames, private links) are masked.</p>
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search prompts, e.g. story mode, costumes, fps" aria-label="Search prompts">
+    <span class="count" id="count"></span>
+  </div>
+  <div id="sessions"></div>
+  <footer>Made with <code>tools/prompt_log.py --html</code> from Claude Code's saved session transcripts. Times are UTC.</footer>
+</div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(function () {
+  const sessions = JSON.parse(document.getElementById("data").textContent);
+  const COLORS = { "Opus 5.5": "#c8321f", "Fable 5.2": "#2f63c4", "Haiku 5.5": "#3d8a5c", "Opus 4.8": "#8a5a34", "Sonnet 5.5": "#7a4cc2" };
+  const color = (m) => COLORS[m] || "#6b6475";
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmtDay = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const fmtTime = (t) => t.slice(0, 16).replace("T", " ");
+
+  // Summary
+  const total = {};
+  let count = 0;
+  sessions.forEach((s) => { count += s.prompts.length; s.models.forEach(([m, n]) => (total[m] = (total[m] || 0) + n)); });
+  const replies = Object.values(total).reduce((a, b) => a + b, 0);
+  const first = sessions[0].start, last = sessions[sessions.length - 1].prompts.slice(-1)[0].t;
+  document.getElementById("stats").innerHTML = [
+    [count, "prompts"], [sessions.length, "sessions"], [Object.keys(total).length, "Claude models"],
+    [fmtDay(first) + "–" + fmtDay(last), first.slice(0, 4)],
+  ].map(([b, s]) => `<div class="stat"><b>${b}</b><small>${s}</small></div>`).join("");
+  const ranked = Object.entries(total).sort((a, b) => b[1] - a[1]);
+  const bar = document.getElementById("bar");
+  bar.innerHTML = ranked.map(([m, n]) => `<i style="width:${(100 * n) / replies}%;background:${color(m)}" title="${m}: ${n}"></i>`).join("");
+  bar.setAttribute("aria-label", ranked.map(([m, n]) => `${m} ${n}`).join(", "));
+  document.getElementById("legend").innerHTML = ranked.map(([m, n]) =>
+    `<span><em style="background:${color(m)}"></em>${m} · ${n} (${Math.round((100 * n) / replies)}%)</span>`).join("");
+
+  // A prompt that is mostly pasted terminal output: keep the first line as the
+  // message and fold the rest.
+  function body(text, q) {
+    const lines = text.split("\n");
+    const hl = (s) => { let h = esc(s); if (q) h = h.replace(new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi"), "<mark>$1</mark>"); return h; };
+    if (lines.length <= 6) return `<p class="text">${hl(text)}</p>`;
+    const lead = lines.findIndex((l) => l.trim() !== "");
+    const head = lines.slice(0, lead + 1).join("\n");
+    const rest = lines.slice(lead + 1).join("\n").replace(/^\n+/, "");
+    const open = q && rest.toLowerCase().includes(q.toLowerCase()) ? " open" : "";
+    return `<p class="text">${hl(head)}</p><details${open}><summary>Pasted output, ${lines.length - lead - 1} lines</summary><pre>${hl(rest)}</pre></details>`;
+  }
+
+  function render(q) {
+    q = q.trim();
+    let shown = 0;
+    const html = sessions.map((s, i) => {
+      const items = s.prompts.filter((p) => !q || p.text.toLowerCase().includes(q.toLowerCase()));
+      shown += items.length;
+      if (q && !items.length) return "";
+      const end = s.prompts.slice(-1)[0].t;
+      const days = fmtDay(s.start) === fmtDay(end) ? fmtDay(s.start) : fmtDay(s.start) + "–" + fmtDay(end);
+      const mods = s.models.map(([m, n]) => `${m} ${n}`).join(", ");
+      return `<section class="session"><header><span class="num">${i + 1}</span><h3>${esc(s.title)}</h3>
+        <span class="meta">${days} · ${s.prompts.length} prompts · ${mods}</span></header>
+        ${s.blurb ? `<p class="blurb">${esc(s.blurb)}</p>` : ""}<ol class="prompts">` +
+        items.map((p) => `<li class="prompt"><div class="head"><time>${fmtTime(p.t)}</time>` +
+          (p.models.length ? p.models.map((m) => `<span class="chip" style="background:${color(m)}">${m}</span>`).join("") : "<span>no reply</span>") +
+          `</div>${body(p.text, q)}</li>`).join("") + `</ol></section>`;
+    }).join("");
+    document.getElementById("sessions").innerHTML = html || `<p class="empty">No prompts mention “${esc(q)}”.</p>`;
+    document.getElementById("count").textContent = q ? `${shown} of ${count} prompts` : `${count} prompts`;
+  }
+  const input = document.getElementById("q");
+  input.addEventListener("input", () => render(input.value));
+  render("");
+})();
+</script>
+</body>
+</html>

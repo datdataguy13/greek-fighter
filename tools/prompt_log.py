@@ -7,8 +7,11 @@ models answered them, from Claude Code's saved session transcripts
     python3 tools/prompt_log.py --share    -> docs/prompt-log-share.md (personal
         details masked: MAC addresses, home-network IPs, email addresses, your
         Mac username; read it over before sending it to anyone)
+    python3 tools/prompt_log.py --html     -> docs/prompt-log.html (the styled,
+        searchable Build Log page in the game's colors, masked like --share,
+        made from tools/prompt_log_page.html)
 
-Both files are kept out of git (.gitignore): they quote everything typed.
+All three are kept out of git (.gitignore): they quote everything typed.
 
 Sessions are found by project folder: this one, plus the folder the project
 lived in before it moved (see FOLDERS). Sessions started from the parent
@@ -32,6 +35,15 @@ FOLDERS = [
 SHARED_FOLDERS = [
     "-Users-thomasmatthews-Desktop-MyBuildPlate",
 ]
+# Chapter titles and blurbs for the --html page, by session id (the first 8
+# characters of the transcript's file name). A new session without an entry
+# gets a plain "Session N" heading: add a line here to name it.
+CHAPTERS = {
+    "09e685c7": ("Building the game", "From the first idea to 14 fighters, eight stages, story mode and a chiptune soundtrack, in Godot 4."),
+    "dc420385": ("Fixing lag on GitHub Pages", "The web build stuttered; the fix was pre-rendering the music at build time."),
+    "e702b489": ("Porting to a Raspberry Pi 4", "A fresh 64-bit RetroPie, a Bluetooth speaker, ROM transfers, taking the game from 2 fps to about 55 on the Pi, an arcade-pad button layout, and the first release with a one-line Pi install."),
+    "893feb56": ("Story endings, costumes, controllers and analytics", "Three new arenas with their own music, Jason as Medea's final fight, end-of-story conversations for every fighter, two extra costumes each, a Pi \"crash\" that turned out to be the TV's screen saver, the version number on the title screen, remappable keyboard keys, drawn layouts and remapping for Xbox, PlayStation, Switch, GameCube and arcade controllers, pairing Xbox and PS5 pads to the Pi over Bluetooth, menus that pick with the bottom button, and GoatCounter visit counts for the browser version."),
+}
 ABOUT_GAME = re.compile(r"greek", re.I)
 PROJECTS = os.path.expanduser("~/.claude/projects")
 FRIENDLY = {
@@ -106,8 +118,9 @@ def read_session(path):
 
 
 def main():
-    share = "--share" in sys.argv
-    out = "docs/prompt-log-share.md" if share else "docs/prompt-log.md"
+    page = "--html" in sys.argv
+    share = page or "--share" in sys.argv
+    out = "docs/prompt-log.html" if page else "docs/prompt-log-share.md" if share else "docs/prompt-log.md"
     sessions = []
     for folder in FOLDERS + SHARED_FOLDERS:
         for path in glob.glob(os.path.join(PROJECTS, folder, "*.jsonl")):
@@ -120,6 +133,8 @@ def main():
             if prompts:
                 sessions.append((prompts[0][0], os.path.basename(path)[:8], folder, prompts, models))
     sessions.sort()
+    if page:
+        return write_page(sessions, out)
 
     lines = ["# Greek Fighter prompt log", "",
              "Every prompt typed into Claude Code while making the game, oldest first, with the",
@@ -142,6 +157,24 @@ def main():
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
+    print(f"Wrote {out}: {sum(len(s[3]) for s in sessions)} prompts from {len(sessions)} sessions.")
+
+
+def write_page(sessions, out):
+    data = []
+    for i, (start, sid, folder, prompts, models) in enumerate(sessions):
+        title, blurb = CHAPTERS.get(sid, (f"Session {i + 1}", ""))
+        data.append({
+            "id": sid, "start": start, "title": title, "blurb": blurb,
+            "models": [[name(m), n] for m, n in models.most_common()],
+            "prompts": [{"t": ts, "text": text, "models": sorted(name(m) for m in used)} for ts, text, used in prompts],
+        })
+    # "</" would end the <script> the data sits in.
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    template = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompt_log_page.html"), encoding="utf-8").read()
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(template.replace("__DATA__", blob))
     print(f"Wrote {out}: {sum(len(s[3]) for s in sessions)} prompts from {len(sessions)} sessions.")
 
 

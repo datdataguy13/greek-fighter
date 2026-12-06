@@ -9,3 +9,4 @@ assets/music/
 # Prompt logs (tools/prompt_log.py): they quote everything typed into Claude Code
 docs/prompt-log.md
 docs/prompt-log-share.md
+docs/prompt-log.html
