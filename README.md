@@ -8,8 +8,8 @@ sound and music is generated in code, so the project has no image or audio files
 
 - **In a browser (nothing to install):** https://datdataguy13.github.io/greek-fighter/
   Works in Chrome, Edge, Firefox and Safari on a computer, and gamepads work too.
-  It counts visits and fights started with [GoatCounter](https://www.goatcounter.com)
-  (no cookies, nothing personal); the downloads don't count anything.
+  It counts visits and fights started, without cookies or anything personal
+  (see [Visit counts](#visit-counts)).
 - **Download for Mac, Linux or Raspberry Pi:** get the zip for your machine from
   the [Releases page](https://github.com/datdataguy13/greek-fighter/releases).
   - **Mac:** unzip and open *Greek Fighter.app*. It isn't from the App Store,
@@ -179,6 +179,42 @@ To build on your own machine instead, install Godot's export templates once
 
 The project uses the Compatibility (OpenGL) renderer and scales to any
 screen, which is what the web and the Raspberry Pi need.
+
+## Visit counts
+
+The browser version uses [GoatCounter](https://www.goatcounter.com), a free,
+open-source and privacy-friendly counter, to show roughly how many people
+play it. It sets no cookies, stores nothing on your device and doesn't track
+you across sites, so there's no cookie banner.
+
+What it records:
+
+- **A visit** when the page opens: the page address, the site that linked to
+  it (if any), browser and operating system, screen size and country (worked
+  out from your IP address, which isn't stored).
+- **An event** when something happens in the game: `fight-story`, `fight-2p`,
+  `fight-cpu` or `fight-watch` when a fight starts (by mode), and
+  `story-complete` when someone reaches a story ending. Nothing about who you
+  are, which fighters you pick or how you play.
+
+What doesn't count:
+
+- The Mac, Linux and Raspberry Pi downloads send nothing at all. Only
+  GitHub's download counts on the Releases page say how often they're
+  downloaded.
+- Running the web build on your own computer (localhost), bots, and browsers
+  with an ad or tracker blocker aren't counted.
+
+How it's wired up, for anyone changing it:
+
+- `export_presets.cfg`: the Web preset's `html/head_include` adds GoatCounter's
+  script to the page, with the site address
+  (`https://greekfighter.goatcounter.com/count`). Point it at your own
+  GoatCounter site if you publish a copy of the game, or remove the line to
+  turn counting off.
+- `scripts/analytics.gd`: `Analytics.event(name)` sends an event. It only does
+  anything in the browser version, and does nothing if the script was blocked.
+  `scripts/game.gd` calls it when a fight or an ending screen starts.
 
 ## License
 
