@@ -10,17 +10,22 @@ const SHADOW := Color(0, 0, 0, 0.35)
 const GLOW := Color("fff1a8")
 
 
-static func draw(ci: CanvasItem, type: String, at: Vector2, s: float, device: int = -1) -> void:
+# `binds`: which inputs do what (action -> ids); `picked`: an input to ring
+# in gold (the one being changed on the CONTROLS screen), or -1.
+static func draw(ci: CanvasItem, type: String, at: Vector2, s: float, device: int = -1,
+		binds: Dictionary = {}, picked: int = -1) -> void:
 	var t: Dictionary = Pads.TYPES[type]
+	if binds.is_empty():
+		binds = t["binds"]
 	ci.draw_set_transform(at, 0.0, Vector2(s, s))
 	# Triggers and shoulder buttons sit behind the body.
 	for part in t["parts"]:
 		if part[1] in ["trigger", "bumper"]:
-			_part(ci, type, part, device)
+			_part(ci, type, part, device, binds, picked)
 	_body(ci, t["body"], t["col"])
 	for part in t["parts"]:
 		if not (part[1] in ["trigger", "bumper"]):
-			_part(ci, type, part, device)
+			_part(ci, type, part, device, binds, picked)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -56,15 +61,17 @@ static func _body(ci: CanvasItem, kind: String, col: Color) -> void:
 
 # --- parts -----------------------------------------------------------------
 
-static func _part(ci: CanvasItem, type: String, part: Array, device: int) -> void:
+static func _part(ci: CanvasItem, _type: String, part: Array, device: int, binds: Dictionary, picked: int) -> void:
 	var id: int = part[0]
 	var kind: String = part[1]
 	var p: Vector2 = part[2]
 	var label: String = part[4]
 	var base: Color = part[5]
-	var act := Pads.action_of(type, id) if id >= 0 else ""
+	var act := Pads.action_in(binds, id) if id >= 0 else ""
 	var fill: Color = Pads.ACTION_COL[act] if act != "" else base
 	var lit := device >= 0 and id >= 0 and _pressed(device, id)
+	if id >= 0 and id == picked:
+		_ring(ci, kind, part)
 	match kind:
 		"btn", "ps", "home":
 			var r: float = part[3]
@@ -141,6 +148,16 @@ static func _part(ci: CanvasItem, type: String, part: Array, device: int) -> voi
 			var sz3: Vector2 = part[3]
 			ci.draw_rect(Rect2(p - sz3 * 0.5, sz3).grow(3.0), UI.INK)
 			ci.draw_rect(Rect2(p - sz3 * 0.5, sz3), base)
+
+
+# A thick gold outline around the input being changed.
+static func _ring(ci: CanvasItem, kind: String, part: Array) -> void:
+	var p: Vector2 = part[2]
+	if kind in ["btn", "ps", "home"]:
+		ci.draw_arc(p, float(part[3]) + 13.0, 0.0, TAU, 32, UI.GOLD, 6.0)
+	else:
+		var sz: Vector2 = part[3]
+		ci.draw_rect(Rect2(p - sz * 0.5, sz).grow(11.0), UI.GOLD, false, 6.0)
 
 
 static func _pressed(device: int, id: int) -> bool:

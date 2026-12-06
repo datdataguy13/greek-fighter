@@ -6,9 +6,11 @@ extends Node2D
 #  - KEYBOARD: both players' keys side by side. Pick one and press the new
 #    key; a key that's already taken swaps over (see Controls.bind).
 #  - GAMEPADS: a drawing of each player's controller showing what every
-#    button does; buttons light up when pressed. The kind of controller can
-#    be changed (and is remembered for it); with no controller plugged in,
-#    the kinds can still be looked through.
+#    button does; buttons light up when pressed. On the BUTTONS row, press a
+#    button to pick it, then left / right to change what it does. The kind
+#    of controller can be changed too; both are remembered for that
+#    controller. With no controller plugged in, the kinds can still be
+#    looked through.
 # Changes are saved at once. Emits `closed` when the player backs out; the
 # screen that opened it frees it.
 
@@ -23,14 +25,17 @@ const DONE_ROW := 9
 const TAB_ROW := -1
 # Rows of the GAMEPADS page.
 const PAD_PLAYER_ROW := 0
-const PAD_TYPE_ROW := 1
-const PAD_DONE_ROW := 2
+const PAD_BUTTONS_ROW := 1
+const PAD_TYPE_ROW := 2
+const PAD_RESET_ROW := 3
+const PAD_DONE_ROW := 4
 
 var page := 0  # 0 = KEYBOARD, 1 = GAMEPADS
 var row := TAB_ROW
 var col := 0
 var pad_player := 0
 var preview := 0  # index into Pads.ORDER when no controller is plugged in
+var picked := -1  # the controller button being changed on the BUTTONS row
 var preset_sel := 0
 var capturing := false
 var wait := 3  # frames to ignore input, so the press that opened us doesn't count
@@ -114,7 +119,14 @@ func _pad_page() -> void:
 				page = 0
 			PAD_PLAYER_ROW:
 				pad_player = 1 - pad_player
+				picked = -1
+			PAD_BUTTONS_ROW:
+				if picked >= 0 and _device() >= 0:
+					var now := Pads.action_in(Controls.binds_for(_device()), picked)
+					var next: String = Pads.CHOICES[posmod(Pads.CHOICES.find(now) + d.x, Pads.CHOICES.size())]
+					Controls.set_pad_button(_device(), picked, next)
 			PAD_TYPE_ROW:
+				picked = -1
 				var i := posmod(Pads.ORDER.find(_type()) + d.x, Pads.ORDER.size())
 				if _device() >= 0:
 					Controls.set_pad_type(_device(), Pads.ORDER[i])
@@ -122,10 +134,34 @@ func _pad_page() -> void:
 				else:
 					preview = i
 		Sfx.play("move")
+	if row == PAD_RESET_ROW and Controls.confirm() and Controls.pad_changed(_device()):
+		Controls.reset_pad_buttons(_device())
+		picked = -1
+		Sfx.play("ok")
+		_say("BUTTONS ARE BACK TO THE %s LAYOUT" % Pads.TYPES[_type()]["name"])
 	if Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("resume") \
 			or (row == PAD_DONE_ROW and Controls.confirm()):
 		Sfx.play("back")
 		closed.emit()
+
+
+# On the BUTTONS row, pressing a button on the shown player's controller
+# picks it for changing.
+func _pick(event: InputEvent) -> void:
+	var dev := _device()
+	if page != 1 or row != PAD_BUTTONS_ROW or dev < 0 or event.device != dev:
+		return
+	var id := -1
+	if event is InputEventJoypadButton and event.pressed:
+		id = event.button_index
+	elif event is InputEventJoypadMotion and event.axis_value > 0.6:
+		if event.axis == JOY_AXIS_TRIGGER_LEFT:
+			id = Pads.LT
+		elif event.axis == JOY_AXIS_TRIGGER_RIGHT:
+			id = Pads.RT
+	if id >= 0 and id != picked and id in Pads.assignable(_type()):
+		picked = id
+		Sfx.play("move")
 
 
 # Menu direction from the arrow keys, either gamepad, or either player's keys.
@@ -137,6 +173,9 @@ func _dir() -> Vector2i:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		_pick(event)
+		return
 	if not capturing or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	if is_inside_tree():
@@ -218,37 +257,64 @@ func _draw_pad_page() -> void:
 	var what := Input.get_joy_name(dev).to_upper().left(30) if dev >= 0 else "NO CONTROLLER  (A PREVIEW)"
 	UI.centered(self, 186, "%s     %s" % [who, what], 30 if on0 else 26, UI.GOLD if on0 else UI.P_COL[pad_player].lightened(0.4))
 
-	PadArt.draw(self, type, Vector2(UI.W * 0.5, 392), 0.88, dev)
+	var binds: Dictionary = Controls.binds_for(pad_player) if dev >= 0 else Pads.TYPES[type]["binds"]
+	PadArt.draw(self, type, Vector2(UI.W * 0.5, 372), 0.8, dev, binds, picked if row == PAD_BUTTONS_ROW else -1)
 
 	# Which button does what, in words too (not everyone can tell the
-	# colours apart).
-	var binds: Dictionary = Pads.TYPES[type]["binds"]
+	# colours apart). This is the BUTTONS row.
+	var on_b := row == PAD_BUTTONS_ROW
+	if on_b:
+		var box := Rect2(200, 516, UI.W - 400, 42)
+		draw_rect(box, Color(UI.GOLD, 0.12))
+		draw_rect(box, UI.GOLD, false, 2.0)
 	if Pads.TYPES[type].has("rows"):
-		# Arcade buttons have no letters: say it by rows.
-		UI.centered(self, 562, Pads.TYPES[type]["rows"][0], 20, UI.CREAM)
-		UI.centered(self, 586, Pads.TYPES[type]["rows"][1], 20, UI.CREAM)
-		binds = {}
-	var bits := []
-	for a in ([] if binds.is_empty() else [["p", "PUNCH"], ["k", "KICK"], ["h", "HEAVY"], ["s", "SPECIAL"]]):
-		var keys: String = " / ".join(binds[a[0]].map(func(id: int) -> String: return Pads.label(type, id)))
-		bits.append([a[1] + " ", Pads.ACTION_COL[a[0]].lightened(0.25)])
-		bits.append([(keys if keys != "" else "-") + "       ", UI.CREAM])
-	var total := 0.0
-	for b in bits:
-		total += UI.width(b[0], 24)
-	var x := (UI.W - total + UI.width("       ", 24)) * 0.5
-	for b in bits:
-		UI.text(self, Vector2(x, 584), b[0], 24, b[1])
-		x += UI.width(b[0], 24)
+		var rows := Pads.summary(type, binds)
+		UI.centered(self, 534, rows[0], 20, UI.CREAM)
+		UI.centered(self, 554, rows[1], 20, UI.CREAM)
+	else:
+		var bits := []
+		for a in ["p", "k", "h", "s"]:
+			var txt := Pads.buttons_text(type, binds, a)
+			bits.append([Pads.ACTION_NAMES[a] + " ", Pads.ACTION_COL[a].lightened(0.25)])
+			bits.append([txt + "       ", UI.CREAM if txt != "-" else UI.RED])
+		var total := 0.0
+		for b in bits:
+			total += UI.width(b[0], 24)
+		var x := (UI.W - total + UI.width("       ", 24)) * 0.5
+		for b in bits:
+			UI.text(self, Vector2(x, 546), b[0], 24, b[1])
+			x += UI.width(b[0], 24)
+
+	# The line under it: how to change buttons, what the picked one does, or
+	# a message.
+	var help := ""
+	var help_col := Color("9aa4c0")
+	if on_b and dev < 0:
+		help = "PLUG IN A CONTROLLER TO CHANGE ITS BUTTONS"
+	elif on_b and picked < 0:
+		help = "PRESS THE BUTTON YOU WANT TO CHANGE"
+	elif on_b:
+		var name := Pads.label(type, picked)
+		help = "%s  DOES:   < %s >" % [name if name != "" else "THIS BUTTON", Pads.ACTION_NAMES[Pads.action_in(binds, picked)]]
+		help_col = UI.GOLD
+	elif row == PAD_TYPE_ROW:
+		help = "LOOK THROUGH THE TYPES, OR PLUG IN A CONTROLLER TO TRY IT"
+		if dev >= 0:
+			help = "YOU PICKED THIS TYPE FOR THIS CONTROLLER" if Controls.pad_choice.has(Input.get_joy_guid(dev)) else "FOUND AUTOMATICALLY.  LEFT / RIGHT IF IT LOOKS WRONG"
+	elif dev >= 0:
+		help = "BUTTONS CHANGED FOR THIS CONTROLLER" if Controls.pad_changed(dev) else "THE %s LAYOUT" % Pads.TYPES[type]["name"]
+	if note_t > 0.0 and note != "":
+		help = note
+		help_col = Color("ffe9a8")
+	UI.centered(self, 580, help, 20 if help_col == UI.GOLD else 18, help_col)
 
 	var on1 := row == PAD_TYPE_ROW
-	UI.centered(self, 628, "TYPE:  < %s >" % Pads.TYPES[type]["name"], 32 if on1 else 28, UI.GOLD if on1 else Color("9aa4c0"))
-	var status := "LOOK THROUGH THE TYPES, OR PLUG IN A CONTROLLER TO TRY IT"
-	if dev >= 0:
-		status = "YOU PICKED THIS TYPE FOR THIS CONTROLLER" if Controls.pad_choice.has(Input.get_joy_guid(dev)) else "FOUND AUTOMATICALLY.  LEFT / RIGHT IF IT LOOKS WRONG"
-	if note_t > 0.0 and note != "":
-		status = note
-	UI.centered(self, 652, status, 18, Color("ffe9a8") if note_t > 0.0 else Color("9aa4c0"))
+	UI.centered(self, 616, "TYPE:  < %s >" % Pads.TYPES[type]["name"], 30 if on1 else 26, UI.GOLD if on1 else Color("9aa4c0"))
+	var on3 := row == PAD_RESET_ROW
+	var can_reset := Controls.pad_changed(dev)
+	UI.centered(self, 650, ("> RESET BUTTONS <" if on3 else "RESET BUTTONS"), 30 if on3 else 26,
+		(UI.GOLD if on3 else Color("9aa4c0")) if can_reset else Color("4d5468"))
 	var on2 := row == PAD_DONE_ROW
-	UI.centered(self, 686, "> DONE <" if on2 else "DONE", 32 if on2 else 28, UI.GOLD if on2 else UI.CREAM)
-	UI.centered(self, 712, "PRESS ANY BUTTON TO SEE IT LIGHT UP        SELECT / ESC = BACK", 18, Color("c8d0e8"))
+	UI.centered(self, 684, "> DONE <" if on2 else "DONE", 30 if on2 else 26, UI.GOLD if on2 else UI.CREAM)
+	var hint := "PRESS A BUTTON, THEN LEFT / RIGHT        SELECT / ESC = BACK" if on_b else "PRESS ANY BUTTON TO SEE IT LIGHT UP        SELECT / ESC = BACK"
+	UI.centered(self, 712, hint, 18, Color("c8d0e8"))

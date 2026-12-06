@@ -89,7 +89,28 @@ func _initialize() -> void:
 	_expect(Pads.detect("Mystery Pad 3000", false, false) == "generic", "an unknown controller")
 	_expect(Pads.TYPES["gamecube"]["binds"]["p"] == [JOY_BUTTON_A] and Pads.label("gamecube", JOY_BUTTON_X) == "B",
 		"GameCube: the big A punches, B (reported as X) kicks")
-	_expect(Pads.summary("playstation")[0].begins_with("PUNCH SQUARE"), "PlayStation buttons are named: " + Pads.summary("playstation")[0])
+	var ps: String = Pads.summary("playstation", Pads.STANDARD)[0]
+	_expect(ps.begins_with("PUNCH SQUARE"), "PlayStation buttons are named: " + ps)
+	var arc: Array = Pads.summary("arcade", Pads.TYPES["arcade"]["binds"])
+	_expect(arc[0] == "TOP ROW:  PUNCH   PUNCH   HEAVY   SPECIAL" and arc[1] == "BOTTOM ROW:  KICK   KICK   HEAVY   SPECIAL",
+		"arcade rows are worked out from its buttons")
+
+	# Changing a controller button: it moves to its new action and leaves the
+	# old one; the starting layout itself is untouched.
+	var gc: Dictionary = Pads.TYPES["gamecube"]["binds"]
+	var b1 := Pads.reassign(gc, JOY_BUTTON_RIGHT_SHOULDER, "h")
+	_expect(b1["h"] == [JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER] and b1["s"] == [JOY_BUTTON_Y], "Z moved from special to heavy")
+	_expect(gc["s"] == [JOY_BUTTON_Y, JOY_BUTTON_RIGHT_SHOULDER], "the GameCube starting layout is unchanged")
+	var b2 := Pads.reassign(b1, Pads.LT, "s")
+	_expect(b2["s"] == [JOY_BUTTON_Y, Pads.LT] and Pads.buttons_text("gamecube", b2, "s") == "Y / L", "L can be added as a second special")
+	var b3 := Pads.reassign(b2, JOY_BUTTON_A, "")
+	_expect(b3["p"].is_empty() and Pads.buttons_text("gamecube", b3, "p") == "-", "a button can be set to nothing")
+	var fixed_ok := true
+	for type: String in Pads.ORDER:
+		for id in Pads.FIXED:
+			if id in Pads.assignable(type):
+				fixed_ok = false
+	_expect(fixed_ok, "Start, Select and Home can't be changed")
 
 	# A kind picked for a controller is saved by its GUID.
 	Controls.pad_choice = {"abc123": "snes"}
@@ -97,6 +118,11 @@ func _initialize() -> void:
 	Controls.pad_choice = {}
 	Controls.load_keys()
 	_expect(Controls.pad_choice.get("abc123", "") == "snes", "a picked controller kind is saved and loaded")
+	Controls.pad_binds = {"abc123": b2}
+	Controls.save_keys()
+	Controls.pad_binds = {}
+	Controls.load_keys()
+	_expect(Controls.pad_binds.get("abc123", {}) == b2, "changed controller buttons are saved and loaded")
 	DirAccess.remove_absolute(Controls.save_path)
 
 	if failures == 0:

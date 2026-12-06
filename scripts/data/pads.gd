@@ -135,7 +135,8 @@ const TYPES := {
 		"name": "ARCADE STICK", "body": "arcade", "col": Color("2a2733"),
 		"binds": {"p": [JOY_BUTTON_Y, JOY_BUTTON_A], "k": [JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER],
 			"h": [JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER], "s": [LT, RT]},
-		"rows": ["TOP ROW:  PUNCH   PUNCH   HEAVY   SPECIAL", "BOTTOM ROW:  KICK   KICK   HEAVY   SPECIAL"],
+		"rows": [["TOP ROW", [JOY_BUTTON_Y, JOY_BUTTON_A, JOY_BUTTON_X, LT]],
+			["BOTTOM ROW", [JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, RT]]],
 		"parts": [
 			[-1, "ball", Vector2(-200, 10), 34.0, "", Color("d9342b")],
 			[JOY_BUTTON_Y, "btn", Vector2(-40, -40), 27.0, "", Color("55515f")],
@@ -203,23 +204,61 @@ static func label(type: String, id: int) -> String:
 	return "?"
 
 
+const ACTION_NAMES := {"p": "PUNCH", "k": "KICK", "h": "HEAVY", "s": "SPECIAL", "": "NOTHING"}
+# What a button can be set to on the CONTROLS screen, in order.
+const CHOICES := ["p", "k", "h", "s", ""]
+# Never changeable: they pause, resume and quit.
+const FIXED := [JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_GUIDE]
+
+
 # One or two lines for the pause screen's move list saying which buttons
-# attack.
-static func summary(type: String) -> Array:
+# attack, with `binds` (action -> input ids) on this kind of controller.
+static func summary(type: String, binds: Dictionary) -> Array:
 	if TYPES[type].has("rows"):
-		return TYPES[type]["rows"]
-	var binds: Dictionary = TYPES[type]["binds"]
+		# Arcade buttons have no letters: say it by rows.
+		var lines := []
+		for r in TYPES[type]["rows"]:
+			lines.append(r[0] + ":  " + "   ".join(r[1].map(func(id: int) -> String:
+				return ACTION_NAMES[action_in(binds, id)] if action_in(binds, id) != "" else "-")))
+		return lines
 	var words := []
-	for a in [["p", "PUNCH"], ["k", "KICK"], ["h", "HEAVY"], ["s", "SPECIAL"]]:
-		words.append("%s %s" % [a[1], " / ".join(binds[a[0]].map(func(id: int) -> String: return label(type, id)))])
+	for a in ["p", "k", "h", "s"]:
+		words.append("%s %s" % [ACTION_NAMES[a], buttons_text(type, binds, a)])
 	return ["   ".join(words)]
 
 
-# The action an input does on this kind of controller ("p", "k", "h", "s"),
-# or "" if none.
-static func action_of(type: String, id: int) -> String:
-	var binds: Dictionary = TYPES[type]["binds"]
+# "Y / Z": the buttons that do action `a`, or "-" for none.
+static func buttons_text(type: String, binds: Dictionary, a: String) -> String:
+	var ids: Array = binds.get(a, [])
+	if ids.is_empty():
+		return "-"
+	return " / ".join(ids.map(func(id: int) -> String: return label(type, id)))
+
+
+# The action an input does with these binds ("p", "k", "h", "s"), or "".
+static func action_in(binds: Dictionary, id: int) -> String:
 	for a in binds:
 		if id in binds[a]:
 			return a
 	return ""
+
+
+# Inputs that can be given an action on this kind of controller: face,
+# shoulder and trigger buttons (not Start/Select/Home, the D-pad or sticks).
+static func assignable(type: String) -> Array:
+	var ids := []
+	for part in TYPES[type]["parts"]:
+		if part[1] in ["btn", "ps", "bumper", "trigger"] and part[0] >= 0 and not (part[0] in FIXED):
+			ids.append(part[0])
+	return ids
+
+
+# A copy of `binds` with input `id` doing `action` ("" = nothing) and no
+# longer doing anything else. An action may have several buttons, or none.
+static func reassign(binds: Dictionary, id: int, action: String) -> Dictionary:
+	var out := {}
+	for a in ["p", "k", "h", "s"]:
+		out[a] = (binds.get(a, []) as Array).filter(func(x: int) -> bool: return x != id)
+	if action != "":
+		out[action].append(id)
+	return out

@@ -508,19 +508,27 @@ func _move_list(i: int, x: float, y: float) -> void:
 			continue
 		UI.text(self, Vector2(x, yy), d["specials"][r[1]]["name"].to_upper(), 26, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 		UI.text(self, Vector2(x + 20, yy + 22), r[0] + "    " + r[2], 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
-		yy += 54.0
+		yy += 50.0
 	UI.text(self, Vector2(x, yy), "SUPER: " + d["super"]["name"].to_upper(), 26, Color("ff9a2e"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 	UI.text(self, Vector2(x + 20, yy + 22), d["super_cmd"]["label"] + "   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+	# Throws: the same for everyone, but name this player's own Heavy button.
+	var heavy := Controls.attack_label(i, "h")
+	var pad_type: String = Controls.pad_types[i] if i in Input.get_connected_joypads() and cpus[i] == null else ""
+	if pad_type != "":
+		heavy = Pads.buttons_text(pad_type, Controls.binds_for(i), "h")
+	var heavy_txt := "HEAVY" if cpus[i] != null or heavy == "" else "HEAVY (%s)" % heavy
+	UI.text(self, Vector2(x, yy + 50), "THROW", 24, Color("7fd8ff"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
+	UI.text(self, Vector2(x + 76, yy + 50), "UP CLOSE:  FWD OR BACK + %s" % heavy_txt, 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 	if cpus[i] != null:
 		return
 	var lines := []
-	if i in Input.get_connected_joypads():
-		lines = Pads.summary(Controls.pad_types[i])
+	if pad_type != "":
+		lines = Pads.summary(pad_type, Controls.binds_for(i))
 	if lines.size() < 2:
 		lines.append("MOVE %s    PUNCH %s   KICK %s   HEAVY %s   SPECIAL %s" % [Controls.move_label(i),
 			Controls.attack_label(i, "p"), Controls.attack_label(i, "k"), Controls.attack_label(i, "h"), Controls.attack_label(i, "s")])
 	for n in lines.size():
-		UI.text(self, Vector2(x, yy + 62 + n * 22), lines[n], 18, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+		UI.text(self, Vector2(x, yy + 78 + n * 22), lines[n], 18, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 
 
 func _draw_menu_items(items: Array, y: float) -> void:
@@ -535,7 +543,7 @@ func _draw_pause() -> void:
 	UI.centered(self, 100, "PAUSED", 90, UI.GOLD)
 	_move_list(0, 70, 170)
 	_move_list(1, 690, 170)
-	UI.centered(self, 530, "PUNCH > KICK > HEAVY CHAINS INTO A COMBO.  HOLD BACK TO BLOCK.  FWD + HEAVY UP CLOSE THROWS.", 20, Color("9aa4c0"))
+	UI.centered(self, 530, "PUNCH > KICK > HEAVY CHAINS INTO A COMBO.  HOLD BACK TO BLOCK.  THROWS BEAT BLOCKING.", 20, Color("9aa4c0"))
 	_draw_menu_items(PAUSE_ITEMS, 580)
 	UI.centered(self, 710, "PUNCH OR START: CHOOSE     KICK OR SELECT: RESUME     SELECT + START: QUIT GAME", 18, Color("9aa4c0"))
 

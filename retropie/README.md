@@ -27,8 +27,9 @@ The first gamepad is player 1, the second is player 2. The game works out
 what kind of controller each one is from its name and sets up its buttons to
 match. **CONTROLS → GAMEPADS** on the title menu (or the pause menu) shows a
 drawing of it with every button's job, lights buttons up as you press them,
-and lets you pick a different kind if it guessed wrong; that's remembered for
-that controller. The stick or D-pad moves (up jumps).
+and lets you pick a different kind if it guessed wrong. On its BUTTONS row,
+press any button and then left / right to change what it does; RESET BUTTONS
+undoes that. Both are remembered for that controller. The stick or D-pad moves (up jumps).
 
 An 8-button arcade pad (a "USB Gamepad" encoder, two rows of four):
 

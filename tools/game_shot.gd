@@ -7,7 +7,8 @@ extends Node
 #                    fight); GF_CROW=<row>,<col> picks the highlighted row
 #   GF_SEL=<n>       highlight a title menu row
 #   GF_CPAGE=<0|1>   CONTROLS page (1 = GAMEPADS); GF_CTYPE=<kind> shows that
-#                    controller kind (Pads.ORDER) as a preview
+#                    controller kind (Pads.ORDER) as a preview; GF_CPICK=<id>
+#                    rings that button as if picked for changing
 
 var frames := 0
 
@@ -35,6 +36,8 @@ func _process(_delta: float) -> void:
 			c.col = int(rc[1])
 		if OS.has_environment("GF_CPAGE"):
 			c.page = int(OS.get_environment("GF_CPAGE"))
+		if OS.has_environment("GF_CPICK"):
+			c.picked = int(OS.get_environment("GF_CPICK"))
 		if OS.has_environment("GF_CTYPE"):
 			c.preview = Pads.ORDER.find(OS.get_environment("GF_CTYPE"))
 		screen.set("controls", c)

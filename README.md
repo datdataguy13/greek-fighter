@@ -51,8 +51,15 @@ fixed for the menus.
 SNES-style USB and arcade-stick controllers and sets their buttons up to
 match. **CONTROLS → GAMEPADS** shows a drawing of each player's controller
 with what every button does; buttons light up as you press them. If it
-guessed the wrong kind, pick the right one there (it's remembered for that
-controller). With no controller plugged in you can still look through them.
+guessed the wrong kind, pick the right one there. To change what a button
+does, go to the BUTTONS row, press the button, then left / right to make it
+Punch, Kick, Heavy, Special or nothing (an action can have more than one
+button). Both are remembered for that controller; RESET BUTTONS puts its
+starting layout back. Start, Select and Home always pause and can't be
+changed. With no controller plugged in you can still look through them.
+
+**Throws:** stand close, hold toward or away from the opponent and press
+Heavy. The pause screen's move list names each player's Heavy button.
 
 - Hold **back** to block. Crouch-block low attacks; stand to block jump attacks.
 - **Punch > Kick > Heavy** chains into a combo, and normals cancel into specials.

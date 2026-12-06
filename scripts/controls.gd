@@ -62,6 +62,9 @@ static var pi := OS.has_feature("pi") or OS.has_environment("GF_PI")
 static var pad_types: Array = ["arcade" if pi else "xbox", "arcade" if pi else "xbox"]
 # Kinds picked on the CONTROLS screen, by controller GUID.
 static var pad_choice := {}
+# Buttons changed on the CONTROLS screen, by controller GUID: action -> ids,
+# replacing the kind's starting buttons (Pads.TYPES[kind].binds).
+static var pad_binds := {}
 # Each player's keyboard keys, action -> physical keycode.
 static var keys: Array = [PRESETS[0][1].duplicate(), PRESETS[0][2].duplicate()]
 static var save_path := SAVE_PATH
@@ -108,15 +111,45 @@ static func refresh_pad(device: int) -> void:
 	_apply_pad(device)
 
 
-# The CONTROLS screen: this controller is `type`. Remembered for it.
+# The CONTROLS screen: this controller is `type`. Remembered for it. Its
+# buttons go back to that kind's starting layout (the letters differ).
 static func set_pad_type(device: int, type: String) -> void:
-	pad_choice[Input.get_joy_guid(device)] = type
+	var guid := Input.get_joy_guid(device)
+	pad_choice[guid] = type
+	pad_binds.erase(guid)
 	save_keys()
 	refresh_pad(device)
 
 
+# What player `device`'s gamepad buttons do: action -> input ids.
+static func binds_for(device: int) -> Dictionary:
+	if device in Input.get_connected_joypads():
+		var guid := Input.get_joy_guid(device)
+		if pad_binds.has(guid):
+			return pad_binds[guid]
+	return Pads.TYPES[pad_types[device]]["binds"]
+
+
+# The CONTROLS screen: button `id` on this controller now does `action`
+# ("" = nothing).
+static func set_pad_button(device: int, id: int, action: String) -> void:
+	pad_binds[Input.get_joy_guid(device)] = Pads.reassign(binds_for(device), id, action)
+	save_keys()
+	_apply_pad(device)
+
+
+static func reset_pad_buttons(device: int) -> void:
+	pad_binds.erase(Input.get_joy_guid(device))
+	save_keys()
+	_apply_pad(device)
+
+
+static func pad_changed(device: int) -> bool:
+	return device in Input.get_connected_joypads() and pad_binds.has(Input.get_joy_guid(device))
+
+
 static func _apply_pad(device: int) -> void:
-	var binds: Dictionary = Pads.TYPES[pad_types[device]]["binds"]
+	var binds := binds_for(device)
 	for name in ACTIONS + ["start"]:
 		var action := "p%d_%s" % [device + 1, name]
 		for ev in InputMap.action_get_events(action):
@@ -206,6 +239,8 @@ static func save_keys() -> void:
 			cfg.set_value("keys", "p%d_%s" % [i + 1, name], keys[i][name])
 	for guid in pad_choice:
 		cfg.set_value("pads", guid, pad_choice[guid])
+	for guid in pad_binds:
+		cfg.set_value("pad_buttons", guid, pad_binds[guid])
 	cfg.save(save_path)
 
 
@@ -222,6 +257,18 @@ static func load_keys() -> void:
 			var type: String = str(cfg.get_value("pads", guid, ""))
 			if Pads.TYPES.has(type):
 				pad_choice[guid] = type
+	pad_binds = {}
+	if cfg.has_section("pad_buttons"):
+		for guid in cfg.get_section_keys("pad_buttons"):
+			var b: Variant = cfg.get_value("pad_buttons", guid, {})
+			if b is Dictionary:
+				var clean := {}
+				for a in ["p", "k", "h", "s"]:
+					clean[a] = []
+					for id: Variant in (b as Dictionary).get(a, []):
+						if (id is int) and not (id in Pads.FIXED):
+							clean[a].append(id)
+				pad_binds[guid] = clean
 	var loaded: Array = [{}, {}]
 	var seen := {}
 	for i in 2:
