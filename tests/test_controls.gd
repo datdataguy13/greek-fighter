@@ -137,6 +137,12 @@ func _initialize() -> void:
 	_expect(apart, "no button both picks and goes back")
 	_expect(_pad_in("p1_ok", 0, JOY_BUTTON_A) and _pad_in("p1_back", 0, JOY_BUTTON_B) and not _pad_in("p1_back", 0, JOY_BUTTON_A),
 		"the input map has the gamepad's menu buttons")
+	var names := {"PUNCH": "SQUARE", "SPECIAL": "TRIANGLE"}
+	_expect(FightScreen._with_buttons("down, down + Special", names) == "down, down + Special (TRIANGLE)",
+		"the move list names the button in a super command")
+	_expect(FightScreen._with_buttons("SPECIAL    or  D, DF, F + PUNCH", names) == "SPECIAL (TRIANGLE)    or  D, DF, F + PUNCH (SQUARE)",
+		"the move list names every attack's button")
+	_expect(FightScreen._with_buttons("FWD + KICK", names) == "FWD + KICK", "an attack without a name is left as it is")
 	_expect(_pressed_by("p1_ok", Controls.keys[0]["p"]) and _pressed_by("p1_back", Controls.keys[0]["k"]),
 		"on the keyboard, Punch picks and Kick goes back")
 

@@ -502,26 +502,23 @@ func _move_list(i: int, x: float, y: float) -> void:
 	UI.text(self, Vector2(x, y), "%s  -  %s" % [d["name"].to_upper(), _label(i)], 34, UI.P_COL[i].lightened(0.35))
 	var rows := [["SPECIAL", "sn", "or  D, DF, F + PUNCH"], ["FWD / BACK + SPECIAL", "sf", "or  F, D, DF + PUNCH"],
 		["DOWN + SPECIAL", "sd", "or  D, DB, B + KICK"], ["SPECIAL IN THE AIR", "sa", ""]]
+	var btn := _button_names(i)
 	var yy := y + 36.0
 	for r in rows:
 		if not d["specials"].has(r[1]):
 			continue
 		UI.text(self, Vector2(x, yy), d["specials"][r[1]]["name"].to_upper(), 26, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
-		UI.text(self, Vector2(x + 20, yy + 22), r[0] + "    " + r[2], 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+		UI.text(self, Vector2(x + 20, yy + 22), _with_buttons(r[0] + "    " + r[2], btn), 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 		yy += 50.0
-	# Throws: the same for everyone, but name this player's own Heavy button.
-	var heavy := Controls.attack_label(i, "h")
-	var pad_type: String = Controls.pad_types[i] if i in Input.get_connected_joypads() and cpus[i] == null else ""
-	if pad_type != "":
-		heavy = Pads.buttons_text(pad_type, Controls.binds_for(i), "h")
-	var heavy_txt := "HEAVY" if cpus[i] != null or heavy == "" else "HEAVY (%s)" % heavy
+	# Throws: the same for everyone.
 	UI.text(self, Vector2(x, yy), "THROW", 24, Color("7fd8ff"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
-	UI.text(self, Vector2(x + 76, yy), "UP CLOSE:  FWD OR BACK + %s" % heavy_txt, 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+	UI.text(self, Vector2(x + 76, yy), _with_buttons("UP CLOSE:  FWD OR BACK + HEAVY", btn), 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 	# The super last, under everything it builds from.
 	UI.text(self, Vector2(x, yy + 28), "SUPER: " + d["super"]["name"].to_upper(), 26, Color("ff9a2e"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
-	UI.text(self, Vector2(x + 20, yy + 50), d["super_cmd"]["label"] + "   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+	UI.text(self, Vector2(x + 20, yy + 50), _with_buttons(d["super_cmd"]["label"], btn) + "   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 	if cpus[i] != null:
 		return
+	var pad_type: String = Controls.pad_types[i] if i in Input.get_connected_joypads() else ""
 	var lines := []
 	if pad_type != "":
 		lines = Pads.summary(pad_type, Controls.binds_for(i))
@@ -530,6 +527,35 @@ func _move_list(i: int, x: float, y: float) -> void:
 			Controls.attack_label(i, "p"), Controls.attack_label(i, "k"), Controls.attack_label(i, "h"), Controls.attack_label(i, "s")])
 	for n in lines.size():
 		UI.text(self, Vector2(x, yy + 78 + n * 22), lines[n], 18, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+
+
+# What player i presses for each attack, to name in the move list: their
+# gamepad's button (its first one, if an attack has several: the line under
+# the list names them all) or keyboard key. Empty for a CPU player, and an
+# arcade pad's buttons have no names, so it keeps the plain words.
+func _button_names(i: int) -> Dictionary:
+	var out := {}
+	if cpus[i] != null:
+		return out
+	var pad := i in Input.get_connected_joypads()
+	var type: String = Controls.pad_types[i]
+	if pad and Pads.TYPES[type].has("rows"):
+		return out
+	for a in ["p", "k", "h", "s"]:
+		var ids: Array = Controls.binds_for(i).get(a, []) if pad else []
+		var name := (Pads.label(type, ids[0]) if not ids.is_empty() else "") if pad else Controls.attack_label(i, a)
+		if name != "":
+			out[Pads.ACTION_NAMES[a]] = name
+	return out
+
+
+# "D, DF, F + PUNCH" -> "D, DF, F + PUNCH (X)", for each attack word in `text`
+# (any case, as the super commands are written "down, down + Special").
+static func _with_buttons(text: String, names: Dictionary) -> String:
+	for word: String in names:
+		var re := RegEx.create_from_string("(?i)\\b(" + word + ")\\b")
+		text = re.sub(text, "$1 (" + names[word] + ")", true)
+	return text
 
 
 func _draw_menu_items(items: Array, y: float) -> void:

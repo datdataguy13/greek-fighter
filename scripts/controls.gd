@@ -104,13 +104,23 @@ static func setup() -> void:
 		InputMap.action_add_event("menu_ok", ok)
 
 
+# What a controller's saved settings are filed under: its GUID, which names
+# the make and model. Browsers give nearly every controller the same one
+# ("standard"), so there it's the name the browser reports instead, which
+# includes the vendor and product numbers (hashed to keep it a plain key).
+static func pad_key(device: int) -> String:
+	if OS.has_feature("web"):
+		return "web-" + Input.get_joy_name(device).md5_text().substr(0, 16)
+	return Input.get_joy_guid(device)
+
+
 # Works out which kind of controller gamepad `device` is and binds its
 # buttons. Called at start and whenever a controller connects.
 static func refresh_pad(device: int) -> void:
 	if device > 1:
 		return
 	if device in Input.get_connected_joypads():
-		var guid := Input.get_joy_guid(device)
+		var guid := pad_key(device)
 		pad_types[device] = pad_choice.get(guid, Pads.detect(Input.get_joy_name(device), Input.is_joy_known(device), pi))
 	_apply_pad(device)
 
@@ -118,7 +128,7 @@ static func refresh_pad(device: int) -> void:
 # The CONTROLS screen: this controller is `type`. Remembered for it. Its
 # buttons go back to that kind's starting layout (the letters differ).
 static func set_pad_type(device: int, type: String) -> void:
-	var guid := Input.get_joy_guid(device)
+	var guid := pad_key(device)
 	pad_choice[guid] = type
 	pad_binds.erase(guid)
 	save_keys()
@@ -128,7 +138,7 @@ static func set_pad_type(device: int, type: String) -> void:
 # What player `device`'s gamepad buttons do: action -> input ids.
 static func binds_for(device: int) -> Dictionary:
 	if device in Input.get_connected_joypads():
-		var guid := Input.get_joy_guid(device)
+		var guid := pad_key(device)
 		if pad_binds.has(guid):
 			return pad_binds[guid]
 	return Pads.TYPES[pad_types[device]]["binds"]
@@ -137,19 +147,19 @@ static func binds_for(device: int) -> Dictionary:
 # The CONTROLS screen: button `id` on this controller now does `action`
 # ("" = nothing).
 static func set_pad_button(device: int, id: int, action: String) -> void:
-	pad_binds[Input.get_joy_guid(device)] = Pads.reassign(binds_for(device), id, action)
+	pad_binds[pad_key(device)] = Pads.reassign(binds_for(device), id, action)
 	save_keys()
 	_apply_pad(device)
 
 
 static func reset_pad_buttons(device: int) -> void:
-	pad_binds.erase(Input.get_joy_guid(device))
+	pad_binds.erase(pad_key(device))
 	save_keys()
 	_apply_pad(device)
 
 
 static func pad_changed(device: int) -> bool:
-	return device in Input.get_connected_joypads() and pad_binds.has(Input.get_joy_guid(device))
+	return device in Input.get_connected_joypads() and pad_binds.has(pad_key(device))
 
 
 static func _apply_pad(device: int) -> void:

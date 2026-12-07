@@ -63,7 +63,10 @@ starting layout back. Start, Select and Home always pause and can't be
 changed. With no controller plugged in you can still look through them.
 
 **Throws:** stand close, hold toward or away from the opponent and press
-Heavy. The pause screen's move list names each player's Heavy button.
+Heavy.
+
+The pause screen's move list shows each player's own button or key next to
+every move, e.g. "D, DF, F + PUNCH (SQUARE)", following any changes you made.
 
 - Hold **back** to block. Crouch-block low attacks; stand to block jump attacks.
 - **Punch > Kick > Heavy** chains into a combo, and normals cancel into specials.

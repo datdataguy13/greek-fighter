@@ -300,7 +300,7 @@ func _draw_pad_page() -> void:
 	elif row == PAD_TYPE_ROW:
 		help = "LOOK THROUGH THE TYPES, OR PLUG IN A CONTROLLER TO TRY IT"
 		if dev >= 0:
-			help = "YOU PICKED THIS TYPE FOR THIS CONTROLLER" if Controls.pad_choice.has(Input.get_joy_guid(dev)) else "FOUND AUTOMATICALLY.  LEFT / RIGHT IF IT LOOKS WRONG"
+			help = "YOU PICKED THIS TYPE FOR THIS CONTROLLER" if Controls.pad_choice.has(Controls.pad_key(dev)) else "FOUND AUTOMATICALLY.  LEFT / RIGHT IF IT LOOKS WRONG"
 	elif dev >= 0:
 		help = "BUTTONS CHANGED FOR THIS CONTROLLER" if Controls.pad_changed(dev) else "THE %s LAYOUT" % Pads.TYPES[type]["name"]
 	if note_t > 0.0 and note != "":

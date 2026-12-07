@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Greek Fighter"
-config/version="1.7.2"
+config/version="1.7.3"
 run/main_scene="res://scenes/main.tscn"
 run/flush_stdout_on_print=true
 config/features=PackedStringArray("4.7")
