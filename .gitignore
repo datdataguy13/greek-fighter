@@ -6,6 +6,8 @@ build/
 *.tmp
 # Pre-rendered soundtrack (made by tools/bake_music.gd during export)
 assets/music/
+# Pre-made sound effects (made by tools/bake_sfx.gd during export)
+assets/sfx/
 # Prompt logs (tools/prompt_log.py): they quote everything typed into Claude Code
 docs/prompt-log.md
 docs/prompt-log-share.md

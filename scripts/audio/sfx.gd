@@ -4,17 +4,21 @@ extends Node
 # Sound effects synthesised in code, so the project ships no audio files
 # and sounds the same on desktop, web and a Raspberry Pi.
 #
-# The menu sounds and basic hits are made at start-up. Everything else
-# (elemental specials, voices, announcer stingers, the crowd) is made a few
-# milliseconds at a time over the first frames, while the title screen is up;
-# a sound asked for before it exists is simply skipped.
+# Exported builds load every sound pre-made from assets/sfx/ (written by
+# tools/bake_sfx.gd during export), so the game never synthesises while it
+# runs: on a Raspberry Pi or in the single-threaded web build, making a sound
+# freezes the game for as long as it takes. Without the baked files (running
+# from the editor) the menu sounds and basic hits are made at start-up and the
+# rest one by one over the first frames; a sound asked for before it exists is
+# simply skipped.
 #
 # Voices: one set of grunts, shifted in pitch per fighter (Roster "voice").
 # Each side has its own voice channel, so a new grunt cuts off the last one
 # instead of piling up.
 
 const RATE := 22050
-const BUDGET_USEC := 4000  # time spent making sounds per frame
+const BUDGET_USEC := 4000  # time spent making sounds per frame (unbaked only)
+const BAKED := "res://assets/sfx"  # pre-made sounds (tools/bake_sfx.gd)
 
 static var inst: Sfx
 
@@ -54,7 +58,10 @@ func _ready() -> void:
 		add_child(v)
 		voices.append(v)
 	for item in recipes():
-		if item[0] in ["hit_light", "hit_heavy", "block", "whoosh", "move", "ok", "back", "gong"]:
+		var path := BAKED.path_join(item[0] + ".wav")
+		if ResourceLoader.exists(path):
+			streams[item[0]] = load(path)
+		elif item[0] in ["hit_light", "hit_heavy", "block", "whoosh", "move", "ok", "back", "gong"]:
 			streams[item[0]] = item[1].call()
 		else:
 			_todo.append(item)

@@ -151,6 +151,9 @@ Hephaestus and the Garden of the Hesperides. Each has its own song.
   (`scripts/audio/sfx.gd`); which one plays for each element and projectile
   is in the tables at the top of `scripts/ui/fight.gd`. `tools/sfx_check.gd`
   measures them all and, with `SFX_OUT=<folder>`, saves each as a `.wav`.
+  Like the music, exported builds don't synthesise them while running:
+  `tools/export.sh` runs `tools/bake_sfx.gd`, which saves every sound to
+  `assets/sfx/` (build output, not in git), and the game loads those.
   Fighters' grunts are one set of voices played at each fighter's own pitch.
 - **Add an arena:** add an entry to `LIST` in `scripts/art/stage_art.gd` and a
   matching draw function, and a song with the same id in `scripts/audio/songs.gd`.
