@@ -625,7 +625,8 @@ func receive(att: FighterSim, m: Dictionary, by_projectile: bool, dir: int) -> i
 	gain(dmg * METER_HURT)
 	hit_low = m["level"] == "low"
 	sim.hitstop = maxi(sim.hitstop, m["stop"])
-	sim.emit("hit", self, {"x": x - dir * 10.0, "y": hit_y, "power": m["dmg"], "combo": combo, "dmg": dmg, "move": m["name"]})
+	sim.emit("hit", self, {"x": x - dir * 10.0, "y": hit_y, "power": m["dmg"], "combo": combo, "dmg": dmg, "move": m["name"],
+		"special": m.get("special", true), "super": m["super"]})
 	if hp <= 0:
 		hp = 0
 		_launch(dir * 8.0, -13.0, false)

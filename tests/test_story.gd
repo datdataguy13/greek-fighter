@@ -150,6 +150,63 @@ func _initialize() -> void:
 	_expect(music.render("title").loop_mode == AudioStreamWAV.LOOP_FORWARD, "the title theme renders as a loop")
 	music.free()
 
+	# Banter outside story mode, and each fighter's voice, element and pose.
+	var banter_ok := true
+	var flavor_ok := true
+	for id: String in Looks.ORDER:
+		var b: Dictionary = Banter.LINES.get(id, {})
+		for key in ["intro", "win", "super", "perfect", "comeback"]:
+			if not b.has(key):
+				banter_ok = false
+		var def := Roster.get_def(id)
+		if not Fx.ELEMENTS.has(def["element"]) or not FightScreen.ELEMENT_SFX.has(def["element"]):
+			flavor_ok = false
+		if not Poses.DEFS.has(def["win"]) or def["voice"] < 0.5 or def["voice"] > 2.0:
+			flavor_ok = false
+		for other: String in Looks.ORDER:
+			var talk := Banter.faceoff(id, other, rng)
+			if talk.size() < 2:
+				banter_ok = false
+			for t in talk:
+				# Every face-off line fits its speech bubble in three lines.
+				if t[0] not in [0, 1] or UI.wrap(t[1], 30, 340.0).size() > 3 or "{" in t[1]:
+					banter_ok = false
+			if Banter.win_quote(def, other, rng) == "":
+				banter_ok = false
+	for p in Banter.PAIRS:
+		if not Banter.LINES.has(p[0]) or not Banter.LINES.has(p[1]) or p[0] == p[1]:
+			banter_ok = false
+	for key: String in Banter.WIN_VS:
+		var ids := key.split(">")
+		if ids.size() != 2 or not Banter.LINES.has(ids[0]) or not Banter.LINES.has(ids[1]):
+			banter_ok = false
+	_expect(banter_ok, "every fighter has face-off, win, super, perfect and comeback lines, and matchup lines name real fighters")
+	_expect(flavor_ok, "every fighter has a voice, an element with a look and a sound, and a victory pose")
+
+	var sfx := Sfx.new()
+	sfx.build_all()
+	var names: Array = []
+	for item in sfx.recipes():
+		names.append(item[0])
+	var used: Array = FightScreen.ELEMENT_SFX.values() + FightScreen.PROJ_SFX.values() + FightScreen.STRIKE_SFX.values() + FightScreen.SPLASH_SFX.values()
+	used.append_array(["v_hup", "v_hah", "v_yell", "v_hurt", "v_ko", "v_win", "st_round", "st_fight", "st_ko", "st_perfect", "crowd", "charge"])
+	var sounds_ok := true
+	for n in used:
+		if n not in names or (sfx.streams[n] as AudioStreamWAV).data.size() < 400:
+			printerr("        missing sound: ", n)
+			sounds_ok = false
+	_expect(sounds_ok, "every sound the fight screen plays is made")
+	var kinds_ok := true
+	for d in Roster.all():
+		for key: String in d["specials"]:
+			var m: Dictionary = d["specials"][key]
+			if m.has("proj") and not (FightScreen.PROJ_SFX.has(m["proj"]["kind"]) or FightScreen.STRIKE_SFX.has(m["proj"]["kind"])):
+				kinds_ok = false
+		if d["super"].has("proj") and not (FightScreen.PROJ_SFX.has(d["super"]["proj"]["kind"]) or FightScreen.STRIKE_SFX.has(d["super"]["proj"]["kind"])):
+			kinds_ok = false
+	_expect(kinds_ok, "every projectile has its own sound")
+	sfx.free()
+
 	if failures == 0:
 		print("All tests passed.")
 	else:

@@ -2,7 +2,7 @@ extends Node2D
 
 # Art-check sheet: draws fighters in chosen poses on a flat background.
 # GALLERY env var: "roster" (everyone idle), "poses:<id>:<a,b,c>" (named poses),
-# "heads" (big portraits) or "costumes:<page>" (four fighters per page, each
+# "heads" (big portraits), "elements" (special-move hit effects) or "costumes:<page>" (four fighters per page, each
 # in their three costumes).
 
 var mode := "roster"
@@ -33,6 +33,17 @@ func _draw() -> void:
 				var y2 := 330.0 + (k / cols) * 350.0
 				_figure(parts[1], Poses.pose(names[k]), Vector2(x2, y2), 1.0, 1)
 				draw_string(ThemeDB.fallback_font, Vector2(x2 - 50, y2 + 24), names[k])
+		"elements":
+			# Every element's special-move hit (Fx.ELEMENTS), early, middle and late.
+			var i := 0
+			for elem: String in Fx.ELEMENTS:
+				var x := 90.0 + (i % 6) * 210.0
+				var y := 120.0 + (i / 6) * 330.0
+				for k in 3:
+					var u: float = [0.15, 0.45, 0.75][k]
+					Fx.effect(self, {"kind": "elem", "elem": elem, "x": x, "y": y + k * 95.0, "t": u * 26.0, "life": 26, "rot": 0.3, "size": 0.7})
+				draw_string(ThemeDB.fallback_font, Vector2(x - 40, y + 300), elem, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
+				i += 1
 		"heads":
 			var i2 := 0
 			for id in Looks.ORDER:

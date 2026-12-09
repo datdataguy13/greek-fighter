@@ -7,6 +7,22 @@ extends RefCounted
 const INK := Color("17121c")
 const WORDS := ["POW!", "WHAM!", "BAM!", "KRAK!", "THWACK!", "BOOM!"]
 
+# Each fighter's element (Roster.FLAVOR): the main and highlight colour of
+# their special-move hits.
+const ELEMENTS := {
+	"lightning": [Color("fff07a"), Color("ffffff")],
+	"water": [Color("3fa8f0"), Color("d8f4ff")],
+	"soulfire": [Color("8a5af0"), Color("9cffd8")],
+	"divine": [Color("f5c542"), Color("fff8d0")],
+	"fire": [Color("f2502e"), Color("ffd24a")],
+	"moon": [Color("b8d0ff"), Color("ffffff")],
+	"wind": [Color("c8f0e0"), Color("ffffff")],
+	"bronze": [Color("d88a3a"), Color("ffe0a0")],
+	"earth": [Color("8a6a44"), Color("d8c098")],
+	"stone": [Color("8a9488"), Color("b8f0a0")],
+	"witchfire": [Color("6ad04a"), Color("e8a0ff")],
+}
+
 static var _ci: Variant   # a CanvasItem, or a Pen batching for one
 
 
@@ -307,6 +323,8 @@ static func effect(target: Variant, e: Dictionary) -> void:
 		"ring":
 			ci.draw_set_transform(pos, 0.0, Vector2(size, size))
 			ci.draw_arc(Vector2.ZERO, 16.0 + u * 90.0, 0.0, TAU, 28, Color(e["col"], 1.0 - u), 9.0 * (1.0 - u) + 1.0, UI.AA)
+		"elem":
+			_element(ci, pos, e["elem"], u, size, e["rot"])
 		"word":
 			var pop := 1.0 + 0.5 * maxf(0.0, 1.0 - u * 5.0)
 			var a3 := 1.0 if u < 0.7 else 1.0 - (u - 0.7) / 0.3
@@ -315,3 +333,82 @@ static func effect(target: Variant, e: Dictionary) -> void:
 			UI.text(ci, Vector2(-w * 0.5, 0), e["word"], 54, Color(e["col"], a3))
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	Pen.end(ci)
+
+
+# A special move's hit, drawn in the attacker's element. u: 0..1 through its life.
+static func _element(ci: Variant, pos: Vector2, elem: String, u: float, size: float, rot: float) -> void:
+	var cols: Array = ELEMENTS.get(elem, ELEMENTS["bronze"])
+	var main: Color = cols[0]
+	var hi: Color = cols[1]
+	var a := 1.0 if u < 0.5 else 1.0 - (u - 0.5) / 0.5
+	ci.draw_set_transform(pos, 0.0, Vector2(size, size))
+	match elem:
+		"lightning":
+			# Forked bolts crackling outward.
+			for i in 6:
+				var ang := rot + i * TAU / 6.0
+				var tip := Vector2.RIGHT.rotated(ang) * (60.0 + 70.0 * sqrt(u))
+				var pts := _zigzag(Vector2.ZERO, tip, 5, 12.0, i + floorf(u * 8.0))
+				ci.draw_polyline(pts, Color(INK, a), 7.0, UI.AA)
+				ci.draw_polyline(pts, Color(main, a), 4.0, UI.AA)
+				ci.draw_polyline(pts, Color(hi, a), 1.5, UI.AA)
+			_circle(0, 0, 30.0 * (1.0 - u), Color(hi, a * 0.8))
+		"water", "wind":
+			# Droplets (or gusts) flung out in an arc, plus a ring.
+			ci.draw_arc(Vector2.ZERO, 20.0 + u * 80.0, 0.0, TAU, 28, Color(main, a), 6.0 * (1.0 - u) + 1.0, UI.AA)
+			for i in 9:
+				var ang := rot + i * TAU / 9.0
+				var d := Vector2.RIGHT.rotated(ang)
+				var p := d * (24.0 + 110.0 * u) + Vector2(0, 160.0 * u * u)
+				if elem == "water":
+					_circle(p.x, p.y, 9.0 * (1.0 - u) + 3.0, Color(INK, a))
+					_circle(p.x, p.y, 7.0 * (1.0 - u) + 1.5, Color(main, a))
+					_circle(p.x - 2, p.y - 2, 2.5 * (1.0 - u) + 0.5, Color(hi, a))
+				else:
+					var q := d.rotated(1.2) * 26.0
+					ci.draw_line(p, p + q, Color(hi, a * 0.9), 4.0, UI.AA)
+		"soulfire", "fire", "witchfire":
+			# Tongues of flame licking upward.
+			for i in 7:
+				var x := (i - 3) * 16.0 + sin(i * 2.3) * 6.0
+				var h := (70.0 + 40.0 * absf(sin(i * 1.7))) * (0.5 + u)
+				var w := 16.0 * (1.0 - u * 0.5)
+				var base := Vector2(x * (0.6 + u), 14.0 - u * 30.0)
+				var flame := PackedVector2Array([base + Vector2(-w, 0), base + Vector2(sin(u * 20.0 + i) * 6.0, -h), base + Vector2(w, 0)])
+				ci.draw_colored_polygon(flame, Color(main, a))
+				flame.append(flame[0])
+				ci.draw_polyline(flame, Color(INK, a), 2.5, UI.AA)
+				ci.draw_colored_polygon(PackedVector2Array([base + Vector2(-w * 0.5, 0), base + Vector2(0, -h * 0.55), base + Vector2(w * 0.5, 0)]), Color(hi, a))
+			_circle(0, 0, 26.0 * (1.0 - u), Color(hi, a * 0.6))
+		"divine", "moon":
+			# Rays of light and a halo; the moon adds a crescent.
+			for i in 12:
+				var d := Vector2.RIGHT.rotated(rot * 0.5 + i * TAU / 12.0)
+				ci.draw_line(d * (18.0 + 30.0 * u), d * (60.0 + 90.0 * u), Color(main, a), 5.0 if i % 2 == 0 else 2.5, UI.AA)
+			ci.draw_arc(Vector2.ZERO, 34.0 + 40.0 * u, 0.0, TAU, 28, Color(hi, a), 4.0, UI.AA)
+			if elem == "moon":
+				_circle(0, -6, 26, Color(hi, a))
+				_circle(10, -12, 22, Color(main.darkened(0.6), a))
+			else:
+				_circle(0, 0, 18.0 * (1.0 - u) + 4.0, Color(hi, a))
+		"earth", "stone":
+			# Chunks of rock flying out and falling.
+			for i in 8:
+				var d := Vector2.RIGHT.rotated(rot + i * TAU / 8.0 - PI * 0.5)
+				var p := d * (20.0 + 120.0 * u) + Vector2(0, 220.0 * u * u)
+				var r := 11.0 + (i % 3) * 4.0
+				ci.draw_set_transform(pos + p * size, u * 6.0 + i, Vector2(size, size))
+				_poly([-r, -r * 0.6, r * 0.2, -r, r, -r * 0.2, r * 0.6, r, -r * 0.7, r * 0.8], Color(main if i % 2 == 0 else main.darkened(0.2), a), 2.5 * a)
+			ci.draw_set_transform(pos, 0.0, Vector2(size, size))
+			if elem == "stone":
+				ci.draw_arc(Vector2.ZERO, 26.0 + 60.0 * u, 0.0, TAU, 24, Color(hi, a * 0.8), 5.0, UI.AA)
+			else:
+				for i in 4:
+					_circle((i - 1.5) * 22.0 * (0.5 + u), 10.0 - u * 14.0, 16.0 - u * 8.0, Color(0.85, 0.75, 0.6, 0.6 * a))
+		_:
+			# Bronze: a clash of sparks and a ringing flash.
+			for i in 10:
+				var d := Vector2.RIGHT.rotated(rot + i * TAU / 10.0)
+				var p0 := d * (16.0 + 90.0 * u)
+				ci.draw_line(p0, p0 + d * (30.0 * (1.0 - u) + 6.0) + Vector2(0, 30.0 * u), Color(hi, a), 3.5, UI.AA)
+			ci.draw_colored_polygon(_burst(46.0 * (1.0 - u * 0.5), 18.0, 6, rot), Color(main, a * 0.9))

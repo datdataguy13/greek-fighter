@@ -231,6 +231,19 @@ static func _troy() -> void:
 	# The wall.
 	var wall := Color("7a5a48")
 	_rect(0, 330, 1280, 270, wall)
+	# Sentries pacing the walkway, half hidden by the battlements.
+	for i in 3:
+		var u := fposmod(_t * 0.05 + i * 0.37, 1.0)
+		var back := u > 0.5
+		var wx := 200.0 + (1.0 - u * 2.0 if not back else u * 2.0 - 1.0) * 700.0 + i * 260.0
+		var sx := _x(wx, 0.35)
+		var step := absf(sin(_t * 5.0 + i)) * 3.0
+		var sil := Color("2a1a1e")
+		_rect(sx - 11, 282 - step, 22, 52, sil)
+		_circle(sx, 272 - step, 10, sil)
+		_poly([-12, 0, 0, -14, 12, 0], Color("8a2a22"), sx, 266 - step)
+		_line(sx + (9 if back else -9), 340, sx + (9 if back else -9), 238 - step, sil, 3.0)
+		_poly([-4, 0, 0, -12, 4, 0], Color("c9ccd6"), sx + (9 if back else -9), 238 - step)
 	var bx := -fposmod(_cam * 0.35, 96.0)
 	while bx < 1290.0:
 		_rect(bx, 300, 56, 34, wall, 3.0)
@@ -249,6 +262,17 @@ static func _troy() -> void:
 		for k in 3:
 			_rect(tx - 80 + k * 60, 190, 40, 32, wall.lightened(0.06), 3.0)
 		_poly([-22, 0, -22, -60, 0, -84, 22, -60, 22, 0], Color("1c1016"), tx, 420, 3.0)
+		# A banner snapping in the wind.
+		_line(tx, 192, tx, 100, INK, 5.0)
+		var flag := PackedVector2Array()
+		for k in 7:
+			flag.append(Vector2(tx + k * 14.0, 104 + sin(_t * 6.0 - k * 0.8 + wx) * k * 1.6))
+		for k in range(6, -1, -1):
+			flag.append(Vector2(tx + k * 14.0, 142 + sin(_t * 6.0 - k * 0.8 + wx) * k * 1.6 - k * 2.0))
+		_ci.draw_colored_polygon(flag, Color("a8201e"))
+		flag.append(flag[0])
+		_ci.draw_polyline(flag, INK, 3.0, UI.AA)
+		_circle(tx + 40, 122 + sin(_t * 6.0 - 2.3 + wx) * 4.0, 7, Color("c9973a"))
 	# The gate.
 	var gx := _x(760, 0.35)
 	_poly([-110, 0, -110, -190, -60, -250, 60, -250, 110, -190, 110, 0], Color("2a1a18"), gx, 600, 4.0)
@@ -346,6 +370,21 @@ static func _labyrinth() -> void:
 	for wx in [200.0, 700.0, 1200.0, 1700.0]:
 		var ax := _x(wx, 0.6)
 		_poly([-120, 0, -120, -250, -80, -330, 0, -366, 80, -330, 120, -250, 120, 0], Color("0c0a0a"), ax, 600, 5.0)
+		if k == 0:
+			var ph := fposmod(_t, 14.0)
+			if ph < 4.0:
+				var u := ph / 4.0
+				var mx := ax + lerpf(-80.0, 80.0, u)
+				var a := minf(1.0, minf(u, 1.0 - u) * 6.0)
+				var sil := Color(0.2, 0.15, 0.13, a)
+				var stride := sin(u * 28.0) * 10.0
+				_poly([-34, 0, -30, -150, -44, -200, 44, -200, 30, -150, 34, 0, 14, 0, 0, -110, -14, 0], sil, mx, 600)
+				_line(mx - 16 + stride, 600, mx - 12, 500, sil, 16.0)
+				_line(mx + 16 - stride, 600, mx + 12, 500, sil, 16.0)
+				_circle(mx + 6, 380, 30, sil)
+				_poly([-26, -18, -52, -50, -36, -14], sil, mx + 6, 380)
+				_poly([26, -18, 52, -50, 36, -14], sil, mx + 6, 380)
+				_circle(mx + 18, 376, 4, Color(1, 0.3, 0.15, a))
 		_poly([-150, 0, -150, -260, -100, -356, 0, -400, 100, -356, 150, -260, 150, 0, 120, 0, 120, -250, 80, -330, 0, -366, -80, -330, -120, -250, -120, 0],
 			stone, ax, 600, 4.0)
 		if k == 1:
@@ -449,6 +488,18 @@ static func _acropolis() -> void:
 		_rect(hx, 566 - hh, 60, hh + 30, Color("f1e4c8"))
 		_poly([-6, 0, 30, -18, 66, 0], Color("c8643a"), hx, 566 - hh)
 	_temple(760, 590, 8, 78, 230, Color("f6efe0"), 0.5)
+	for i in 5:
+		var ang := _t * 0.45 + i * TAU / 5.0
+		var dx := _x(760, 0.5) + cos(ang) * (260.0 + i * 18.0)
+		var dy := 230.0 + sin(ang) * 50.0 + sin(_t * 1.7 + i) * 10.0
+		var flap := sin(_t * 11.0 + i * 1.3) * 7.0
+		var dir := -1.0 if sin(ang) > 0.0 else 1.0
+		var wings := PackedVector2Array([Vector2(dx - 12, dy - flap), Vector2(dx, dy), Vector2(dx + 12, dy - flap)])
+		_ci.draw_polyline(wings, INK, 7.0, UI.AA)
+		_circle(dx, dy, 6.5, INK)
+		_circle(dx, dy, 5, Color.WHITE)
+		_ci.draw_polyline(wings, Color("f4f4f8"), 4.0, UI.AA)
+		_circle(dx + 6 * dir, dy - 2, 3, Color.WHITE)
 	# Athena's statue.
 	var sx := _x(1500, 0.7)
 	var bronze := Color("7a9a7a")
@@ -464,6 +515,17 @@ static func _acropolis() -> void:
 	_circle(sx - 52, 400, 50, INK)
 	_circle(sx - 52, 400, 46, bronze.lightened(0.1))
 	_circle(sx - 52, 400, 14, bronze.darkened(0.2))
+	# The owl, blinking now and then, perched on the spear arm.
+	var owl := Vector2(sx + 44, 280)
+	_poly([-14, 10, -16, -14, -10, -24, 10, -24, 16, -14, 14, 10], Color("8a6a4a"), owl.x, owl.y, 2.5)
+	_poly([-14, -20, -12, -32, -4, -22], Color("8a6a4a"), owl.x, owl.y, 2.0)
+	_poly([14, -20, 12, -32, 4, -22], Color("8a6a4a"), owl.x, owl.y, 2.0)
+	var open := fposmod(_t + 1.3, 3.7) > 0.16
+	for e in [-6.0, 6.0]:
+		_circle(owl.x + e, owl.y - 12, 5.5, Color("ffe27a") if open else Color("6a4a32"))
+		if open:
+			_circle(owl.x + e, owl.y - 12, 2.5, INK)
+	_poly([-3, -7, 0, -1, 3, -7], Color("e8a03a"), owl.x, owl.y)
 	# Olive trees.
 	for wx in [240.0, 1120.0, 1860.0]:
 		var tx := _x(wx, 0.85)

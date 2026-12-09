@@ -13,6 +13,22 @@ const PAUSE_ITEMS := ["RESUME", "CONTROLS", "QUIT TO MENU"]
 const OVER_ITEMS := ["REMATCH", "CHANGE FIGHTERS", "MAIN MENU"]
 const CONTINUE_SECS := 10
 
+# The sound layered on a special or super hit, by the attacker's element.
+const ELEMENT_SFX := {"lightning": "zap", "water": "splash", "soulfire": "ghost", "divine": "chime",
+	"fire": "crackle", "moon": "chime", "wind": "wind", "bronze": "metal", "earth": "rumble",
+	"stone": "grind", "witchfire": "crackle"}
+# Projectiles: the sound when thrown, when a delayed one strikes, and when a
+# falling one hits the ground. A delayed strike's throw plays "charge".
+const PROJ_SFX := {"bolt": "thunder_small", "wave": "wave", "bigwave": "wave", "soul": "ghost",
+	"spear": "wind", "arrow": "twang", "megarrow": "twang", "moonbeam": "chime", "caduceus": "spin",
+	"axe": "spin", "apple": "bloop", "boulder": "wind", "venom": "spit", "potion": "bloop",
+	"horse": "rumble", "argo": "wave", "chariot": "fire"}
+const STRIKE_SFX := {"skybolt": "thunder", "megabolt": "thunder", "hands": "ghost", "pillar": "fire",
+	"spartoi": "rumble", "flames": "fire"}
+const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "venom": "spit", "arrow": "land"}
+# Arenas with an audience that cheers a knockout.
+const CROWDS := ["olympia", "troy"]
+
 var game: Game
 var sim: FightSim
 var views := [FighterView.new(), FighterView.new()]
@@ -37,6 +53,13 @@ var rng := RandomNumberGenerator.new()
 var story := false
 var over_items: Array = OVER_ITEMS
 var gave_up := -1  # frames since the continue countdown ran out
+# The face-off before the first round: [[side, line], ...] (Banter.faceoff).
+var talk: Array = []
+var talk_i := 0
+var talk_t := 0
+# A line each fighter is saying mid-fight: {"text", "t", "life"}.
+var barks := [{}, {}]
+var voice_cool := [0, 0]
 
 # The Pi build draws the stage, the shadows (and super-move dimming) and each
 # fighter on their own Layers, below this node's effects and HUD. Each tick
@@ -86,6 +109,8 @@ func _ready() -> void:
 		portraits.append(p)
 	for i in 2:
 		views[i].update(sim.f[i], sim, 0.0)
+	if not story and not OS.has_environment("GF_NO_TALK"):
+		talk = Banter.faceoff(sim.f[0].def["id"], sim.f[1].def["id"], rng)
 	if not UI.AA:
 		_update_layers()
 
@@ -146,6 +171,9 @@ func _step(delta: float) -> void:
 		_menu(PAUSE_ITEMS)
 		queue_redraw()
 		return
+	if talk_i < talk.size():
+		_faceoff()
+		return
 
 	# Half-speed for the first moments after a knockout.
 	half_step = not half_step
@@ -158,8 +186,7 @@ func _step(delta: float) -> void:
 		if sim.f.size() == 2:
 			for i in 2:
 				views[i].update(sim.f[i], sim, time)
-		if sim.phase == FightSim.Phase.INTRO and sim.phase_t == 70:
-			Sfx.play("gong", -6.0, 1.5)
+		_cues()
 
 	var target := clampf((sim.f[0].x + sim.f[1].x) * 0.5 - UI.W * 0.5, 0.0, FightSim.STAGE_W - UI.W)
 	cam_x = lerpf(cam_x, target, 0.18)
@@ -175,6 +202,11 @@ func _step(delta: float) -> void:
 			hp_lag[i] = maxf(ratio, hp_lag[i] - 0.012)
 		hp_lag[i] = maxf(hp_lag[i], ratio)
 		combos[i]["t"] = maxi(0, combos[i]["t"] - 1)
+		voice_cool[i] = maxi(0, voice_cool[i] - 1)
+		if not barks[i].is_empty():
+			barks[i]["t"] += 1
+			if barks[i]["t"] >= barks[i]["life"]:
+				barks[i] = {}
 		var mouth := 2 if sim.f[i].st in [FighterSim.St.HITSTUN, FighterSim.St.LAUNCH, FighterSim.St.DOWN, FighterSim.St.KO] else (3 if sim.f[i].st == FighterSim.St.WIN else 0)
 		# Each portrait is a whole fighter drawing; only rebuild it when the face changes.
 		if mouth != portraits[i].mouth:
@@ -191,6 +223,65 @@ func _add_fx(kind: String, x: float, y: float, life: int, extra: Dictionary = {}
 	fx.append(e)
 
 
+# The face-off: each line shows in a speech bubble over its speaker for a
+# moment (longer lines stay longer); Punch / Enter skips to the next.
+func _faceoff() -> void:
+	talk_t += 1
+	for i in 2:
+		views[i].update(sim.f[i], sim, time)
+	var text: String = talk[talk_i][1]
+	if talk_t == 1:
+		var who: int = talk[talk_i][0]
+		Sfx.voice(who, "v_hup", sim.f[who].def["voice"], -14.0)
+	if talk_t > _talk_frames(text) or (talk_t > 12 and Controls.confirm()):
+		talk_i += 1
+		talk_t = 0
+	if not UI.AA:
+		_update_layers()
+	queue_redraw()
+
+
+static func _talk_frames(text: String) -> int:
+	return clampi(70 + text.length() * 3, 110, 260)
+
+
+# Sounds and lines tied to moments in a round rather than to sim events.
+func _cues() -> void:
+	var t := sim.phase_t
+	match sim.phase:
+		FightSim.Phase.INTRO:
+			if t == 2:
+				Sfx.play("st_round", -7.0)
+			elif t == 70:
+				Sfx.play("st_fight", -5.0)
+		FightSim.Phase.KO:
+			if sim.round_winner < 0 or sim.end_how == "":
+				return
+			var w := sim.f[sim.round_winner]
+			if t == 92:
+				Sfx.voice(w.idx, "v_win", w.def["voice"], -7.0)
+				var ratio := float(w.hp) / w.max_hp
+				if w.hp == w.max_hp:
+					_bark(w.idx, Banter.line(w.def["id"], "perfect"))
+				elif ratio < 0.2:
+					_bark(w.idx, Banter.line(w.def["id"], "comeback"))
+			elif t == 100 and w.hp == w.max_hp:
+				Sfx.play("st_perfect", -6.0)
+
+
+func _bark(who: int, text: String, life: int = 150) -> void:
+	if text != "":
+		barks[who] = {"text": text, "t": 0, "life": life}
+
+
+# A grunt or cry from fighter `who`, unless they made one a moment ago.
+func _voice(who: int, sound: String, chance: float = 1.0, cool: int = 18, volume_db: float = -9.0) -> void:
+	if voice_cool[who] > 0 or rng.randf() > chance:
+		return
+	voice_cool[who] = cool
+	Sfx.voice(who, sound, sim.f[who].def["voice"], volume_db)
+
+
 func _handle_events() -> void:
 	for e in sim.events:
 		var who: int = e["who"]
@@ -204,24 +295,54 @@ func _handle_events() -> void:
 					_add_fx("word", e["x"], e["y"] - 70.0, 34, {"word": Fx.WORDS[rng.randi() % Fx.WORDS.size()],
 						"col": Color("ffe14a"), "rot": rng.randf_range(-0.25, 0.25)})
 				shake = maxf(shake, 12.0 if heavy else 5.0)
-				Sfx.play("hit_heavy" if heavy else "hit_light", -5.0 if heavy else -8.0)
 				var victim := sim.f[who]
+				var att := sim.f[1 - who]
+				if e.get("throw", false):
+					Sfx.play("hit_throw", -4.0)
+				elif e.get("super", false):
+					Sfx.play("hit_super", -4.0)
+				elif heavy:
+					Sfx.play("hit_heavy", -5.0)
+				elif power >= 45.0:
+					Sfx.play("hit_mid", -7.0)
+				else:
+					Sfx.play("hit_light", -8.0)
+				if e.get("special", false):
+					var elem: String = att.def["element"]
+					Sfx.play(ELEMENT_SFX.get(elem, "metal"), -9.0)
+					_add_fx("elem", e["x"], e["y"], 26, {"elem": elem, "size": 1.25 if e.get("super", false) else 0.9})
+				if victim.hp > 0 and power >= 40.0:
+					_voice(who, "v_hurt", 0.85 if heavy else 0.4, 24)
 				combos[1 - who] = {"n": victim.combo, "dmg": victim.combo_dmg, "t": 100}
 			"block":
 				_add_fx("block", e["x"], e["y"], 12)
 				shake = maxf(shake, 3.0)
 				Sfx.play("block")
+				if e["power"] >= 70.0:
+					Sfx.play("metal", -16.0, 1.4)
 			"attack":
 				var m: Dictionary = e["move"]
 				if m["special"] and not m["super"]:
 					_add_fx("word", e["x"], e["y"] - 330.0 * sim.f[who].sz, 46, {"word": m["name"].to_upper() + "!", "size": 0.5,
 						"col": UI.CREAM, "rot": 0.0})
 				Sfx.play("whoosh", -12.0, 1.3 if m["rank"] == 1 else 1.0)
+				if m["super"]:
+					pass  # the "super" event has its own yell
+				elif m["special"]:
+					_voice(who, "v_hah", 0.9, 14)
+					if not m.has("proj"):
+						Sfx.play(ELEMENT_SFX.get(sim.f[who].def["element"], "metal"), -13.0, 1.15)
+				else:
+					_voice(who, "v_hup", [0.0, 0.12, 0.35, 0.7][clampi(m["rank"], 0, 3)], 16, -11.0)
 			"proj":
-				Sfx.play("proj")
+				var kind: String = e["kind"]
+				if STRIKE_SFX.has(kind):
+					Sfx.play("charge", -8.0)
+				else:
+					Sfx.play(PROJ_SFX.get(kind, "proj"), -7.0)
 			"strike":
 				shake = maxf(shake, 7.0)
-				Sfx.play("zap", -6.0)
+				Sfx.play(STRIKE_SFX.get(e["kind"], "zap"), -5.0)
 			"jump":
 				_add_fx("dust", e["x"], 0.0, 14)
 				Sfx.play("jump", -14.0)
@@ -240,27 +361,37 @@ func _handle_events() -> void:
 				Sfx.play("proj", -8.0, 0.6)
 			"splash", "clash":
 				_add_fx("ring", e["x"], e["y"], 14, {"col": Color("fff2a8"), "size": 0.7})
-				Sfx.play("block", -10.0, 0.7)
+				if e["t"] == "splash" and SPLASH_SFX.has(e.get("kind", "")):
+					Sfx.play(SPLASH_SFX[e["kind"]], -9.0)
+				else:
+					Sfx.play("block", -10.0, 0.7)
 			"grab":
 				Sfx.play("whoosh", -6.0, 0.7)
 			"super":
 				super_name = e["name"]
 				Sfx.play("super", -4.0)
+				voice_cool[who] = 0
+				_voice(who, "v_yell", 1.0, 30, -6.0)
+				_bark(who, Banter.line(sim.f[who].def["id"], "super"), FightSim.SUPER_FREEZE + 50)
 			"ko":
 				if e["how"] == "ko":
 					ko_flash = 1.0
 					shake = 18.0
 					Sfx.play("ko", -2.0)
+					Sfx.play("st_ko", -6.0)
+					for i in 2:
+						if sim.f[i].hp <= 0:
+							voice_cool[i] = 0
+							_voice(i, "v_ko", 1.0, 60, -6.0)
+					if stage_id in CROWDS:
+						Sfx.play("crowd", -9.0)
 				else:
 					Sfx.play("gong", -6.0)
-			"round":
-				Sfx.play("gong", -8.0)
 			"match_over":
 				over_t = 0
 				menu_sel = 0
 				if e["winner"] >= 0:
-					var quotes: Array = sim.f[e["winner"]].def["quotes"]
-					quote = quotes[rng.randi() % quotes.size()]
+					quote = Banter.win_quote(sim.f[e["winner"]].def, sim.f[1 - e["winner"]].def["id"], rng)
 				# A fanfare when a human (or, in watch mode, anyone) wins.
 				if e["winner"] >= 0 and (cpus[e["winner"]] == null or cpus[0] != null):
 					Music.play("victory")
@@ -387,13 +518,17 @@ func _draw() -> void:
 		e["x"] = pos.x
 		e["y"] = pos.y
 		Fx.effect(self, e)
+	_draw_talk(off)
 	var t3 := Time.get_ticks_usec()
 	PerfLog.parts["fx"] += t3 - t2
 	if ko_flash > 0.0:
 		draw_rect(Rect2(0, 0, UI.W, UI.H), Color(1, 1, 1, ko_flash * 0.8))
 
 	_draw_hud()
-	_draw_banner()
+	if talk_i < talk.size():
+		UI.centered(self, 700, "%s: SKIP" % Controls.ok_label(), 20, Color("9aa4c0"))
+	else:
+		_draw_banner()
 	if paused and controls == null:
 		_draw_pause()
 	elif sim.phase == FightSim.Phase.OVER:
@@ -402,6 +537,34 @@ func _draw() -> void:
 	PerfLog.parts["hud"] += t4 - t3
 	PerfLog.frame_us += t4 - t0
 	PerfLog.draws += 1
+
+
+# Speech bubbles: the face-off's current line, or what someone shouts mid-fight.
+func _draw_talk(off: Vector2) -> void:
+	if talk_i < talk.size():
+		var text: String = talk[talk_i][1]
+		_speech(talk[talk_i][0], text, mini(text.length(), talk_t * 2), off, 30)
+		return
+	for i in 2:
+		var b: Dictionary = barks[i]
+		if not b.is_empty() and not paused and sim.phase != FightSim.Phase.OVER:
+			_speech(i, b["text"], b["text"].length(), off, 26)
+
+
+func _speech(who: int, text: String, shown: int, off: Vector2, size: int) -> void:
+	var f := sim.f[who]
+	var head := _screen(f.x, f.y - 300.0 * f.sz, off)
+	var lines := UI.wrap(text, size, 340.0)
+	var w := 0.0
+	for l in lines:
+		w = maxf(w, UI.width(l, size))
+	var r := Rect2(0, 0, w + 44.0, lines.size() * size * 1.18 + 26.0)
+	# Off to the fighter's outer side, so the two bubbles never cover each other.
+	var side := -1.0 if f.x < sim.f[1 - who].x else 1.0
+	r.position = Vector2(head.x + side * 40.0 - (r.size.x if side < 0 else 0.0), head.y - r.size.y - 40.0)
+	r.position.x = clampf(r.position.x, 12.0, UI.W - r.size.x - 12.0)
+	r.position.y = clampf(r.position.y, 120.0, UI.H - r.size.y - 140.0)
+	UI.bubble(self, r, head + Vector2(side * 10.0, -6.0), lines, size, shown)
 
 
 func _draw_hud() -> void:

@@ -192,7 +192,7 @@ func _paint_pick(ci: CanvasItem, i: int, xf: Transform2D) -> void:
 	var opts := {"time": time}
 	if pk["rnd"]:
 		opts = {"time": time, "flash": 1.0, "flash_col": Color("120e20")}
-	var pose := Poses.pose("win") if locked[i] else Poses.idle(time + i)
+	var pose := Poses.pose(pk["def"].get("win", "win")) if locked[i] else Poses.idle(time + i)
 	Rig.draw_shadow(ci, xf.origin, 0.0, absf(xf.x.x))
 	Rig.draw(ci, xf, pk["look"], pose, opts)
 

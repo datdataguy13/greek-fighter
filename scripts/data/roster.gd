@@ -20,6 +20,29 @@ extends RefCounted
 static var _all: Array = []
 static var _by_id := {}
 
+# Presentation only, never the rules:
+#   voice    pitch of their grunts (1.0 = a plain baritone)
+#   element  what their special and super hits look and sound like
+#            (Fx.ELEMENTS, and ELEMENT_SFX in fight.gd)
+#   win      their victory pose (Poses: win, win_cross, win_point, win_raise, win_hips, win_salute)
+const FLAVOR := {
+	"zeus": {"voice": 0.82, "element": "lightning", "win": "win_raise"},
+	"poseidon": {"voice": 0.78, "element": "water", "win": "win_point"},
+	"hades": {"voice": 0.74, "element": "soulfire", "win": "win_cross"},
+	"athena": {"voice": 1.7, "element": "divine", "win": "win_cross"},
+	"ares": {"voice": 0.9, "element": "fire", "win": "win_raise"},
+	"artemis": {"voice": 1.85, "element": "moon", "win": "win_salute"},
+	"hermes": {"voice": 1.25, "element": "wind", "win": "win_hips"},
+	"achilles": {"voice": 1.05, "element": "bronze", "win": "win"},
+	"odysseus": {"voice": 1.0, "element": "bronze", "win": "win_salute"},
+	"jason": {"voice": 1.1, "element": "divine", "win": "win_point"},
+	"atalanta": {"voice": 1.9, "element": "wind", "win": "win_hips"},
+	"heracles": {"voice": 0.68, "element": "earth", "win": "win_raise"},
+	"hippolyta": {"voice": 1.6, "element": "bronze", "win": "win"},
+	"medusa": {"voice": 1.65, "element": "stone", "win": "win_hips"},
+	"medea": {"voice": 1.7, "element": "witchfire", "win": "win_point"},
+}
+
 
 static func all() -> Array:
 	if _all.is_empty():
@@ -50,6 +73,7 @@ static func _add(d: Dictionary) -> void:
 	d["super_cmd"] = Moves.super_cmd(d["super_cmd"])
 	if not d.has("traits"):
 		d["traits"] = []
+	d.merge(FLAVOR.get(d["id"], {"voice": 1.0, "element": "bronze", "win": "win"}))
 	_all.append(d)
 	_by_id[d["id"]] = d
 

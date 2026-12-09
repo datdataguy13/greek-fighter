@@ -97,8 +97,8 @@ func _paint_hero(ci: CanvasItem, xf: Transform2D) -> void:
 	var look := _look()
 	var pose := Poses.idle(time)
 	if kind == "ending":
-		pose = Poses.pose("win").duplicate()
-		pose["hf"] = pose["hf"] + Vector2(0, sin(time * 6.0) * 8.0)
+		pose = Poses.pose(Roster.get_def(me).get("win", "win")).duplicate()
+		pose["hip"] = pose["hip"] + Vector2(0, sin(time * 3.0) * 2.0)
 	Rig.draw_shadow(ci, xf.origin, 0.0, absf(xf.x.x))
 	Rig.draw(ci, xf, look, pose, {"time": time})
 

@@ -93,9 +93,24 @@ func pose_for(f: FighterSim, sim: FightSim, time: float) -> Dictionary:
 			g["rot"] = -25.0
 			return g
 		St.WIN:
-			# A fist pump (or weapon pump) for the winner.
-			var win: Dictionary = Poses.pose("win").duplicate()
-			win["hf"] = win["hf"] + Vector2(0, sin(time * 7.0) * 9.0)
+			# Each fighter's own victory pose (Roster.FLAVOR), with a little life in it.
+			var kind: String = f.def.get("win", "win")
+			var win: Dictionary = Poses.pose(kind).duplicate()
+			match kind:
+				"win", "win_salute":
+					win["hf"] = win["hf"] + Vector2(0, sin(time * 7.0) * 9.0)
+				"win_raise":
+					var pump := sin(time * 7.0) * 8.0
+					win["hf"] = win["hf"] + Vector2(0, pump)
+					win["hb"] = win["hb"] + Vector2(0, -pump)
+				"win_hips":
+					# Laughing.
+					var shake := absf(sin(time * 14.0)) * 4.0
+					win["hip"] = win["hip"] + Vector2(0, shake)
+					win["hf"] = win["hf"] + Vector2(0, shake)
+					win["hb"] = win["hb"] + Vector2(0, shake)
+				_:
+					win["hip"] = win["hip"] + Vector2(0, sin(time * 3.0) * 2.0)
 			return win
 	return Poses.pose("stand")
 

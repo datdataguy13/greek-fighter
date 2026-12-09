@@ -42,6 +42,12 @@ const DEFS := {
 	"air_hit": ["stand", {"hip": Vector2(0, -110), "lean": -10.0, "head": -20.0, "ff": Vector2(32, -30), "fb": Vector2(-26, -22), "hf": Vector2(34, -206), "hb": Vector2(-44, -190), "mouth": 2}],
 	"down": ["stand", {"hip": Vector2(0, -28), "lean": 0.0, "rot": -90.0, "head": -8.0, "ff": Vector2(-14, 112), "fb": Vector2(-14, 56), "hf": Vector2(-16, -80), "hb": Vector2(-16, -150), "wa": 96.0, "wt": 96.0, "wb": 96.0, "mouth": 4}],
 	"win": ["stand", {"hip": Vector2(0, -123), "lean": -3.0, "head": -6.0, "hf": Vector2(34, -270), "hb": Vector2(-24, -128), "wa": -90.0, "wt": -90.0, "mouth": 3}],
+	# Victory poses, one per fighter (Roster.FLAVOR "win").
+	"win_raise": ["stand", {"hip": Vector2(0, -125), "lean": -6.0, "head": -12.0, "ff": Vector2(42, G), "fb": Vector2(-48, G), "hf": Vector2(46, -282), "hb": Vector2(-34, -280), "wa": -100.0, "wt": -95.0, "mouth": 3}],
+	"win_cross": ["stand", {"hip": Vector2(0, -123), "lean": -4.0, "head": -8.0, "ff": Vector2(30, G), "fb": Vector2(-36, G), "hf": Vector2(-12, -168), "hb": Vector2(28, -162), "wa": 70.0, "wt": 80.0, "bf": 1.0, "mouth": 3}],
+	"win_point": ["stand", {"hip": Vector2(-2, -122), "lean": -2.0, "head": 10.0, "ff": Vector2(44, G), "fb": Vector2(-44, G), "hf": Vector2(104, -168), "hb": Vector2(-22, -130), "wa": 12.0, "wt": 6.0, "mouth": 3}],
+	"win_hips": ["stand", {"hip": Vector2(0, -123), "lean": -12.0, "head": -16.0, "ff": Vector2(40, G), "fb": Vector2(-40, G), "hf": Vector2(26, -132), "hb": Vector2(-26, -134), "wa": 80.0, "wt": 85.0, "mouth": 3}],
+	"win_salute": ["stand", {"hip": Vector2(2, -123), "lean": -5.0, "head": -10.0, "ff": Vector2(48, G), "fb": Vector2(-40, G), "hf": Vector2(78, -252), "hb": Vector2(-20, -132), "wa": -55.0, "wt": -55.0, "mouth": 3}],
 	"lose": ["stand", {"hip": Vector2(-4, -116), "lean": 24.0, "head": 20.0, "hf": Vector2(30, -110), "hb": Vector2(0, -108), "mouth": 2}],
 	"grabbed": ["stand", {"hip": Vector2(0, -118), "lean": -14.0, "head": -16.0, "hf": Vector2(30, -130), "hb": Vector2(-30, -130), "mouth": 2}],
 
