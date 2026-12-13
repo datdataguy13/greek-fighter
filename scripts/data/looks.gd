@@ -115,10 +115,29 @@ const L := {
 		"arms": "bracer", "arm_col": Color("f0c23a"), "legs": "sandals", "leg_col": Color("f0c23a"),
 		"bulk": 0.88, "scale": 0.98,
 	},
+	"persephone": {
+		"female": true, "skin": Color("f0c4a0"), "hair": Color("3a1e2a"), "hair_style": "long",
+		"headgear": "laurel", "gear_col": Color("f06a9a"), "eye_col": Color("c84a8a"),
+		"outfit": "chiton", "cloth": Color("3a8a4a"), "trim": Color("f06a9a"), "skirt": 0.95,
+		"cape": Color("2a1a3a"), "cape_trim": Color("f06a9a"), "cape_len": 96.0,
+		"weapon": "staff", "weapon_col": Color("ff4a6a"),
+		"arms": "bracer", "arm_col": Color("c9973a"), "legs": "sandals", "leg_col": Color("c9973a"),
+		"bulk": 0.88, "scale": 0.97,
+	},
+	"kronos": {
+		"skin": Color("a89c8c"), "hair": Color("d8d4cc"), "hair_style": "long", "beard": "long", "beard_col": Color("e0dcd4"),
+		"headgear": "crown", "gear_col": Color("6a5a3a"), "crest": Color("f0c23a"), "eye_col": Color("ffb03a"),
+		"outfit": "bare", "skirt_col": Color("3a2e24"), "trim": Color("c9973a"),
+		"cape": Color("2a2030"), "cape_trim": Color("c9973a"), "cape_len": 120.0,
+		"weapon": "scythe", "weapon_col": Color("d9dde6"),
+		"arms": "bracer", "arm_col": Color("6a5a3a"), "metal": Color("6a5a3a"), "legs": "greaves", "leg_col": Color("6a5a3a"),
+		"bulk": 1.36, "scale": 1.16,
+	},
 }
 
 const ORDER := ["zeus", "poseidon", "hades", "athena", "ares", "artemis", "hermes",
-	"achilles", "odysseus", "jason", "atalanta", "heracles", "hippolyta", "medusa", "medea"]
+	"achilles", "odysseus", "jason", "atalanta", "heracles", "hippolyta", "medusa", "medea",
+	"persephone", "kronos"]
 
 
 # Two alternate costumes per fighter, after their classic look (costume 0).
@@ -226,14 +245,37 @@ const COSTUMES := {
 		{"name": "Hecate's Witch", "cloth": Color("1a1a24"), "trim": Color("9cff6a"), "cape": Color("2a1a3a"),
 			"cape_trim": Color("9cff6a"), "gear_col": Color("c8ccd8"), "arm_col": Color("c8ccd8"), "leg_col": Color("c8ccd8")},
 	],
+	"persephone": [
+		{"name": "Queen of Shades", "cloth": Color("2a1e3a"), "trim": Color("b04adf"), "gear_col": Color("8a6ad0"),
+			"cape": Color("120c1c"), "cape_trim": Color("b04adf"), "headgear": "crown", "crest": Color("ff4a6a"),
+			"arm_col": Color("8a8a9a"), "leg_col": Color("8a8a9a")},
+		{"name": "Maiden of Spring", "cloth": Color("f4f1e6"), "trim": Color("7ad05a"), "gear_col": Color("ffd04a"),
+			"cape": Color("7ad05a"), "cape_trim": Color("f4f1e6"), "arm_col": Color("7ad05a"), "leg_col": Color("7ad05a")},
+	],
+	"kronos": [
+		{"name": "Golden Age", "skirt_col": Color("f4f1e6"), "trim": Color("e8c14a"), "gear_col": Color("e8c14a"),
+			"crest": Color("fff3d6"), "cape": Color("c9902a"), "cape_trim": Color("fff3d6"), "metal": Color("e8c14a"),
+			"arm_col": Color("e8c14a"), "leg_col": Color("e8c14a")},
+		{"name": "Lord of Tartarus", "outfit": "armor", "metal": Color("2a2630"), "skirt_col": Color("4a1a1a"), "trim": Color("ff6a2a"),
+			"gear_col": Color("2a2630"), "crest": Color("ff6a2a"), "cape": Color("1a1014"), "cape_trim": Color("ff6a2a"),
+			"pauldron": true, "arm_col": Color("2a2630"), "leg_col": Color("2a2630")},
+	],
 }
-const COSTUME_COUNT := 3
+const COSTUME_COUNT := 3  # the classic look and the two above, open to everyone
+# Two more for each fighter that have to be earned (Progress): Olympian Gold
+# (finish Story Mode as them) and Marble Statue (win a Tournament as them).
+const ALL_COSTUMES := 5
+const EARNED := ["Olympian Gold", "Marble Statue"]
+const _COLOR_KEYS := ["cloth", "skirt_col", "metal", "gear_col", "trim", "cape", "cape_trim", "arm_col", "leg_col",
+	"sash", "belt", "crest", "shield_col"]
 
 static var _dressed := {}
 
 
 # The name of costume `c` (0 is the classic look).
 static func costume_name(id: String, c: int) -> String:
+	if c >= COSTUME_COUNT:
+		return EARNED[c - COSTUME_COUNT]
 	return "Classic" if c == 0 else COSTUMES[id][c - 1]["name"]
 
 
@@ -244,7 +286,7 @@ static func dress(id: String, c: int) -> Dictionary:
 	var key := "%s/%d" % [id, c]
 	if not _dressed.has(key):
 		var look: Dictionary = L[id].duplicate()
-		var changes: Dictionary = COSTUMES[id][c - 1]
+		var changes: Dictionary = COSTUMES[id][c - 1] if c < COSTUME_COUNT else _earned(id, c)
 		for k: String in changes:
 			if k == "name":
 				continue
@@ -254,3 +296,28 @@ static func dress(id: String, c: int) -> Dictionary:
 				look[k] = changes[k]
 		_dressed[key] = look
 	return _dressed[key]
+
+
+# The earned costumes, made from the classic look: everything gilded, or the
+# whole fighter carved in marble.
+static func _earned(id: String, c: int) -> Dictionary:
+	var out := {}
+	var gold := c == COSTUME_COUNT
+	for k: String in _COLOR_KEYS:
+		if L[id].has(k) or k in ["trim", "gear_col"]:
+			var dark: bool = k in ["skirt_col", "cloth", "cape"]
+			if gold:
+				out[k] = Color("b8862a") if dark else Color("f0c23a")
+			else:
+				out[k] = Color("d8d2c6") if dark else Color("ece8e0")
+	if gold:
+		out["trim"] = Color("fff3d6")
+		out["cape_trim"] = Color("fff3d6")
+		if L[id].has("cape"):
+			out["cape"] = Color("c9902a")
+		out["weapon_col"] = Color("f0c23a")
+	else:
+		for k in ["skin", "hair", "beard_col", "weapon_col"]:
+			out[k] = Color("e4e0d8") if k == "skin" else Color("d0cac0")
+		out["eye_col"] = Color("c8c2b8")
+	return out

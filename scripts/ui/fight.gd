@@ -10,24 +10,36 @@ const BAR_X := 120.0
 const BAR_Y := 36.0
 const BAR_H := 30.0
 const PAUSE_ITEMS := ["RESUME", "CONTROLS", "QUIT TO MENU"]
+# On a computer or the Pi the pause menu can also close the game (on the Pi
+# that's the way back to EmulationStation); a browser tab closes itself.
+const EXIT_ITEMS := ["EXIT GAME", "EXIT TO EMULATIONSTATION"]
 const OVER_ITEMS := ["REMATCH", "CHANGE FIGHTERS", "MAIN MENU"]
 const CONTINUE_SECS := 10
+# The round after a draw that couldn't decide the match.
+const TIEBREAK_LINES := ["READY AGAIN?", "HUNGRY FOR MORE?", "ONCE MORE, WITH FEELING", "THE GODS DEMAND MORE",
+	"NO TIES ON OLYMPUS", "SECOND HELPINGS?", "AGAIN! AGAIN!", "THE CROWD WANTS BLOOD"]
 
 # The sound layered on a special or super hit, by the attacker's element.
 const ELEMENT_SFX := {"lightning": "zap", "water": "splash", "soulfire": "ghost", "divine": "chime",
 	"fire": "crackle", "moon": "chime", "wind": "wind", "bronze": "metal", "earth": "rumble",
-	"stone": "grind", "witchfire": "crackle"}
+	"stone": "grind", "witchfire": "crackle", "flora": "wind", "time": "chime"}
 # Projectiles: the sound when thrown, when a delayed one strikes, and when a
 # falling one hits the ground. A delayed strike's throw plays "charge".
 const PROJ_SFX := {"bolt": "thunder_small", "wave": "wave", "bigwave": "wave", "soul": "ghost",
 	"spear": "wind", "arrow": "twang", "megarrow": "twang", "moonbeam": "chime", "caduceus": "spin",
 	"axe": "spin", "apple": "bloop", "boulder": "wind", "venom": "spit", "potion": "bloop",
-	"horse": "rumble", "argo": "wave", "chariot": "fire"}
+	"horse": "rumble", "argo": "wave", "chariot": "fire", "sickle": "spin", "pomegranate": "bloop",
+	"roar": "roar", "mud": "splash", "hellfire": "fire"}
 const STRIKE_SFX := {"skybolt": "thunder", "megabolt": "thunder", "hands": "ghost", "pillar": "fire",
-	"spartoi": "rumble", "flames": "fire"}
-const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "venom": "spit", "arrow": "land"}
+	"spartoi": "rumble", "flames": "fire", "thorns": "crackle", "bloom": "crackle", "serpent": "spit"}
+const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "venom": "spit", "arrow": "land", "mud": "splash"}
 # Arenas with an audience that cheers a knockout.
 const CROWDS := ["olympia", "troy"]
+# Arena hazards (Arena): the sound as each one strikes, and a god's arrival.
+const HAZARD_SFX := {"skybolt": "thunder", "hands": "ghost", "flames": "fire", "volley": "twang", "birds": "caw",
+	"minotaur": "rumble", "boulder": "wind", "discus": "spin", "bigwave": "wave"}
+const GOD_SFX := {"zeus": "thunder", "poseidon": "wave", "hermes": "wind", "ares": "fire",
+	"athena": "chime", "apollo": "charge", "hades": "ghost"}
 
 var game: Game
 var sim: FightSim
@@ -52,6 +64,7 @@ var super_name := ""
 var rng := RandomNumberGenerator.new()
 var story := false
 var over_items: Array = OVER_ITEMS
+var tiebreak_line := ""
 var gave_up := -1  # frames since the continue countdown ran out
 # The face-off before the first round: [[side, line], ...] (Banter.faceoff).
 var talk: Array = []
@@ -60,6 +73,17 @@ var talk_t := 0
 # A line each fighter is saying mid-fight: {"text", "t", "life"}.
 var barks := [{}, {}]
 var voice_cool := [0, 0]
+var mode := "2p"
+var training := false
+var trainer: Training
+var labour := false
+var tour := false
+var pause_items: Array = PAUSE_ITEMS.duplicate()
+var over_note := ""       # a line under the winner's quote (labours, tournaments)
+# A god's or a hazard's announcement: {"text", "col", "t", "big"}.
+var announce := {}
+var hazard_side := 0      # where a charging hazard will come in from (-1 left, 1 right)
+var perfects := [0, 0]    # rounds won without being touched, this match
 
 # The Pi build draws the stage, the shadows (and super-move dimming) and each
 # fighter on their own Layers, below this node's effects and HUD. Each tick
@@ -76,18 +100,33 @@ var _off := Vector2.ZERO
 
 func _ready() -> void:
 	var s: Dictionary = game.session
-	story = s["mode"] == "story"
+	mode = s["mode"]
+	story = mode == "story"
+	training = mode == "training"
+	labour = mode == "labours"
+	tour = mode == "tournament"
 	if story:
 		Story.setup_fight(s)
+	elif labour:
+		Labours.setup_fight(s)
 	stage_id = s["stage"]
 	Music.play(stage_id)
-	var cs: Array = s.get("costumes", [0, 0])
-	sim = FightSim.new(Roster.dressed(s["ids"][0], cs[0]), Roster.dressed(s["ids"][1], cs[1]))
 	rng.randomize()
-	if s["mode"] == "cpu" or story:
+	_new_sim()
+	if mode == "cpu" or story or labour:
 		cpus[1] = Cpu.new(rng.randi(), s["level"])
-	elif s["mode"] == "watch":
+	elif mode == "watch":
 		cpus = [Cpu.new(rng.randi(), s["level"]), Cpu.new(rng.randi(), s["level"])]
+	elif tour:
+		for i in 2:
+			if s["sides_cpu"][i]:
+				cpus[i] = Cpu.new(rng.randi(), s["level"])
+	elif training:
+		trainer = Training.new(rng.randi(), s["level"])
+		pause_items = []
+	if not OS.has_feature("web") and not training:
+		pause_items.append(EXIT_ITEMS[1] if Controls.pi else EXIT_ITEMS[0])
+	Input.joy_connection_changed.connect(_on_pad_changed)
 	if not UI.AA:
 		stage_layer = _layer(-4, func(ci: CanvasItem) -> void: StageArt.draw(ci, stage_id, _stage_cam, time))
 		stage_layer.part = "stage"
@@ -109,10 +148,41 @@ func _ready() -> void:
 		portraits.append(p)
 	for i in 2:
 		views[i].update(sim.f[i], sim, 0.0)
-	if not story and not OS.has_environment("GF_NO_TALK"):
+	var first_rider: bool = not labour or s["labour"]["step"] == 0
+	if not story and not training and first_rider and not OS.has_environment("GF_NO_TALK"):
 		talk = Banter.faceoff(sim.f[0].def["id"], sim.f[1].def["id"], rng)
+		var scripted: Array = Labours.LIST[s["labour"]["idx"]].get("talk", []) if labour else []
+		if not scripted.is_empty():
+			talk = scripted[rng.randi() % scripted.size()].duplicate()
 	if not UI.AA:
 		_update_layers()
+
+
+# A fresh match between the session's two fighters, under this mode's rules.
+func _new_sim() -> void:
+	var s: Dictionary = game.session
+	var cs: Array = s.get("costumes", [0, 0])
+	var defs := [Roster.dressed(s["ids"][0], cs[0]), Roster.dressed(s["ids"][1], cs[1])]
+	var rules := {"seed": rng.randi(), "stage": stage_id}
+	if training:
+		var full: bool = trainer.full_meter if trainer != null else true
+		rules.merge({"training": true, "meter_full": [full, full]})
+	elif labour:
+		defs[1] = Labours.opp_def(s, defs[1])
+		rules.merge(Labours.rules(s), true)
+	else:
+		rules.merge({"gods": Progress.option("gods"), "hazards": Progress.option("hazards")})
+	if sim != null:
+		sim.dispose()
+	sim = FightSim.new(defs[0], defs[1], rules)
+
+
+# A human player's controller went away mid-fight: stop until it's back.
+func _on_pad_changed(device: int, connected: bool) -> void:
+	if connected or device > 1 or cpus[device] != null or paused or sim.phase == FightSim.Phase.OVER:
+		return
+	paused = true
+	menu_sel = 0
 
 
 func _layer(z: int, paint: Callable) -> Layer:
@@ -128,6 +198,8 @@ func _exit_tree() -> void:
 
 
 func _label(i: int) -> String:
+	if training and i == 1:
+		return "DUMMY"
 	return "CPU" if cpus[i] != null else "P%d" % (i + 1)
 
 
@@ -168,7 +240,10 @@ func _step(delta: float) -> void:
 			queue_redraw()
 			return
 	if paused:
-		_menu(PAUSE_ITEMS)
+		if training:
+			_training_menu()
+		else:
+			_menu(pause_items)
 		queue_redraw()
 		return
 	if talk_i < talk.size():
@@ -181,8 +256,13 @@ func _step(delta: float) -> void:
 	if not slow or half_step:
 		var in0: int = cpus[0].think(sim, 0) if cpus[0] != null else Controls.read(0)
 		var in1: int = cpus[1].think(sim, 1) if cpus[1] != null else Controls.read(1)
+		if training:
+			in1 = trainer.dummy_input(sim, 1)
+			trainer.record_input(in0)
 		sim.step(in0, in1)
 		_handle_events()
+		if training:
+			trainer.after_step(sim)
 		if sim.f.size() == 2:
 			for i in 2:
 				views[i].update(sim.f[i], sim, time)
@@ -191,6 +271,10 @@ func _step(delta: float) -> void:
 	var target := clampf((sim.f[0].x + sim.f[1].x) * 0.5 - UI.W * 0.5, 0.0, FightSim.STAGE_W - UI.W)
 	cam_x = lerpf(cam_x, target, 0.18)
 	shake *= 0.84
+	if not announce.is_empty():
+		announce["t"] += 1
+		if announce["t"] > announce["life"]:
+			announce = {}
 	ko_flash = maxf(0.0, ko_flash - 0.06)
 	for i in range(fx.size() - 1, -1, -1):
 		fx[i]["t"] += 1
@@ -232,7 +316,7 @@ func _faceoff() -> void:
 	var text: String = talk[talk_i][1]
 	if talk_t == 1:
 		var who: int = talk[talk_i][0]
-		Sfx.voice(who, "v_hup", sim.f[who].def["voice"], -14.0)
+		_say(who, "v_hup", -14.0)
 	if talk_t > _talk_frames(text) or (talk_t > 12 and Controls.confirm()):
 		talk_i += 1
 		talk_t = 0
@@ -259,7 +343,7 @@ func _cues() -> void:
 				return
 			var w := sim.f[sim.round_winner]
 			if t == 92:
-				Sfx.voice(w.idx, "v_win", w.def["voice"], -7.0)
+				_say(w.idx, "v_win", -7.0)
 				var ratio := float(w.hp) / w.max_hp
 				if w.hp == w.max_hp:
 					_bark(w.idx, Banter.line(w.def["id"], "perfect"))
@@ -267,6 +351,7 @@ func _cues() -> void:
 					_bark(w.idx, Banter.line(w.def["id"], "comeback"))
 			elif t == 100 and w.hp == w.max_hp:
 				Sfx.play("st_perfect", -6.0)
+				perfects[w.idx] += 1
 
 
 func _bark(who: int, text: String, life: int = 150) -> void:
@@ -279,13 +364,66 @@ func _voice(who: int, sound: String, chance: float = 1.0, cool: int = 18, volume
 	if voice_cool[who] > 0 or rng.randf() > chance:
 		return
 	voice_cool[who] = cool
-	Sfx.voice(who, sound, sim.f[who].def["voice"], volume_db)
+	_say(who, sound, volume_db)
+
+
+# A fighter's voice; beasts roar instead of shouting, laughing or talking.
+func _say(who: int, sound: String, volume_db: float) -> void:
+	var def: Dictionary = sim.f[who].def
+	if def.get("beast", false) and sound in ["v_hup", "v_yell", "v_win", "v_ko"]:
+		sound = "roar"
+		volume_db -= 2.0
+	Sfx.voice(who, sound, def["voice"], volume_db)
+
+
+func _announce(text: String, col: Color, life: int, big: bool) -> void:
+	announce = {"text": text, "col": col, "t": 0, "life": life, "big": big}
 
 
 func _handle_events() -> void:
 	for e in sim.events:
 		var who: int = e["who"]
+		if training:
+			trainer.on_event(e)
 		match e["t"]:
+			"hit" when e.get("hazard", false):
+				views[who].hit_flash()
+				_add_fx("spark", e["x"], e["y"], 16, {"size": 1.5})
+				shake = maxf(shake, 12.0)
+				Sfx.play("hit_heavy", -5.0)
+				if sim.f[who].hp > 0:
+					_voice(who, "v_hurt", 1.0, 24)
+			"god":
+				var g: Dictionary = Arena.GODS[e["id"]]
+				if e["stage"] == "warn":
+					_announce(g["warn"], g["col"], Arena.WARN, false)
+					Sfx.play("rumble", -12.0, 1.2)
+				elif e["stage"] == "act":
+					_announce(g["act"], g["col"], 100, true)
+					Sfx.play(GOD_SFX[e["id"]], -5.0)
+					Sfx.play("st_round", -12.0, 1.3)
+					shake = maxf(shake, 8.0)
+					if e["id"] in ["athena", "apollo"]:
+						for i in 2:
+							_add_fx("elem", sim.f[i].x, -150.0 * sim.f[i].sz, 30, {"elem": "divine", "size": 1.3})
+			"hazard":
+				hazard_side = e["side"]
+				_announce(Arena.HAZARD_WARN[e["kind"]], Color("ff9a5a"), 80, false)
+				Sfx.play("gong", -10.0, 1.5)
+				if e["kind"] == "minotaur":
+					Sfx.play("v_yell", -6.0, 0.45)
+				elif e["kind"] == "birds":
+					Sfx.play("caw", -6.0)
+			"wall":
+				views[who].hit_flash()
+				_add_fx("spark", e["x"], e["y"], 18, {"size": 1.6})
+				_add_fx("word", e["x"], e["y"] - 80.0, 40, {"word": "CRASH!", "col": Color("ff9a2e"), "rot": rng.randf_range(-0.2, 0.2)})
+				shake = maxf(shake, 16.0)
+				Sfx.play("hit_heavy", -4.0)
+				Sfx.play("grind", -8.0)
+				combos[1 - who] = {"n": sim.f[who].combo, "dmg": sim.f[who].combo_dmg, "t": 100}
+			"refill":
+				_add_fx("ring", e["x"], -150.0, 18, {"col": Color("7fe07f")})
 			"hit":
 				views[who].hit_flash()
 				var power: float = e["power"]
@@ -342,7 +480,10 @@ func _handle_events() -> void:
 					Sfx.play(PROJ_SFX.get(kind, "proj"), -7.0)
 			"strike":
 				shake = maxf(shake, 7.0)
-				Sfx.play(STRIKE_SFX.get(e["kind"], "zap"), -5.0)
+				if who < 0:
+					Sfx.play(HAZARD_SFX.get(e["kind"], "zap"), -5.0)
+				else:
+					Sfx.play(STRIKE_SFX.get(e["kind"], "zap"), -5.0)
 			"jump":
 				_add_fx("dust", e["x"], 0.0, 14)
 				Sfx.play("jump", -14.0)
@@ -367,6 +508,9 @@ func _handle_events() -> void:
 					Sfx.play("block", -10.0, 0.7)
 			"grab":
 				Sfx.play("whoosh", -6.0, 0.7)
+			"round":
+				if sim.tiebreak:
+					tiebreak_line = TIEBREAK_LINES[rng.randi() % TIEBREAK_LINES.size()]
 			"super":
 				super_name = e["name"]
 				Sfx.play("super", -4.0)
@@ -397,11 +541,46 @@ func _handle_events() -> void:
 					Music.play("victory")
 				else:
 					Music.stop()
-				if story and e["winner"] == 0:
-					var last: bool = game.session["story"]["idx"] == Story.FIGHTS - 1
-					over_items = ["SEE THE ENDING" if last else "NEXT FIGHT", "MAIN MENU"]
-				elif story:
-					over_items = ["CONTINUE", "GIVE UP"]
+				_match_over(e["winner"])
+
+
+# The end of a match: what's recorded, and what can be done next.
+func _match_over(winner: int) -> void:
+	Progress.record_fight()
+	var s: Dictionary = game.session
+	if story and winner == 0:
+		var st: Dictionary = s["story"]
+		var f := Story.fight(s)
+		if not st.has("log"):
+			st["log"] = []
+		st["log"].append({"opp": f["opp"], "stage": f["stage"], "kind": f["kind"], "rounds": [sim.f[0].wins, sim.f[1].wins],
+			"hp": float(sim.f[0].hp) / sim.f[0].max_hp, "perfect": perfects[0], "tries": st["tries"]})
+		var last: bool = st["idx"] == Story.FIGHTS - 1
+		over_items = ["SEE THE ENDING" if last else "NEXT FIGHT", "MAIN MENU"]
+	elif story:
+		over_items = ["CONTINUE", "GIVE UP"]
+	elif labour:
+		var l: Dictionary = Labours.LIST[s["labour"]["idx"]]
+		if winner == 0:
+			var riders := Labours.opponents(s["labour"]["idx"]).size()
+			var step: int = s["labour"]["step"]
+			if Labours.won(s, sim.f[0].hp) == "next":
+				over_note = "RIDER %d OF %d DOWN!  YOUR WOUNDS CARRY OVER." % [step + 1, riders]
+				over_items = ["NEXT RIDER", "LABOURS"]
+			else:
+				over_note = "LABOUR COMPLETE:  " + String(l["name"]).to_upper()
+				over_items = ["HEAR THE SONG", "LABOURS"] if s.has("pending_chronicle") else ["LABOURS", "MAIN MENU"]
+		else:
+			over_note = "THE LABOUR IS NOT DONE YET."
+			over_items = ["TRY AGAIN", "LABOURS"]
+	elif tour:
+		if winner >= 0:
+			var side: Dictionary = Tournament.entrant(s, winner)
+			over_note = "%s GOES THROUGH!" % String(side["name"]).to_upper()
+			over_items = ["NEXT MATCH"]
+		else:
+			over_note = "A DRAW!  THE CROWD DEMANDS A REMATCH."
+			over_items = ["REMATCH"]
 
 
 func _menu(items: Array) -> void:
@@ -420,7 +599,26 @@ func _menu(items: Array) -> void:
 			controls.closed.connect(_close_controls)
 			add_child(controls)
 		"NEXT FIGHT", "SEE THE ENDING":
-			game.goto("ending" if Story.advance(game.session) else "versus")
+			if Story.advance(game.session):
+				_finish_story()
+				game.goto("ending")
+			else:
+				game.goto("versus")
+		"NEXT RIDER":
+			game.goto("fight")
+		"TRY AGAIN":
+			Labours.retry(game.session)
+			game.goto("fight")
+		"LABOURS":
+			game.goto("labours")
+		"HEAR THE SONG":
+			game.session["after_chronicle"] = "labours"
+			game.goto("chronicle")
+		"NEXT MATCH":
+			Tournament.record(game.session, sim.match_winner)
+			game.goto("tournament")
+		"EXIT GAME", "EXIT TO EMULATIONSTATION":
+			get_tree().quit()
 		"CONTINUE":
 			Story.use_continue(game.session)
 			game.goto("fight")
@@ -437,6 +635,47 @@ func _menu(items: Array) -> void:
 func _close_controls() -> void:
 	controls.queue_free()
 	controls = null
+
+
+# The journey is over: unlocks, and the chronicle of it.
+func _finish_story() -> void:
+	var s: Dictionary = game.session
+	var st: Dictionary = s["story"]
+	Progress.record_story(st["me"])
+	var song := Chronicle.story(st["me"], st.get("log", []), st["continues"])
+	Progress.add_chronicle(song["title"], song["lines"])
+	s["pending_chronicle"] = song
+	s["after_chronicle"] = "title"
+
+
+func _training_menu() -> void:
+	var d := Controls.menu_dir()
+	if d.y != 0:
+		menu_sel = posmod(menu_sel + d.y, Training.ITEMS.size())
+		Sfx.play("move")
+	if d.x != 0:
+		if trainer.choose(menu_sel, d.x, sim) == "":
+			Sfx.play("move")
+		return
+	if not Controls.confirm():
+		return
+	Sfx.play("ok")
+	match trainer.choose(menu_sel, 0, sim):
+		"RESUME":
+			paused = false
+		"RESET POSITIONS":
+			_new_sim()
+			for i in 2:
+				views[i].update(sim.f[i], sim, time)
+			paused = false
+		"CONTROLS":
+			controls = ControlsScreen.new()
+			controls.closed.connect(_close_controls)
+			add_child(controls)
+		"CHANGE FIGHTERS":
+			game.goto("select")
+		"MAIN MENU":
+			game.goto("title")
 
 
 # Story mode: after a loss the player has a few seconds to choose to continue.
@@ -513,6 +752,11 @@ func _draw() -> void:
 	PerfLog.parts["fighters"] += t2 - t1
 	for p in sim.projs:
 		Fx.projectile(self, p, _screen(p["x"], p["y"], off), FLOOR, time)
+	for st in sim.arena.strikes:
+		# A charge from off-screen is announced at the screen's edge instead.
+		if st["delay"] <= 0 or st["warn_x"]:
+			Fx.projectile(self, st, _screen(st["x"], st["y"], off), FLOOR, time)
+	_draw_arena(off)
 	for e in fx:
 		var pos := _screen(e["wx"], e["wy"], off)
 		e["x"] = pos.x
@@ -525,6 +769,8 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, UI.W, UI.H), Color(1, 1, 1, ko_flash * 0.8))
 
 	_draw_hud()
+	if training:
+		trainer.draw(self, sim, cam_x - off.x, FLOOR + off.y)
 	if talk_i < talk.size():
 		UI.centered(self, 700, "%s: SKIP" % Controls.ok_label(), 20, Color("9aa4c0"))
 	else:
@@ -592,7 +838,7 @@ func _draw_hud() -> void:
 		var name_w := UI.width(f.def["name"].to_upper(), 30)
 		var tag_x := x + name_w + 14.0 if i == 0 else x + BAR_W - name_w - 14.0 - UI.width(_label(i), 22)
 		UI.text(self, Vector2(tag_x, BAR_Y + BAR_H + 32), _label(i), 22, UI.P_COL[i].lightened(0.3))
-		for w in FightSim.WINS_NEEDED:
+		for w in mini(sim.wins_needed[i], 4):
 			var wx := (UI.W * 0.5 - 86.0 - w * 30.0) if i == 0 else (UI.W * 0.5 + 86.0 + w * 30.0)
 			draw_circle(Vector2(wx, BAR_Y + BAR_H + 22), 11.0, UI.INK, true, -1.0, UI.AA)
 			draw_circle(Vector2(wx, BAR_Y + BAR_H + 22), 7.5, UI.GOLD if f.wins > w else Color("4a4458"), true, -1.0, UI.AA)
@@ -622,7 +868,9 @@ func _draw_hud() -> void:
 	draw_circle(tc, 44.0, Color("2a3350"), true, -1.0, UI.AA)
 	draw_arc(tc, 44.0, 0.0, TAU, 40, UI.GOLD, 4.0, UI.AA)
 	var secs := sim.seconds_left()
-	UI.text(self, Vector2(tc.x - 60, tc.y + 22), "%02d" % secs, 58, UI.RED if secs <= 10 else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 120)
+	var clock := "--" if training else "%02d" % secs
+	UI.text(self, Vector2(tc.x - 60, tc.y + 22), clock, 58, UI.RED if secs <= 10 and not training else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 120)
+	_draw_blessings(tc + Vector2(0, 74))
 
 
 func _big(text: String, y: float, size: int, col: Color, pop_t: int) -> void:
@@ -637,8 +885,12 @@ func _draw_banner() -> void:
 	var t := sim.phase_t
 	match sim.phase:
 		FightSim.Phase.INTRO:
-			if t < 70:
-				var final := sim.f[0].wins == FightSim.WINS_NEEDED - 1 and sim.f[1].wins == FightSim.WINS_NEEDED - 1
+			if t < 70 and sim.tiebreak:
+				# A draw couldn't settle it, so they go again.
+				_big(tiebreak_line, 360, 104, UI.GOLD, t)
+				_big("ROUND %d" % sim.round_no, 450, 60, UI.CREAM, t - 8)
+			elif t < 70:
+				var final: bool = sim.f[0].wins == sim.wins_needed[0] - 1 and sim.f[1].wins == sim.wins_needed[1] - 1
 				_big("FINAL ROUND" if final else "ROUND %d" % sim.round_no, 360, 130, UI.CREAM, t)
 			else:
 				_big("FIGHT!", 370, 190, UI.GOLD, t - 70)
@@ -653,6 +905,8 @@ func _draw_banner() -> void:
 					_big("DOUBLE K.O.!" if sim.round_winner < 0 else "K.O.!", 380, 220, UI.RED, t)
 			elif sim.round_winner < 0:
 				_big("DRAW", 370, 170, UI.CREAM, t - 90)
+				if not sim.draw_counted:
+					_big("NOBODY SCORES. GO AGAIN!", 460, 56, UI.GOLD, t - 100)
 			else:
 				var w := sim.f[sim.round_winner]
 				_big(w.def["name"].to_upper() + " WINS", 350, 130, UI.GOLD, t - 90)
@@ -721,20 +975,89 @@ static func _with_buttons(text: String, names: Dictionary) -> String:
 	return text
 
 
-func _draw_menu_items(items: Array, y: float) -> void:
+func _draw_menu_items(items: Array, y: float, gap := 50.0) -> void:
 	for i in items.size():
 		var sel := i == menu_sel
-		UI.text(self, Vector2(0, y + i * 50.0), ("> %s <" % items[i]) if sel else items[i], 44 if sel else 36,
+		var big := 44 if gap >= 50.0 else 38
+		UI.text(self, Vector2(0, y + i * gap), ("> %s <" % items[i]) if sel else items[i], big if sel else big - 8,
 			UI.GOLD if sel else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, UI.W)
+
+
+func _draw_training_menu() -> void:
+	UI.centered(self, 92, "TRAINING", 80, UI.GOLD)
+	for i in Training.ITEMS.size():
+		var on := i == menu_sel
+		var text := trainer.label(i)
+		UI.text(self, Vector2(0, 160 + i * 44.0), ("> %s <" % text) if on and not text.contains("<") else text,
+			40 if on else 32, UI.GOLD if on else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, UI.W)
+	UI.centered(self, 640, "THE DUMMY'S HEALTH REFILLS AFTER EACH COMBO.  HITBOXES: BLUE = BODY, RED = ATTACK, ORANGE = PROJECTILE.", 18, Color("9aa4c0"))
+	UI.centered(self, 690, "UP / DOWN: CHOOSE     LEFT / RIGHT: CHANGE     %s: SELECT     %s: RESUME" % [Controls.ok_label(), Controls.back_label()], 18, Color("9aa4c0"))
+
+
+# Gods and hazards: the flooded floor, Ares' red rage, charges coming in from
+# the edge of the screen, and what the gods are announcing.
+func _draw_arena(off: Vector2) -> void:
+	var ar := sim.arena
+	if ar.slick > 0:
+		var pts := PackedVector2Array()
+		for k in 33:
+			var x := k * UI.W / 32.0
+			pts.append(Vector2(x, FLOOR - 14.0 + sin(time * 3.0 + (x + cam_x) * 0.03) * 5.0 + off.y))
+		pts.append(Vector2(UI.W, UI.H))
+		pts.append(Vector2(0, UI.H))
+		draw_colored_polygon(pts, Color(0.25, 0.6, 0.95, 0.38))
+		draw_polyline(pts.slice(0, 33), Color(0.85, 0.95, 1.0, 0.8), 3.0)
+	if ar.rage > 0:
+		var a := 0.16 + 0.08 * sin(time * 8.0)
+		for k in 4:
+			var w := 60.0 - k * 14.0
+			draw_rect(Rect2(0, 0, w, UI.H), Color(0.9, 0.1, 0.05, a * 0.5))
+			draw_rect(Rect2(UI.W - w, 0, w, UI.H), Color(0.9, 0.1, 0.05, a * 0.5))
+	for st in ar.strikes:
+		if st["delay"] > 0 and not st["warn_x"] and fposmod(time, 0.3) < 0.2:
+			var left: bool = st["x"] < cam_x + UI.W * 0.5
+			var y: float = FLOOR + (st["y"] if st["anchor"] == "" else -st["h"] * 0.5)
+			var x := 40.0 if left else UI.W - 40.0
+			var d := 1.0 if left else -1.0
+			draw_colored_polygon(PackedVector2Array([Vector2(x - d * 24.0, y - 34), Vector2(x + d * 30.0, y), Vector2(x - d * 24.0, y + 34)]), Color("ff5a2a"))
+			draw_polyline(PackedVector2Array([Vector2(x - d * 24.0, y - 34), Vector2(x + d * 30.0, y), Vector2(x - d * 24.0, y + 34), Vector2(x - d * 24.0, y - 34)]), UI.INK, 4.0)
+	if not announce.is_empty() and talk_i >= talk.size():
+		var t: int = announce["t"]
+		if announce["big"]:
+			if t < 80:
+				_big(announce["text"], 250, 64, announce["col"], t)
+		elif fposmod(time, 0.5) < 0.38:
+			UI.centered(self, 196, announce["text"], 36, announce["col"])
+
+
+# Under the timer: which god's blessing (or curse) is on, and for how long.
+func _draw_blessings(at: Vector2) -> void:
+	var ar := sim.arena
+	var list := []
+	if ar.slick > 0 and ar.slick < Arena.EFFECT + 1:
+		list.append(["FLOOD", Color("3fa8f0"), ar.slick])
+	if ar.haste > 0:
+		list.append(["HASTE", Color("c8f0e0"), ar.haste])
+	if ar.rage > 0:
+		list.append(["RAGE", Color("f2502e"), ar.rage])
+	for k in list.size():
+		var y := at.y + k * 30.0
+		var w := 120.0
+		draw_rect(Rect2(at.x - w * 0.5 - 3, y - 3, w + 6, 26), UI.INK)
+		draw_rect(Rect2(at.x - w * 0.5, y, w * float(list[k][2]) / Arena.EFFECT, 20), Color(list[k][1], 0.85))
+		UI.text(self, Vector2(at.x - w * 0.5, y + 18), list[k][0], 20, UI.INK if list[k][0] == "HASTE" else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, w, 0)
 
 
 func _draw_pause() -> void:
 	draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.03, 0.02, 0.08, 0.82))
+	if training:
+		_draw_training_menu()
+		return
 	UI.centered(self, 100, "PAUSED", 90, UI.GOLD)
 	_move_list(0, 70, 170)
 	_move_list(1, 690, 170)
 	UI.centered(self, 530, "PUNCH > KICK > HEAVY CHAINS INTO A COMBO.  HOLD BACK TO BLOCK.  THROWS BEAT BLOCKING.", 20, Color("9aa4c0"))
-	_draw_menu_items(PAUSE_ITEMS, 580)
+	_draw_menu_items(pause_items, 572, 40.0)
 	UI.centered(self, 710, "%s OR START: CHOOSE     %s OR SELECT: RESUME     SELECT + START: QUIT GAME" % [Controls.ok_label(), Controls.back_label()], 18, Color("9aa4c0"))
 
 
@@ -756,6 +1079,8 @@ func _draw_over() -> void:
 		return
 	if sim.match_winner < 0:
 		UI.centered(self, 230, "DRAW GAME", 130, UI.CREAM)
+		if over_note != "":
+			UI.centered(self, 410, over_note, 30, Color("9ad0ff"))
 	else:
 		var w: Dictionary = sim.f[sim.match_winner].def
 		UI.centered(self, 210, w["name"].to_upper() + " WINS!", 130, UI.GOLD)
@@ -766,5 +1091,7 @@ func _draw_over() -> void:
 			UI.centered(self, 410, "%s:  \"%s\"" % [sim.f[1].def["name"].to_upper(), Story.after(game.session)], 30, Color("9ad0ff"))
 		elif story:
 			UI.centered(self, 410, "FIGHT %d OF %d WON" % [game.session["story"]["idx"] + 1, Story.FIGHTS], 30, Color("9ad0ff"))
+		elif over_note != "":
+			UI.centered(self, 410, over_note, 30, Color("9ad0ff"))
 	if over_t > 50:
 		_draw_menu_items(over_items, 470)

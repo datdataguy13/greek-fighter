@@ -7,7 +7,7 @@ extends Node2D
 # three costumes on the big preview, and a second press locks it in. The
 # last tile is RANDOM: it picks a fighter and a costume when it is chosen.
 
-const COLS := 8
+const COLS := 9
 const TILE := 96.0
 const GAP := 12.0
 const GRID_Y := 486.0
@@ -22,6 +22,10 @@ var time := 0.0
 var done_t := 0
 var tiles: Array[Portrait] = []
 var story := false
+var solo := false     # story and the labours: player 1 picks only their own fighter
+var labours := false
+var locked_note := 0  # frames left showing why a fighter can't be picked
+var level_flash := 0.0   # the difficulty badge lights up when it changes
 var rng := RandomNumberGenerator.new()
 var tick := 0
 
@@ -37,6 +41,8 @@ func _ready() -> void:
 	defs = Roster.all()
 	rng.randomize()
 	story = game.session["mode"] == "story"
+	labours = game.session["mode"] == "labours"
+	solo = story or labours
 	Music.play("select")
 	for i in 2:
 		for k in defs.size():
@@ -48,7 +54,11 @@ func _ready() -> void:
 		p.position = _tile_pos(k)
 		p.zoom = 1.3
 		p.bg = Color("3a4468")
-		p.set_look(defs[k]["look"])
+		var open := Progress.fighter_unlocked(defs[k]["id"])
+		p.set_look(defs[k]["look"] if open else {})
+		if not open:
+			p.bg = Color("23283c")
+			p.mark = "?"
 		add_child(p)
 		tiles.append(p)
 	if layered:
@@ -69,14 +79,15 @@ func _driver(i: int) -> int:
 		return i
 	if i == 0:
 		return 0
-	if story:
+	if solo:
 		return -1
 	return 0 if locked[0] else -1
 
 
 func _physics_process(delta: float) -> void:
 	time += delta
-	if locked[0] and (locked[1] or story):
+	locked_note = maxi(0, locked_note - 1)
+	if locked[0] and (locked[1] or solo):
 		done_t += 1
 		if done_t > 40:
 			game.session["ids"] = [defs[cur[0]]["id"], defs[cur[1]]["id"]]
@@ -86,11 +97,23 @@ func _physics_process(delta: float) -> void:
 				rng.randomize()
 				Story.begin(game.session, rng)
 				game.goto("story_intro")
+			elif labours:
+				game.session.erase("labour")
+				Labours.begin(game.session, 0)
+				game.goto("labours")
 			else:
 				game.goto("stage")
 		_place_layers()
 		queue_redraw()
 		return
+	# SPECIAL changes how hard the CPU fights, from either controller.
+	if _vs_cpu() and (Controls.just(0, "s") or Controls.just(1, "s")):
+		var idx := posmod(int(game.session["level_idx"]) + 1, Game.LEVELS.size())
+		game.session["level_idx"] = idx
+		game.session["level"] = Game.LEVELS[idx][1]
+		level_flash = 1.0
+		Sfx.play("move")
+	level_flash = maxf(0.0, level_flash - delta * 2.5)
 	for i in [1, 0]:
 		var pad := _driver(i)
 		if pad < 0:
@@ -125,9 +148,17 @@ func _physics_process(delta: float) -> void:
 			Sfx.play("move")
 		if Controls.confirm(pad):
 			Sfx.play("ok")
+			if cur[i] < defs.size() and not Progress.fighter_unlocked(defs[cur[i]]["id"]):
+				Sfx.play("back")
+				locked_note = 150
+				continue
 			if cur[i] == defs.size():
 				# RANDOM leaves the outfit to the Fates as well.
-				cur[i] = rng.randi() % defs.size()
+				var open := []
+				for k in defs.size():
+					if Progress.fighter_unlocked(defs[k]["id"]):
+						open.append(k)
+				cur[i] = open[rng.randi() % open.size()]
 				costume[i] = _free_costume(i, rng.randi() % Looks.COSTUME_COUNT, 1)
 				locked[i] = true
 				if game.session["mode"] != "2p":
@@ -147,21 +178,42 @@ func _physics_process(delta: float) -> void:
 
 
 # Costume `c` (wrapped around), or the next one along in direction `step`
-# if the other side has already locked in the same fighter in it, so a
-# mirror match never has two identical fighters.
+# if it hasn't been earned yet (Progress), or if the other side has already
+# locked in the same fighter in it, so a mirror match never has two
+# identical fighters.
+# Whether there's a CPU to set the difficulty for (everything but 2 player versus).
+func _vs_cpu() -> bool:
+	return game.session["mode"] != "2p"
+
+
+# The CPU's difficulty, top right, and which button changes it.
+func _draw_level() -> void:
+	var name: String = Game.LEVELS[game.session["level_idx"]][0]
+	var col: Color = [Color("8ad06a"), UI.GOLD, Color("ff6a4a")][game.session["level_idx"]]
+	var r := Rect2(UI.W - 214, 14, 196, 58)
+	draw_rect(r, Color(0.06, 0.05, 0.1, 0.75))
+	draw_rect(r, col.lerp(Color.WHITE, level_flash * 0.6), false, 3.0 + level_flash * 3.0)
+	UI.text(self, Vector2(r.position.x, 38), "CPU: " + name, 26, col.lerp(Color.WHITE, level_flash), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 4)
+	UI.text(self, Vector2(r.position.x, 62), "SPECIAL  %s  = CHANGE" % Controls.attack_label(0, "s"), 16, Color("c8d0e8"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
+
+
 func _free_costume(i: int, c: int, step: int) -> int:
-	c = posmod(c, Looks.COSTUME_COUNT)
 	var j := 1 - i
-	if locked[j] and cur[j] == cur[i] and costume[j] == c:
-		c = posmod(c + step, Looks.COSTUME_COUNT)
-	return c
+	var id: String = defs[cur[i]]["id"] if cur[i] < defs.size() else ""
+	for tries in Looks.ALL_COSTUMES:
+		c = posmod(c, Looks.ALL_COSTUMES)
+		var taken: bool = locked[j] and cur[j] == cur[i] and costume[j] == c
+		if not taken and (id == "" or Progress.costume_unlocked(id, c)):
+			return c
+		c += step
+	return 0
 
 
 # Which fighter each side shows (on the RANDOM tile, a dark silhouette that
 # flicks through the roster) and in what, and whether it shows at all yet.
 func _pick(i: int) -> Dictionary:
-	var rnd: bool = cur[i] == defs.size()
-	var def: Dictionary = defs[int(time * 7.0 + i * 6) % defs.size()] if rnd else defs[cur[i]]
+	var rnd: bool = cur[i] == defs.size() or not Progress.fighter_unlocked(defs[cur[i]]["id"])
+	var def: Dictionary = defs[int(time * 7.0 + i * 6) % (defs.size() - Progress.SECRET.size())] if rnd else defs[cur[i]]
 	var c: int = costume[i] if (dressing[i] or locked[i]) and not rnd else 0
 	return {"def": def, "rnd": rnd, "costume": c, "look": Looks.dress(def["id"], c),
 		"active": _driver(i) >= 0 or locked[i] or dressing[i]}
@@ -237,6 +289,18 @@ func _draw() -> void:
 		var who := ("P%d" % (i + 1)) if (two_p or i == 0) else "CPU"
 		if game.session["mode"] == "watch":
 			who = "CPU %d" % (i + 1)
+		elif game.session["mode"] == "training" and i == 1:
+			who = "DUMMY"
+		if labours and i == 1:
+			UI.text(self, Vector2(tx, 128), "THE LABOURS", 30, UI.GOLD, align, 330)
+			UI.text(self, Vector2(tx, 196), "OF HERACLES", 58, UI.CREAM, align, 330)
+			var yl := 236.0
+			for line in ["Twelve challenge fights, each with", "a twist: a lion no blade can cut,", "a Hydra that heals, a floor that", "floods, a bull that charges...",
+					"", "Pick the hero to take them on."]:
+				UI.text(self, Vector2(tx, yl), line, 22, Color("e8e0d0"), align, 330, 2)
+				yl += 26.0
+			UI.text(self, Vector2(tx, yl + 20.0), "FINISH ALL TWELVE. THEN BEWARE.", 20, Color("ff9a5a"), align, 330, 2)
+			continue
 		if story and i == 1:
 			UI.text(self, Vector2(tx, 128), "STORY MODE", 30, UI.GOLD, align, 330)
 			UI.text(self, Vector2(tx, 196), "10 FIGHTS", 66, UI.CREAM, align, 330)
@@ -250,6 +314,16 @@ func _draw() -> void:
 		UI.text(self, Vector2(tx, 128), who, 30, UI.P_COL[i].lightened(0.35), align, 330)
 		if not active:
 			UI.text(self, Vector2(tx, 250), "...", 60, Color("9aa4c0"), align, 330)
+			continue
+		if rnd and cur[i] < defs.size():
+			var sid: String = defs[cur[i]]["id"]
+			UI.text(self, Vector2(tx, 188), "LOCKED", 66, Color("9aa4c0"), align, 330)
+			UI.text(self, Vector2(tx, 220), "A SECRET FIGHTER", 24, UI.GOLD, align, 330, 3)
+			var yy3 := 276.0
+			for line in UI.wrap(Progress.unlock_hint(sid) + ".", 19, 330.0):
+				UI.text(self, Vector2(tx, yy3), line, 19, Color("e8e0d0"), align, 330, 2)
+				yy3 += 22.0
+			UI.text(self, Vector2(tx, 380), "?", 90, UI.GOLD, align, 330)
 			continue
 		if rnd:
 			UI.text(self, Vector2(tx, 188), "RANDOM", 66, UI.CREAM, align, 330)
@@ -285,9 +359,13 @@ func _draw() -> void:
 		var tag := ("P%d" % (i + 1)) if (two_p or i == 0) else "CPU"
 		UI.text(self, p + Vector2(0 if i == 0 else TILE - 44, -10), tag, 22, UI.P_COL[i].lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 	var hint := "%s = SELECT      %s = BACK" % [Controls.ok_label(), Controls.back_label()]
+	if locked_note > 0:
+		hint = "THAT FIGHTER IS LOCKED.  SEE THE HALL OF HEROES FOR HOW TO UNLOCK THEM."
 	if dressing[0] or dressing[1]:
 		hint = "LEFT / RIGHT = OUTFIT      %s = SELECT      %s = BACK" % [Controls.ok_label(), Controls.back_label()]
 	UI.centered(self, 712, hint, 20, Color("9aa4c0"))
+	if _vs_cpu():
+		_draw_level()
 
 
 func _draw_stats(i: int, def: Dictionary, tx: float, yy: float, left: bool, align: HorizontalAlignment) -> void:
@@ -312,12 +390,20 @@ func _draw_wardrobe(i: int, def: Dictionary, tx: float, yy: float, align: Horizo
 	while fs > 18 and UI.width(name, fs) > 330.0:
 		fs -= 2
 	UI.text(self, Vector2(tx, yy + 50), name, fs, UI.CREAM, align, 330, 4)
-	var n := Looks.COSTUME_COUNT
+	var n := Looks.ALL_COSTUMES
 	var x0 := tx if align == HORIZONTAL_ALIGNMENT_LEFT else tx + 330.0 - (n * 22.0 - 8.0)
+	var earned := 0
 	for k in n:
 		var r := Rect2(x0 + k * 22.0, yy + 64, 14, 14)
-		draw_rect(r, UI.P_COL[i].lightened(0.3) if k == c else Color("23283c"))
+		var open := Progress.costume_unlocked(def["id"], k)
+		earned += int(open and k >= Looks.COSTUME_COUNT)
+		var fill: Color = UI.P_COL[i].lightened(0.3) if k == c else (Color("23283c") if open else Color("0e1018"))
+		if k >= Looks.COSTUME_COUNT and k != c and open:
+			fill = Color("8a6a2a") if k == Progress.GILDED else Color("8a8a8a")
+		draw_rect(r, fill)
 		draw_rect(r, UI.INK, false, 3.0)
+	if dressing[i] and earned < n - Looks.COSTUME_COUNT:
+		UI.text(self, Vector2(tx, yy + 100), "MORE OUTFITS TO EARN: SEE THE HALL OF HEROES", 15, Color("9aa4c0"), align, 330, 2)
 
 
 func _draw_random_tile(ci: CanvasItem) -> void:

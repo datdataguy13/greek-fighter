@@ -39,6 +39,8 @@ func update(f: FighterSim, sim: FightSim, time: float) -> void:
 
 
 func pose_for(f: FighterSim, sim: FightSim, time: float) -> Dictionary:
+	if f.def["look"].has("beast"):
+		return BeastArt.pose(f, sim, time)
 	match f.st:
 		St.IDLE:
 			if sim.phase == FightSim.Phase.KO and sim.end_how == "time" and sim.round_winner == 1 - f.idx:

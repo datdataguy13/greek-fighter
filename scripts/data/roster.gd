@@ -41,6 +41,8 @@ const FLAVOR := {
 	"hippolyta": {"voice": 1.6, "element": "bronze", "win": "win"},
 	"medusa": {"voice": 1.65, "element": "stone", "win": "win_hips"},
 	"medea": {"voice": 1.7, "element": "witchfire", "win": "win_point"},
+	"persephone": {"voice": 1.75, "element": "flora", "win": "win_salute"},
+	"kronos": {"voice": 0.6, "element": "time", "win": "win_cross"},
 }
 
 
@@ -184,13 +186,13 @@ static func _build() -> void:
 		"id": "hermes", "name": "Hermes", "title": "Messenger of the Gods", "style": "Speedster",
 		"tagline": "Fastest god alive. Yes, he'll tell you.",
 		"quotes": ["Message delivered.", "Sorry, were you still fighting? I finished."],
-		"hp": 970, "walk": 5.6, "dash": 13.5, "jump": 22.5, "jump_x": 7.2,
+		"hp": 1000, "walk": 5.6, "dash": 13.5, "jump": 22.5, "jump_x": 7.2,
 		"super_cmd": "DF K",
-		"normals": Moves.normals("swing", 0.96, -1),
+		"normals": Moves.normals("swing", 1.0, -1),
 		"specials": {
 			"sn": Moves.projectile("Caduceus Toss", {"startup": 11, "recovery": 20,
-				"proj": {"kind": "caduceus", "vx": 12.0, "dmg": 46, "w": 50.0, "h": 50.0, "hitstun": 15}}),
-			"sf": Moves.flurry("Lightning Legs", {"anim": "legs", "hits": 6, "dmg": 19, "active": 24, "box": Rect2(40, -232, 142, 182)}),
+				"proj": {"kind": "caduceus", "vx": 12.0, "dmg": 52, "w": 50.0, "h": 50.0, "hitstun": 15}}),
+			"sf": Moves.flurry("Lightning Legs", {"anim": "legs", "hits": 6, "dmg": 23, "active": 24, "box": Rect2(40, -232, 152, 182)}),
 			"sd": Moves.teleport("Wind Step", {"startup": 9, "recovery": 12, "inv": [4, 13],
 				"teleport": {"frame": 9, "mode": "dx", "dist": 270.0}}),
 			"sa": Moves.dive("Sky Dive", {"dmg": 56}),
@@ -218,16 +220,16 @@ static func _build() -> void:
 		"id": "odysseus", "name": "Odysseus", "title": "King of Ithaca", "style": "Trickster",
 		"tagline": "Ten-year commute. Still made it home.",
 		"quotes": ["Who beat you? Nobody.", "I had a plan. I always have a plan."],
-		"hp": 1040, "walk": 4.3, "dash": 11.0, "jump": 21.5, "jump_x": 6.2,
+		"hp": 1060, "walk": 4.4, "dash": 11.0, "jump": 21.5, "jump_x": 6.2,
 		"super_cmd": "FB H",
-		"normals": Moves.normals("swing", 1.04, 0),
+		"normals": Moves.normals("swing", 1.07, 0),
 		"specials": {
-			"sn": Moves.projectile("Great Bow", {"anim": "bow", "weapon": "bow", "startup": 14, "recovery": 22,
-				"proj": {"kind": "arrow", "vx": 17.0, "w": 70.0, "h": 16.0, "dmg": 60, "ox": 100.0, "oy": -205.0}}),
+			"sn": Moves.projectile("Great Bow", {"anim": "bow", "weapon": "bow", "startup": 12, "recovery": 18,
+				"proj": {"kind": "arrow", "vx": 17.0, "w": 70.0, "h": 16.0, "dmg": 64, "ox": 100.0, "oy": -205.0}}),
 			"sf": Moves.projectile("Trojan Gift", {"startup": 18, "recovery": 26,
-				"proj": {"kind": "horse", "vx": 4.6, "w": 110.0, "h": 120.0, "anchor": "ground", "life": 170,
-					"hits": 2, "gap": 14, "dmg": 46, "ox": 120.0}}),
-			"sd": Moves.teleport("Nobody's Here", {"startup": 11, "recovery": 14, "inv": [4, 15],
+				"proj": {"kind": "horse", "vx": 5.4, "w": 110.0, "h": 120.0, "anchor": "ground", "life": 170,
+					"hits": 2, "gap": 14, "dmg": 54, "ox": 120.0}}),
+			"sd": Moves.teleport("Nobody's Here", {"startup": 10, "recovery": 11, "inv": [4, 15],
 				"teleport": {"frame": 11, "mode": "dx", "dist": 230.0}}),
 		},
 		"super": Moves.super_move(Moves.projectile("Arrow Through the Axes", {"anim": "bow", "weapon": "bow", "startup": 10, "recovery": 36,
@@ -338,3 +340,58 @@ static func _build() -> void:
 			"proj": {"kind": "chariot", "vx": 11.0, "w": 250.0, "h": 190.0, "anchor": "ground", "life": 150,
 				"hits": 5, "gap": 5, "dmg": 56, "chip": 6, "pierce": true, "ox": -200.0}})),
 	})
+	# The two secret fighters (Progress.SECRET): earned, not there from the start.
+	_add({
+		"id": "persephone", "name": "Persephone", "title": "Queen of the Underworld", "style": "Trap zoner",
+		"tagline": "Half the year in bloom. Half the year in charge of the dead.",
+		"quotes": ["Spring always comes back. You won't.", "Six seeds. Totally worth it."],
+		"hp": 980, "walk": 4.3, "dash": 11.0, "jump": 21.5, "jump_x": 6.1,
+		"super_cmd": "FB K",
+		"normals": Moves.normals("swing", 1.0, 0),
+		"specials": {
+			"sn": Moves.projectile("Pomegranate Seed", {"startup": 13, "recovery": 24,
+				"proj": {"kind": "pomegranate", "vx": 8.5, "vy": -9.5, "g": 0.6, "dmg": 58, "w": 40.0, "h": 40.0,
+					"oy": -215.0, "life": 120}}),
+			"sf": Moves.remote("Thorn Snare", {"anim": "cast", "startup": 14, "recovery": 24,
+				"proj": {"kind": "thorns", "delay": 20, "w": 100.0, "h": 170.0, "life": 12, "dmg": 60,
+					"level": "low", "launch": Vector2(1.5, -12.0)}}),
+			"sd": Moves.uppercut("Spring's Return", {"dmg": 92, "box": Rect2(15, -300, 110, 245)}),
+		},
+		"super": Moves.super_move(Moves.remote("Eternal Spring", {"startup": 10, "recovery": 40,
+			"proj": {"kind": "bloom", "delay": 8, "w": 170.0, "h": 420.0, "hits": 6, "gap": 4, "life": 30, "dmg": 50, "chip": 5}})),
+	})
+	_add({
+		"id": "kronos", "name": "Kronos", "title": "King of the Titans", "style": "Titan powerhouse",
+		"tagline": "Ate his children once. Still peckish.",
+		"quotes": ["Time devours everything. Today it devours you.", "I ruled before your gods were born."],
+		"hp": 1080, "walk": 3.4, "dash": 9.8, "jump": 20.5, "jump_x": 5.2,
+		"super_cmd": "BD H",
+		"normals": Moves.normals("swing", 1.02, 1),
+		"specials": {
+			"sn": Moves.projectile("Harpe Throw", {"startup": 17, "recovery": 30,
+				"proj": {"kind": "sickle", "vx": 9.0, "dmg": 58, "w": 70.0, "h": 70.0, "life": 100}}),
+			"sf": Moves.command_grab("Devour", {"grab": {"range": 70.0, "dmg": 155}}),
+			"sd": Moves.custom("Reaping Sweep", {"anim": "sweep", "startup": 14, "active": 5, "recovery": 24, "dmg": 82, "chip": 10,
+				"level": "low", "kd": true, "box": Rect2(30, -60, 230, 60), "hitstun": 20, "blockstun": 14, "stop": 10,
+				"dash": [6, 14, 6.0], "ai": "rush"}),
+		},
+		"super": Moves.super_move(Moves.flurry("Age of Titans", {"anim": "spin", "startup": 6, "active": 40, "hits": 9, "gap": 4,
+			"dmg": 38, "chip": 4, "dash": [6, 46, 4.5], "box": Rect2(-140, -280, 280, 180), "recovery": 26})),
+	})
+	# The labour beasts (Beasts): fightable, never picked.
+	for d: Dictionary in Beasts.defs():
+		_add_beast(d)
+
+
+static func _add_beast(d: Dictionary) -> void:
+	var look: Dictionary = Beasts.LOOKS[d["id"]]
+	d["look"] = look
+	d["size"] = look.get("scale", 1.0)
+	d["super_cmd"] = Moves.super_cmd(d["super_cmd"])
+	d["traits"] = []
+	d["beast"] = true
+	_by_id[d["id"]] = d
+
+
+static func is_beast(id: String) -> bool:
+	return Beasts.LOOKS.has(id)

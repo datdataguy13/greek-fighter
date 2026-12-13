@@ -3,12 +3,19 @@ extends SceneTree
 # Balance check: the CPU plays itself across every matchup and this prints
 # each fighter's overall win rate plus their most lopsided matchups.
 #   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s res://tools/balance.gd
-# Env: BALANCE_N = matches per matchup (default 10), BALANCE_LEVEL = CPU level 0..1 (default 1).
+# Env: BALANCE_N = matches per matchup (default 10), BALANCE_LEVEL = CPU level 0..1 (default 1),
+# BALANCE_ONLY = comma-separated fighter ids: only play matchups that include one of them
+# (a labour beast's id brings it in too).
 
 func _initialize() -> void:
 	var n := int(OS.get_environment("BALANCE_N")) if OS.has_environment("BALANCE_N") else 10
 	var level := float(OS.get_environment("BALANCE_LEVEL")) if OS.has_environment("BALANCE_LEVEL") else 1.0
 	var defs := Roster.all()
+	var only: PackedStringArray = OS.get_environment("BALANCE_ONLY").split(",", false) if OS.has_environment("BALANCE_ONLY") else PackedStringArray()
+	# Beasts (Beasts.IDS) aren't on the roster; naming one in BALANCE_ONLY adds it.
+	for id in only:
+		if Roster.is_beast(id):
+			defs = defs + [Roster.get_def(id)]
 	var wins := {}
 	var games := {}
 	var pair := {}
@@ -22,6 +29,8 @@ func _initialize() -> void:
 	var t0 := Time.get_ticks_msec()
 	for a in defs.size():
 		for b in range(a + 1, defs.size()):
+			if only.size() > 0 and not (defs[a]["id"] in only or defs[b]["id"] in only):
+				continue
 			var score := 0.0
 			for g in n:
 				# Swap sides every other game so starting side can't matter.
@@ -54,7 +63,8 @@ func _initialize() -> void:
 			pair["%s vs %s" % [ida, idb]] = score / n
 	var rows := []
 	for d in defs:
-		rows.append([wins[d["id"]] / games[d["id"]], d["id"]])
+		if games[d["id"]] > 0:
+			rows.append([wins[d["id"]] / games[d["id"]], d["id"]])
 	rows.sort()
 	rows.reverse()
 	print("\nOverall win rate (%d games per matchup, CPU level %.1f)" % [n, level])

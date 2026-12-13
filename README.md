@@ -114,12 +114,62 @@ down" needs the stick back to neutral in between.
   In a mirror match the second player always gets a different outfit.
   Story-mode opponents sometimes turn up in an alternate costume.
 
-The title screen also has a MUSIC on/off switch (remembered between runs).
+- **Labours of Heracles:** twelve trials with their own rules, opened one at a
+  time: Artemis, furious that you caught her golden hind (45 seconds to beat
+  her), Hermes and a flock of diving Stymphalian crows, a flooded stable, arrows from
+  the sky, a three-rider gauntlet, a fight with no jumping and more. Five are
+  boss fights against the monsters themselves: the Nemean Lion (specials barely
+  scratch it), the Lernaean Hydra (it heals, and grows more heads each round),
+  the Erymanthian Boar, the Cretan Bull and three-headed Cerberus. Finish all
+  twelve and a thirteenth appears: Kronos himself.
+- **Tournament:** 3 to 8 entrants, any mix of players and CPU, in a seeded
+  knockout bracket with byes. Players' matches are fought; CPU-only matches
+  are decided quickly in the background so the bracket keeps moving.
+- **Training:** fight a dummy that stands, crouches, jumps, blocks or plays as
+  the CPU. Health and meter refill, and the screen shows hitboxes, your recent
+  inputs and the frame advantage of each move. Pause for the dummy settings.
+- **Hall of Heroes:** what you've unlocked and how to unlock the rest, story
+  endings to watch again, chronicles you've earned, and your records.
+- **Chronicles:** finishing a story, all twelve labours, the Titan or a
+  tournament writes a short epic poem about your run, kept in the Hall.
+
+**Divine meddling and stage hazards** (both can be turned off in OPTIONS):
+now and then a god steps in. Zeus throws bolts, Poseidon floods the floor,
+Hermes speeds everyone up, Ares doubles the damage, Athena heals whoever is
+behind, Apollo fills the super meters and Hades' hands reach up from below.
+Every arena also has a hazard of its own (the Minotaur in the Labyrinth,
+arrows at Troy, a wave on the Argo and so on), always announced a moment
+before it hits, so you can jump, crouch or block. A fighter knocked hard into
+the edge of the screen **wall splats** and takes extra damage.
+
+**Unlocks** are saved between runs: Persephone joins after you finish any
+story, and Kronos after you beat him in the thirteenth labour. Finishing a
+story with a fighter earns their Olympian Gold costume; winning a tournament
+with them earns their Marble Statue.
+
+**Controllers:** a banner shows each pad connecting or disconnecting and which
+player it belongs to. If a player's pad drops mid-fight the game pauses. On the
+Pi, the pause menu has EXIT TO EMULATIONSTATION.
+
+**Draws:** a drawn round (time out on even health, or a double K.O.) counts
+for both fighters, unless that would decide the match. A draw never decides a
+match: nobody scores and they fight an extra round instead (READY AGAIN?).
+After nine rounds a deciding draw stands and the match is a draw.
+
+The title screen groups the modes: ARCADE (story mode and the labours) and
+VERSUS (1 player vs CPU, 2 player versus, tournament), then training, watch,
+the Hall of Heroes and options (also in both sub-menus). Kick backs out of a
+sub-menu. The fighter select screen shows the CPU's difficulty in the top
+corner whenever a CPU is fighting; Special changes it.
+
+OPTIONS on the title screen has the CPU level, music, divine meddling, stage
+hazards and the controls page (all remembered between runs).
 
 ## Fighters
 
 Zeus, Poseidon, Hades, Athena, Ares, Artemis, Hermes, Achilles, Odysseus,
-Jason, Atalanta, Heracles, Hippolyta, Medusa, Medea.
+Jason, Atalanta, Heracles, Hippolyta, Medusa, Medea, and two to unlock:
+Persephone and Kronos.
 
 ## Arenas
 
@@ -129,11 +179,13 @@ Hephaestus and the Garden of the Hesperides. Each has its own song.
 
 ## How the code is laid out
 
-    scripts/sim/     the rules: fighters, moves, hits, rounds, CPU (no drawing, no engine input)
-    scripts/data/    roster.gd (stats and moves; voice, element and victory pose), looks.gd (what each
+    scripts/sim/     the rules: fighters, moves, hits, rounds, CPU, arena.gd (gods and hazards)
+                     (no drawing, no engine input)
+    scripts/data/    progress.gd (saved unlocks and records), labours.gd, beasts.gd, tournament.gd, chronicle.gd,
+                     roster.gd (stats and moves; voice, element and victory pose), looks.gd (what each
                      fighter looks like, and their costumes), story.gd (story mode: rivals, taunts,
                      tips, intros and endings), banter.gd (face-offs, shouts and win quotes outside story mode)
-    scripts/art/     rig.gd + poses.gd (cartoon fighters), stage_art.gd, fx.gd
+    scripts/art/     rig.gd + poses.gd (cartoon fighters), beast_art.gd (the labour monsters), stage_art.gd, fx.gd
     scripts/ui/      title, fighter select, arena select, versus and story pages, fight screen and HUD
     scripts/audio/   sfx.gd (sound effects and voices), songs.gd (the soundtrack as note data),
                      music.gd (the chiptune synth that plays it)
@@ -177,8 +229,16 @@ Hephaestus and the Garden of the Hesperides. Each has its own song.
     $G --headless --path . -s res://tools/balance.gd       # CPU vs CPU, every matchup
 
 The balance tool prints each fighter's win rate when the CPU plays both sides.
-Set `BALANCE_N` (games per matchup) and `BALANCE_DETAIL=1` (damage by move).
+Set `BALANCE_N` (games per matchup), `BALANCE_DETAIL=1` (damage by move) and
+`BALANCE_ONLY=<id,id>` (only matchups involving those fighters).
 After adding a script with a new `class_name`, run `tools/import.sh` once.
+
+Set `GF_UNLOCK_ALL=1` to play with everything unlocked (nothing is saved). For
+screenshots, `tools/game_shot.gd` also takes `GF_SCREEN=labours GF_MODE=labours
+GF_LABOUR=<0-12>`, `GF_SCREEN=chronicle`, `GF_HAZARD_AT=<frame>` and
+`GF_GOD_AT=<frame>:<god>`, `GF_DRAW_AT=<frame>` and `GF_MENU=arcade|versus`.
+`GALLERY=beasts:<id>` with tools/gallery.gd draws a beast in every state, and
+naming a beast in `BALANCE_ONLY` runs it against the roster.
 
 ## Building and releasing
 

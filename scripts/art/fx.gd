@@ -21,6 +21,8 @@ const ELEMENTS := {
 	"earth": [Color("8a6a44"), Color("d8c098")],
 	"stone": [Color("8a9488"), Color("b8f0a0")],
 	"witchfire": [Color("6ad04a"), Color("e8a0ff")],
+	"flora": [Color("f06a9a"), Color("b8f08a")],
+	"time": [Color("e8c878"), Color("fff8e0")],
 }
 
 static var _ci: Variant   # a CanvasItem, or a Pen batching for one
@@ -82,11 +84,17 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 		ci.draw_set_transform(Vector2(pos.x, floor_y), 0.0, Vector2(1.0, 0.25))
 		ci.draw_arc(Vector2.ZERO, p["w"] * 0.6, 0.0, TAU, 24, Color(1, 0.9, 0.4, 0.4 + 0.5 * pulse), 6.0, UI.AA)
 		_circle(0, 0, p["w"] * 0.45 * pulse, Color(1, 0.9, 0.4, 0.25))
+		if kind == "birds":
+			# The flock gathers overhead, circling the one it's picked.
+			ci.draw_set_transform(Vector2(pos.x, floor_y), 0.0, Vector2.ONE)
+			for i in 7:
+				var a := t * 2.4 + i * TAU / 7.0
+				_crow(cos(a) * 150.0, -floor_y * 0.82 + sin(a) * 34.0 + (i % 3) * 18.0, 0.8, t * 14.0 + i, -1 if sin(a) > 0.0 else 1)
 		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 		Pen.end(ci)
 		return
 	var spin := 0.0
-	if kind in ["caduceus", "axe", "apple", "boulder", "potion"]:
+	if kind in ["caduceus", "axe", "apple", "boulder", "potion", "sickle", "pomegranate", "mud"]:
 		spin = age * 0.45 * dir
 	elif kind == "arrow" or kind == "venom":
 		spin = Vector2(p["vx"] * dir, p["vy"]).angle()
@@ -281,6 +289,133 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 				_line(-60, -28 + bob2, -60 + cos(sa) * 26.0, -28 + bob2 + sin(sa) * 26.0, Color("8a5a1a"), 4.0)
 			for i in 4:
 				_circle(-150.0 - i * 34.0, -60.0 - absf(sin(t * 10.0 + i)) * 26.0 + bob2, 12.0 - i * 2.0, Color(1.0, 0.85, 0.4, 0.6))
+		"sickle":
+			# Kronos' harpe, spinning end over end.
+			_circle(0, 0, 40, Color(1.0, 0.85, 0.5, 0.18))
+			_line(-30, 0, 18, 0, INK, 9.0)
+			_line(-30, 0, 18, 0, Color("4a3424"), 5.0)
+			_poly([14, -4, 24, -12, 28, -34, 14, -52, -8, -58, 8, -44, 18, -26, 16, -8], Color("d9dde6"), 2.5)
+			for i in 3:
+				var a := -age * 0.45 * dir - (i + 1) * 0.5
+				_line(cos(a) * 34.0, sin(a) * 34.0, cos(a - 0.3) * 34.0, sin(a - 0.3) * 34.0, Color(1, 1, 1, 0.5 - i * 0.15), 4.0)
+		"roar":
+			# The Nemean Lion's roar: rings of sound rolling outward.
+			for k in 3:
+				var u := fposmod(age / 14.0 + k / 3.0, 1.0)
+				var rr := 24.0 + u * 70.0
+				var col := Color(1.0, 0.9, 0.6, 0.85 * (1.0 - u))
+				ci.draw_arc(Vector2(-30, 0), rr, -1.0, 1.0, 14, Color(INK, 0.6 * (1.0 - u)), 11.0, UI.AA)
+				ci.draw_arc(Vector2(-30, 0), rr, -1.0, 1.0, 14, col, 6.0, UI.AA)
+			_circle(-20, 0, 30, Color(1.0, 0.85, 0.5, 0.18))
+		"mud":
+			# A clod of mud, flung by a boar.
+			_poly([-22, -8, -10, -22, 8, -20, 22, -6, 18, 14, 0, 22, -18, 16], Color("6a4a2e"))
+			_circle(-6, -8, 6, Color("8a6a44"))
+			_circle(8, 6, 4, Color("4a321e"))
+		"hellfire":
+			# Cerberus breathes fire from three mouths at once.
+			for k in 3:
+				var fy := (k - 1) * 22.0 + sin(t * 18.0 + k * 2.0) * 4.0
+				var fl := 0.85 + 0.15 * sin(t * 24.0 + k)
+				_poly([-44 * fl, fy, -14, fy - 14, 14, fy - 12, 24, fy, 14, fy + 12, -14, fy + 14], Color("e2502a"))
+				_poly([-24 * fl, fy, -4, fy - 7, 12, fy - 5, 16, fy, 12, fy + 5, -4, fy + 7], Color("ffd24a"), 0.0)
+		"serpent":
+			# A serpent bursting up out of the swamp under the target.
+			var up3 := minf(1.0, age / 3.0)
+			var top: float = p["h"] * 0.85 * up3
+			var sway := sin(t * 10.0) * 10.0
+			var green := Color("3f7a4a")
+			var pts := PackedVector2Array()
+			for k in 7:
+				var u := k / 6.0
+				pts.append(Vector2(sin(u * 4.0) * 16.0 + sway * u, -top * u))
+			ci.draw_polyline(pts, INK, 30.0, UI.AA)
+			ci.draw_polyline(pts, green, 23.0, UI.AA)
+			ci.draw_polyline(pts, Color("c8d890"), 7.0, UI.AA)
+			var hd := pts[pts.size() - 1]
+			_poly([hd.x - 16, hd.y + 6, hd.x - 12, hd.y - 16, hd.x + 30, hd.y - 6, hd.x + 32, hd.y + 4, hd.x + 4, hd.y + 10], green)
+			_poly([hd.x + 2, hd.y + 8, hd.x + 30, hd.y + 6, hd.x + 26, hd.y + 22], Color("7a1a24"), 2.0)
+			_circle(hd.x + 6, hd.y - 6, 4, Color("f5d040"))
+			_poly([hd.x - 12, hd.y - 10, hd.x - 28, hd.y - 30, hd.x - 4, hd.y - 14], Color("b83a3a"), 2.0)
+			ci.draw_set_transform(pos, 0.0, Vector2(1.0, 0.25))
+			ci.draw_arc(Vector2.ZERO, p["w"] * 0.6, 0.0, TAU, 24, Color("6a8a4a"), 8.0, UI.AA)
+		"pomegranate":
+			_circle(0, 0, 28, Color(1.0, 0.4, 0.5, 0.2))
+			_ball(0, 2, 17, Color("c8283a"))
+			_poly([-7, -12, -4, -22, 0, -15, 4, -22, 7, -12], Color("e8a040"), 2.0)
+			_circle(-5, -3, 4, Color("ff8a9a"))
+		"thorns", "bloom":
+			# Thorny vines bursting from the ground, with flowers opening on them.
+			var big := kind == "bloom"
+			var grow := minf(1.0, age / 4.0)
+			var hgt: float = p["h"] * grow
+			var n := 5 if big else 3
+			for k in n:
+				var vx: float = (k - (n - 1) * 0.5) * p["w"] / n
+				var vh := hgt * (0.75 + 0.25 * sin(k * 2.1 + t * 6.0))
+				var vine := PackedVector2Array()
+				for i in 8:
+					var u := i / 7.0
+					vine.append(Vector2(vx + sin(u * 7.0 + k + t * 5.0) * 12.0, -vh * u))
+				_ci.draw_polyline(vine, INK, 15.0)
+				_ci.draw_polyline(vine, Color("2f7a3a"), 9.0)
+				for i in range(1, 7):
+					var pt: Vector2 = vine[i]
+					_poly([pt.x, pt.y - 4, pt.x + (12 if i % 2 == 0 else -12), pt.y - 10, pt.x, pt.y + 4], Color("4aa04a"), 2.0)
+				var tip: Vector2 = vine[7]
+				var open := grow * (1.4 if big else 1.0)
+				for pe in 5:
+					var a := pe * TAU / 5.0 + t * 2.0
+					_ball(tip.x + cos(a) * 10.0 * open, tip.y + sin(a) * 10.0 * open, 8.0 * open, Color("f06a9a"))
+				_ball(tip.x, tip.y, 6.0, Color("ffe07a"))
+			if big:
+				for i in 8:
+					var py := -fmod(t * 160.0 + i * 70.0, hgt + 1.0)
+					_circle(sin(t * 3.0 + i) * p["w"] * 0.5, py, 6.0, Color(1.0, 0.6, 0.8, 0.8))
+		"minotaur":
+			# The Minotaur charging along the floor, head down.
+			var run := sin(age * 0.9) * 14.0
+			var hide := Color("5a3a2a")
+			_poly([-60, -10, -40 + run, 0, -28 + run, 0, -30, -60], hide.darkened(0.2), 3.0)
+			_poly([20, -10, 34 - run, 0, 46 - run, 0, 40, -60], hide.darkened(0.2), 3.0)
+			_poly([-70, -60, -60, -140, 10, -150, 60, -110, 56, -60, 10, -50], hide, 3.5)
+			_poly([-40, -64, 20, -60, 30, -48, -36, -50], Color("c9973a"), 2.5)
+			_poly([40, -130, 90, -110, 104, -80, 80, -72, 50, -90], hide.lightened(0.1), 3.0)
+			_poly([64, -124, 70, -160, 82, -128], Color("ece6d2"), 2.5)
+			_poly([84, -116, 112, -140, 98, -108], Color("ece6d2"), 2.5)
+			_circle(86, -100, 4, Color("ff3a2a"))
+			_circle(100, -82, 5, INK)
+			_poly([-70, -120, -100, -110 + run * 0.5, -96, -100], hide.darkened(0.3), 2.5)
+			for i in 3:
+				_circle(-90.0 - i * 30.0, -6.0 - absf(sin(t * 12.0 + i)) * 18.0, 12.0 - i * 2.0, Color(0.85, 0.78, 0.65, 0.7))
+		"birds":
+			# The flock dives on the marked ground, bronze beaks first, shedding feathers.
+			var w5: float = p["w"]
+			for i in 9:
+				var bx := (fmod(i * 0.37, 1.0) - 0.5) * w5
+				var by := -floor_y + fmod(age * 40.0 + i * 83.0, floor_y)
+				_crow(bx - (by + floor_y) * 0.12 * (1 if i % 2 == 0 else -1), by, 1.0, t * 22.0 + i, 1 if i % 2 == 0 else -1, true)
+			for i in 6:
+				var fx3 := (fmod(i * 0.61, 1.0) - 0.5) * w5 * 1.2
+				var fy3 := -fmod(age * 9.0 + i * 47.0, 160.0)
+				_poly([fx3, fy3, fx3 + 5, fy3 - 16, fx3 + 2, fy3 - 22, fx3 - 3, fy3 - 6], Color("2a2430"), 1.5)
+		"volley":
+			# Arrows raining down on the marked ground.
+			var w4: float = p["w"]
+			for i in 9:
+				var ax := (fmod(i * 0.37, 1.0) - 0.5) * w4
+				var ay := -floor_y + fmod(age * 46.0 + i * 83.0, floor_y)
+				_line(ax, ay - 44, ax, ay, Color("e8dcc0"), 4.0)
+				_poly([ax, ay + 14, ax - 6, ay, ax + 6, ay], Color("d9dde6"), 2.0)
+				_poly([ax, ay - 44, ax - 6, ay - 54, ax + 6, ay - 54], Color("c8201e"), 1.5)
+		"discus":
+			var squash := absf(sin(age * 0.5)) * 0.6 + 0.4
+			ci.draw_set_transform(pos, 0.0, Vector2(1.0, squash))
+			_ball(0, 0, 30, Color("c9973a"))
+			_circle(0, 0, 12, Color("e8c878"))
+			ci.draw_set_transform(pos, 0.0, Vector2.ONE)
+			for i in 3:
+				_line(-50.0 * dir - i * 24.0 * dir, (i - 1) * 8.0, -70.0 * dir - i * 24.0 * dir, (i - 1) * 8.0, Color(1, 1, 1, 0.5), 3.0)
 		_:
 			_ball(0, 0, 22, Color("ffd24a"))
 			_circle(-4, -5, 7, Color.WHITE)
@@ -291,6 +426,27 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 # --- one-shot effects ------------------------------------------------------
 
 # e: {kind, x, y, t, life, size, col, word, rot} with x/y already on screen.
+# A crow (a Stymphalian bird): black, with a bronze beak and wing-tips.
+# `flap` drives the wingbeat; `dive` points it beak-down.
+static func _crow(x: float, y: float, s: float, flap: float, dir: int, dive := false) -> void:
+	var up := sin(flap) * 14.0 * s
+	var body := Color("1e1a24")
+	var bronze := Color("c9893a")
+	if dive:
+		# Wings swept back, beak to the ground.
+		_poly([x - 26 * s, y - 30 * s - up * 0.4, x - 6 * s, y - 6 * s, x, y - 18 * s], body, 2.0)
+		_poly([x + 26 * s, y - 30 * s - up * 0.4, x + 6 * s, y - 6 * s, x, y - 18 * s], body, 2.0)
+		_poly([x - 7 * s, y - 22 * s, x + 7 * s, y - 22 * s, x + 6 * s, y, x - 6 * s, y], body, 2.0)
+		_poly([x - 4 * s, y, x + 4 * s, y, x, y + 14 * s], bronze, 1.5)
+		_circle(x - 3 * s, y - 6 * s, 2.0 * s, Color("ff5a2a"))
+		return
+	_poly([x - 6 * dir * s, y, x - 24 * dir * s, y - 6 * s - up, x - 34 * dir * s, y - 2 * s - up * 1.2, x - 14 * dir * s, y + 4 * s], body, 2.0)
+	_poly([x + 6 * dir * s, y, x + 22 * dir * s, y - 8 * s - up, x + 32 * dir * s, y - 4 * s - up * 1.2, x + 12 * dir * s, y + 4 * s], body, 2.0)
+	_ball(x, y, 9.0 * s, body)
+	_poly([x + 8 * dir * s, y - 3 * s, x + 20 * dir * s, y, x + 8 * dir * s, y + 3 * s], bronze, 1.5)
+	_circle(x + 4 * dir * s, y - 3 * s, 2.0 * s, Color("ff5a2a"))
+
+
 static func effect(target: Variant, e: Dictionary) -> void:
 	var ci: Variant = Pen.begin(target)
 	_ci = ci
@@ -353,14 +509,17 @@ static func _element(ci: Variant, pos: Vector2, elem: String, u: float, size: fl
 				ci.draw_polyline(pts, Color(main, a), 4.0, UI.AA)
 				ci.draw_polyline(pts, Color(hi, a), 1.5, UI.AA)
 			_circle(0, 0, 30.0 * (1.0 - u), Color(hi, a * 0.8))
-		"water", "wind":
-			# Droplets (or gusts) flung out in an arc, plus a ring.
+		"water", "wind", "flora":
+			# Droplets (gusts, petals) flung out in an arc, plus a ring.
 			ci.draw_arc(Vector2.ZERO, 20.0 + u * 80.0, 0.0, TAU, 28, Color(main, a), 6.0 * (1.0 - u) + 1.0, UI.AA)
 			for i in 9:
 				var ang := rot + i * TAU / 9.0
 				var d := Vector2.RIGHT.rotated(ang)
 				var p := d * (24.0 + 110.0 * u) + Vector2(0, 160.0 * u * u)
-				if elem == "water":
+				if elem == "flora":
+					_circle(p.x, p.y, 10.0 * (1.0 - u) + 3.0, Color(INK, a))
+					_circle(p.x, p.y, 8.0 * (1.0 - u) + 2.0, Color(main if i % 2 == 0 else hi, a))
+				elif elem == "water":
 					_circle(p.x, p.y, 9.0 * (1.0 - u) + 3.0, Color(INK, a))
 					_circle(p.x, p.y, 7.0 * (1.0 - u) + 1.5, Color(main, a))
 					_circle(p.x - 2, p.y - 2, 2.5 * (1.0 - u) + 0.5, Color(hi, a))
@@ -405,6 +564,19 @@ static func _element(ci: Variant, pos: Vector2, elem: String, u: float, size: fl
 			else:
 				for i in 4:
 					_circle((i - 1.5) * 22.0 * (0.5 + u), 10.0 - u * 14.0, 16.0 - u * 8.0, Color(0.85, 0.75, 0.6, 0.6 * a))
+		"time":
+			# A clock face sweeping round, shedding sand.
+			ci.draw_arc(Vector2.ZERO, 30.0 + 50.0 * u, 0.0, TAU, 28, Color(main, a), 6.0, UI.AA)
+			for i in 12:
+				var d := Vector2.RIGHT.rotated(i * TAU / 12.0)
+				ci.draw_line(d * (24.0 + 50.0 * u), d * (32.0 + 50.0 * u), Color(hi, a), 3.0, UI.AA)
+			var hand := Vector2.UP.rotated(u * TAU * 1.5 + rot)
+			ci.draw_line(Vector2.ZERO, hand * (26.0 + 40.0 * u), Color(INK, a), 7.0, UI.AA)
+			ci.draw_line(Vector2.ZERO, hand * (26.0 + 40.0 * u), Color(hi, a), 3.5, UI.AA)
+			for i in 10:
+				var d2 := Vector2.RIGHT.rotated(rot + i * TAU / 10.0)
+				var p2 := d2 * (20.0 + 90.0 * u) + Vector2(0, 120.0 * u * u)
+				_circle(p2.x, p2.y, 4.0 * (1.0 - u) + 1.5, Color(main, a))
 		_:
 			# Bronze: a clash of sparks and a ringing flash.
 			for i in 10:

@@ -7,7 +7,8 @@ extends Node
 const LEVELS := [["EASY", 0.15], ["NORMAL", 0.5], ["HARD", 1.0]]
 
 # mode: "story" (a ten-fight journey, see story.gd), "2p" (two humans),
-# "cpu" (player 1 vs CPU) or "watch" (CPU vs CPU)
+# "cpu" (player 1 vs CPU), "watch" (CPU vs CPU), "labours" (Labours),
+# "tournament" (Tournament) or "training" (player 1 vs a dummy)
 # costumes: which look each side wears (0 = classic, see Looks.COSTUMES)
 var session := {"mode": "2p", "ids": ["achilles", "zeus"], "costumes": [0, 0], "stage": "olympus", "level": 0.5, "level_idx": 1}
 var screen: Node
@@ -19,6 +20,7 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(func(device: int, _connected: bool) -> void: Controls.refresh_pad(device))
 	add_child(Sfx.new())
 	add_child(Music.new())
+	add_child(Toast.new())
 	if OS.has_environment("GF_PROFILE"):
 		add_child(PerfLog.new())
 	if OS.has_environment("GF_PADLOG"):
@@ -34,6 +36,10 @@ func _ready() -> void:
 	if OS.has_environment("GF_COSTUMES"):
 		var cs := OS.get_environment("GF_COSTUMES").split(",")
 		session["costumes"] = [int(cs[0]), int(cs[1])]
+	if session["mode"] == "labours":
+		Labours.begin(session, int(OS.get_environment("GF_LABOUR")) if OS.has_environment("GF_LABOUR") else 0)
+	if OS.get_environment("GF_SCREEN") == "chronicle":
+		session["pending_chronicle"] = Chronicle.labours(session["ids"][0])
 	if session["mode"] == "story":
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 5
@@ -62,11 +68,8 @@ func _input(event: InputEvent) -> void:
 
 func goto(name: String) -> void:
 	# One line per screen change, so a crash log shows where the game was.
+	# (Logged after the screen is added: the fight screen picks a story or labour's fighters as it starts.)
 	var s := session
-	var what := "%s %s" % [s["mode"], name]
-	if name in ["fight", "versus"]:
-		what += "  %s(%d) vs %s(%d) at %s" % [s["ids"][0], s["costumes"][0], s["ids"][1], s["costumes"][1], s["stage"]]
-	print("[game %s] %s" % [Time.get_time_string_from_system(), what])
 	if name == "fight":
 		Analytics.event("fight-%s" % s["mode"])
 	elif name == "ending":
@@ -85,7 +88,19 @@ func goto(name: String) -> void:
 		"story_intro", "ending":
 			screen = StoryScreen.new()
 			screen.set("kind", "ending" if name == "ending" else "intro")
+		"labours":
+			screen = LaboursScreen.new()
+		"tournament":
+			screen = TournamentScreen.new()
+		"chronicle":
+			screen = ChronicleScreen.new()
+		"hall":
+			screen = HallScreen.new()
 		_:
 			screen = TitleScreen.new()
 	screen.set("game", self)
 	add_child(screen)
+	var what := "%s %s" % [s["mode"], name]
+	if name in ["fight", "versus"]:
+		what += "  %s(%d) vs %s(%d) at %s" % [s["ids"][0], s["costumes"][0], s["ids"][1], s["costumes"][1], s["stage"]]
+	print("[game %s] %s" % [Time.get_time_string_from_system(), what])

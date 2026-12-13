@@ -418,6 +418,60 @@ const DATA := {
 			"The bards still sing the song of the Golden Fleece. In the new version, it is Medea's song.",
 			"Jason still sings the old one. Nobody books him any more."],
 	},
+	"persephone": {
+		"home": ["styx", "hesperides"],
+		"taunts": ["Careful where you step. Things grow fast around me. Then they grab.",
+			"I married the lord of the dead. You do not frighten me."],
+		"tip": "Her thorns burst up under your feet and her seeds arc over your guard. Close the gap and stay there.",
+		"intro": ["Every spring Persephone climbs out of the underworld, and every spring somebody picks a fight with her.",
+			"This year she has decided to get it over with all at once.",
+			"Ten opponents. One very long walk home to Mother."],
+		"rival": "hades",
+		"rival_talk": [
+			"You said you'd be back by the equinox. It's the equinox, dear. I made soup.",
+			"I'm not coming home until I've won ten fights.",
+			"Then I'll keep the soup warm. And fight you for it."],
+		"boss": "kronos",
+		"boss_talk": [
+			"The goddess of spring. I devour seasons, child. I will devour you.",
+			"You devoured your own children, Grandfather. Mother told me ALL about it.",
+			"They were delicious. Your mother was the best of them.",
+			"Then I'll take it from here."],
+		"boss_after": "Back in the jar... and somebody water the plants.",
+		"ending_title": "The Return of Spring",
+		"ending": ["Kronos was sealed away again, wrapped in flowering vines.",
+			"Persephone came home to the meadows, and the whole world burst into bloom a month early.",
+			"Demeter cried. Hades sent roses. Zeus pretended he had planned the whole thing.",
+			"In autumn she went back down, as always. This time she took snacks."],
+	},
+	"kronos": {
+		"home": ["styx", "olympus"],
+		"taunts": ["Your time is up. I can tell. I am Time.",
+			"I have been locked away for an age. I am VERY hungry."],
+		"tip": "A slow giant with huge reach and a grab that eats your health. Keep out of reach, then punish his big swings.",
+		"intro": ["Kronos, King of the Titans, has escaped from Tartarus. Nobody remembered to check the lock.",
+			"He wants his throne back, and he wants his dinner. Both are on Olympus.",
+			"Ten fights between him and a very surprised family reunion."],
+		"rival": "hades",
+		"rival_talk": [
+			"Father. I'm the one who keeps Tartarus. You've made me look very bad.",
+			"You were always my least favourite. Too gloomy.",
+			"I spent my childhood in your STOMACH.",
+			"Exactly. Gloomy."],
+		"boss": "zeus",
+		"boss_talk": [
+			"Dad. You look terrible. Tartarus didn't agree with you.",
+			"Neither did you. You were the only one I never managed to eat.",
+			"Mum wrapped a ROCK in a blanket and you swallowed it.",
+			"...It was a very convincing blanket."],
+		"boss_after": "Fine! Keep the throne! ...Is there any cake?",
+		"ending_title": "A New Golden Age",
+		"ending": ["Kronos sat on the throne of Olympus. The gods were scattered. The sky was his.",
+			"He declared a new Golden Age: no work, no war, and dinner at all hours.",
+			"The mortals loved it. The gods hid in the kitchen.",
+			"Rhea still sends him a rock in a blanket every birthday. He still falls for it."],
+
+	},
 }
 
 
@@ -427,7 +481,7 @@ static func begin(session: Dictionary, rng: RandomNumberGenerator) -> void:
 	var d: Dictionary = DATA[me]
 	var pool: Array = []
 	for id: String in Looks.ORDER:
-		if id != me and id != d["rival"] and id != d["boss"]:
+		if id != me and id != d["rival"] and id != d["boss"] and Progress.fighter_unlocked(id):
 			pool.append(id)
 	# Fisher-Yates with our own rng, so a seed gives the same journey.
 	for i in range(pool.size() - 1, 0, -1):

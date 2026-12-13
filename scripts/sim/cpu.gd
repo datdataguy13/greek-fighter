@@ -26,6 +26,7 @@ var reacted_proj := -1
 var followed_up := -1
 var punished := -1
 var punish_ok := false
+var dodge := -1  # for the arena hazard coming: 1 = get out of its way, 0 = didn't see it, -1 = nothing coming
 
 
 func _init(p_seed: int = 1, p_level: float = 0.5) -> void:
@@ -40,6 +41,17 @@ func think(sim: FightSim, i: int) -> int:
 		hold = 0
 		return 0
 	var bits := _decide(sim, me, sim.f[1 - i])
+	# Hazards (Arena): jump the Minotaur, duck the discus, block the arrows,
+	# if it notices in time; the harder the CPU, the more often it does.
+	var threat := sim.arena.threat(me)
+	if threat == "":
+		dodge = -1
+	elif me.st in [St.IDLE, St.BLOCKSTUN]:
+		if dodge < 0:
+			dodge = 1 if _chance(0.25 + 0.65 * level) else 0
+		if dodge == 1:
+			queue.clear()
+			bits = {"jump": Inp.UP, "duck": Inp.DOWN, "block": BACK, "away": BACK}[threat]
 	if me.facing < 0:
 		var flipped := bits & ~(Inp.LEFT | Inp.RIGHT)
 		if bits & Inp.LEFT:
@@ -81,7 +93,7 @@ func _guard(opp: FighterSim) -> int:
 
 
 func _decide(sim: FightSim, me: FighterSim, opp: FighterSim) -> int:
-	var gap := absf(opp.x - me.x) - FighterSim.BODY_HALF * (me.sz + opp.sz)
+	var gap := absf(opp.x - me.x) - (me.half * me.sz + opp.half * opp.sz)
 
 	# 1. Play out a scripted sequence, unless we got interrupted.
 	if not queue.is_empty():

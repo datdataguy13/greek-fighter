@@ -136,6 +136,10 @@ func recipes() -> Array:
 		["spin", func() -> AudioStreamWAV: return _wav(_whirr_s(0.45, 22.0, 0.4))],
 		["charge", func() -> AudioStreamWAV: return _wav(_charge_s(0.4, 0.3))],
 		["wind", func() -> AudioStreamWAV: return _noise_sweep(0.35, 0.3)],
+		# A crow's harsh caw, twice (the Stymphalian birds).
+		["caw", func() -> AudioStreamWAV: return _mix([_voice_s(0.5, [620.0, 700.0, 430.0, 640.0, 700.0, 420.0], [1300.0, 2500.0], [900.0, 1800.0], 0.5, 0.55)])],
+		# A beast's roar: a growled voice over a rumble (pitched per beast when used as a voice).
+		["roar", func() -> AudioStreamWAV: return _mix([_voice_s(0.9, [110.0, 140.0, 80.0], [420.0, 760.0], [300.0, 520.0], 0.7, 0.6), _rumble_s(0.9, 0.45)])],
 		# Voices (pitched per fighter when played).
 		["v_hup", func() -> AudioStreamWAV: return _wav(_voice_s(0.13, [150.0, 118.0], [600.0, 1000.0], [600.0, 1000.0], 0.55, 0.1))],
 		["v_hah", func() -> AudioStreamWAV: return _wav(_voice_s(0.22, [135.0, 170.0, 128.0], [750.0, 1200.0], [700.0, 1150.0], 0.6, 0.18))],

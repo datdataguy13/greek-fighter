@@ -1,23 +1,40 @@
 class_name TitleScreen
 extends Node2D
 
-const ITEMS := [["STORY MODE", "story"], ["2 PLAYER VERSUS", "2p"], ["1 PLAYER VS CPU", "cpu"], ["WATCH CPU VS CPU", "watch"]]
-const ROW_Y := 322.0
+# [label, what it opens, a line about it]: a game mode (via fighter select),
+# a screen, or one of the two sub-menus ("@arcade", "@versus").
+const MENUS := {
+	"main": [["ARCADE", "@arcade", "Story mode and the Labours of Heracles"],
+		["VERSUS", "@versus", "Fight a friend, the CPU, or a whole bracket"],
+		["TRAINING", "training", "Practise on a dummy, with hitboxes and frame data"],
+		["WATCH CPU VS CPU", "watch", "Sit back and let the gods fight it out"],
+		["HALL OF HEROES", "hall", "Unlocks, endings, chronicles and records"],
+		["OPTIONS", "options", "CPU level, music, gods, hazards and controls"]],
+	"arcade": [["STORY MODE", "story", "Ten fights, a rival, a final battle and an ending"],
+		["LABOURS OF HERACLES", "labours", "Twelve trials, five monsters, and something worse"],
+		["OPTIONS", "options", "CPU level, music, gods, hazards and controls"],
+		["BACK", "@main", ""]],
+	"versus": [["1 PLAYER VS CPU", "cpu", "You against the computer"],
+		["2 PLAYER VERSUS", "2p", "You against a friend"],
+		["TOURNAMENT", "tournament", "3 to 8 fighters, players and CPU, in a knockout bracket"],
+		["OPTIONS", "options", "CPU level, music, gods, hazards and controls"],
+		["BACK", "@main", ""]],
+}
+const TITLES := {"arcade": "ARCADE", "versus": "VERSUS"}
+const ROW_Y := 336.0
 const ROW_H := 42.0
-# Rows after the game modes, in order: CPU LEVEL, MUSIC, CONTROLS, QUIT.
-const LEVEL_ROW := 4
-const MUSIC_ROW := 5
-const CONTROLS_ROW := 6
-const QUIT_ROW := 7
 
 var game: Game
 var sel := 0
 var time := 0.0
 var stage_id := "olympus"
 var posers: Array = []
-var items: Array = ITEMS.duplicate()
+var menu := "main"
+var items: Array = []
+var back_sel := 0   # where the cursor was on the main menu
+static var _shown := false   # the game has been to the title screen before
 var tick := 0
-var controls: ControlsScreen
+var options: OptionsScreen
 
 # The Pi build paints the arena once onto a Layer that drifts, and repaints
 # the two fighters every third frame, in turn (see VersusScreen).
@@ -33,12 +50,18 @@ func _ready() -> void:
 	var ids: Array = Looks.ORDER.duplicate()
 	var a: String = ids.pop_at(rng.randi() % ids.size())
 	posers = [a, ids[rng.randi() % ids.size()]]
-	# A way out for gamepad-only setups like RetroPie (a browser tab has its own).
-	if not OS.has_feature("web"):
-		items.append(["QUIT", "quit"])
-	for i in ITEMS.size():
-		if ITEMS[i][1] == game.session["mode"]:
-			sel = i
+	# Back from a game: open the menu it was started from, on that row.
+	var mode: String = game.session["mode"] if _shown else ""
+	_shown = true
+	for m: String in MENUS:
+		for i in MENUS[m].size():
+			if MENUS[m][i][1] == mode:
+				_open(m)
+				sel = i
+	if items.is_empty():
+		_open("main")
+	if OS.has_environment("GF_MENU"):   # screenshots: open a sub-menu
+		_open(OS.get_environment("GF_MENU"))
 	if layered:
 		backdrop = Layer.add(self, -5, _paint_backdrop.bind(310.0, 0.0))
 		for i in 2:
@@ -53,38 +76,61 @@ func _physics_process(delta: float) -> void:
 	if layered:
 		_place_layers()
 	queue_redraw()
-	if controls != null:
+	if options != null:
 		return
 	var d := Controls.menu_dir()
 	if d.y != 0:
-		sel = posmod(sel + d.y, items.size() + 3)
+		sel = posmod(sel + d.y, items.size())
 		Sfx.play("move")
-	if sel == LEVEL_ROW and d.x != 0:
-		var idx := posmod(game.session["level_idx"] + d.x, Game.LEVELS.size())
-		game.session["level_idx"] = idx
-		game.session["level"] = Game.LEVELS[idx][1]
-		Sfx.play("move")
-	if sel == MUSIC_ROW and (d.x != 0 or Controls.confirm()):
-		Music.set_enabled(not Music.enabled)
-		Sfx.play("move")
-	if Controls.confirm() and sel == CONTROLS_ROW:
-		Sfx.play("ok")
-		controls = ControlsScreen.new()
-		controls.closed.connect(_close_controls)
-		add_child(controls)
+	if Controls.back() and menu != "main":
+		Sfx.play("back")
+		_open("main")
 		return
-	if Controls.confirm() and sel == QUIT_ROW:
-		get_tree().quit()
+	if not Controls.confirm():
 		return
-	if Controls.confirm() and sel < ITEMS.size():
-		game.session["mode"] = ITEMS[sel][1]
-		Sfx.play("ok")
-		game.goto("select")
+	var what: String = items[sel][1]
+	Sfx.play("ok")
+	if what.begins_with("@"):
+		_open(what.substr(1))
+		return
+	match what:
+		"quit":
+			get_tree().quit()
+		"options":
+			options = OptionsScreen.new()
+			options.game = game
+			options.closed.connect(_close_options)
+			add_child(options)
+		"hall":
+			game.goto("hall")
+		"tournament":
+			game.session["mode"] = what
+			game.goto("tournament")
+		_:
+			game.session["mode"] = what
+			game.goto("select")
 
 
-func _close_controls() -> void:
-	controls.queue_free()
-	controls = null
+func _open(name: String) -> void:
+	if name != "main":
+		for i in MENUS["main"].size():
+			if MENUS["main"][i][1] == "@" + name:
+				back_sel = i
+	var from := menu
+	menu = name
+	items = MENUS[name].duplicate()
+	if name == "main":
+		# A way out for gamepad-only setups like RetroPie (a browser tab has its own).
+		if not OS.has_feature("web"):
+			items.append(["EXIT TO EMULATIONSTATION" if Controls.pi else "QUIT", "quit", ""])
+		sel = back_sel if from != "main" else 0
+	else:
+		sel = 0
+
+
+func _close_options() -> void:
+	options.queue_free()
+	options = null
 
 
 func _poser_xf(i: int) -> Transform2D:
@@ -126,15 +172,19 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	UI.centered(self, 262, "GODS & HEROES THROW DOWN", 44, UI.CREAM)
 
-	for i in ITEMS.size():
+	var top := ROW_Y
+	if menu != "main":
+		# A sub-menu: its name over the choices.
+		UI.centered(self, ROW_Y - 6, TITLES[menu], 34, Color("9ab0e0"))
+		top += 44.0
+	for i in items.size():
 		var on := i == sel
-		UI.centered(self, ROW_Y + i * ROW_H, ("> %s <" % ITEMS[i][0]) if on else ITEMS[i][0], 46 if on else 38, UI.GOLD if on else UI.CREAM)
-	var lvl: String = Game.LEVELS[game.session["level_idx"]][0]
-	_row(LEVEL_ROW, ROW_Y + LEVEL_ROW * ROW_H + 4.0, "CPU LEVEL:  < %s >" % lvl, true)
-	_row(MUSIC_ROW, ROW_Y + MUSIC_ROW * ROW_H - 2.0, "MUSIC:  < %s >" % ("ON" if Music.enabled else "OFF"), true)
-	_row(CONTROLS_ROW, ROW_Y + CONTROLS_ROW * ROW_H - 8.0, "CONTROLS", false)
-	if items.size() > ITEMS.size():
-		_row(QUIT_ROW, ROW_Y + QUIT_ROW * ROW_H - 14.0, "QUIT", false)
+		var quiet: bool = items[i][1] in ["@main", "quit", "options", "hall"]
+		var col := UI.GOLD if on else (Color("b8c0d8") if quiet else UI.CREAM)
+		UI.centered(self, top + i * ROW_H, ("> %s <" % items[i][0]) if on else items[i][0], 42 if on else 34, col)
+	var note: String = items[sel][2]
+	if note != "":
+		UI.centered(self, 628, note, 26, Color("e8d8b0"))
 
 	var keys := "          ".join([0, 1].map(func(i: int) -> String:
 		return "P%d:  %s  +  %s" % [i + 1, Controls.move_label(i),
@@ -144,9 +194,3 @@ func _draw() -> void:
 	# Which release this is, so players can tell if they are up to date.
 	UI.text(self, Vector2(0, 696), "v" + str(ProjectSettings.get_setting("application/config/version", "?")), 20, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_RIGHT, UI.W - 16)
 
-
-# One of the smaller settings rows under the game modes. `arrows`: the row
-# already shows < > for left/right, so it isn't wrapped in > < when picked.
-func _row(idx: int, y: float, label: String, arrows: bool) -> void:
-	var on := sel == idx
-	UI.centered(self, y, ("> %s <" % label) if on and not arrows else label, 34 if on else 30, UI.GOLD if on else Color("9aa4c0"))

@@ -33,6 +33,63 @@ func _draw() -> void:
 				var y2 := 330.0 + (k / cols) * 350.0
 				_figure(parts[1], Poses.pose(names[k]), Vector2(x2, y2), 1.0, 1)
 				draw_string(ThemeDB.fallback_font, Vector2(x2 - 50, y2 + 24), names[k])
+		"beasts":
+			# One beast in every state (BeastArt.pose), six to a row.
+			var bid: String = parts[1]
+			var sim := FightSim.new(Roster.get_def(bid), Roster.get_def("jason"))
+			var f := sim.f[0]
+			var d: Dictionary = f.def
+			var mv := {"bite": d["normals"]["5P"], "claw": d["normals"]["5H"], "low": d["normals"]["2K"],
+				"rear": d["specials"]["sd"], "roar": d["specials"]["sf"], "charge": d["specials"]["sn"], "maul": d["super"]}
+			var states := ["idle", "walk", "crouch", "jump", "dash", "hit", "bite", "claw", "low", "rear", "roar", "charge",
+				"maul", "block", "launch", "down", "ko", "win"]
+			for k in states.size():
+				var name: String = states[k]
+				var x := 120.0 + (k % 6) * 208.0
+				var y := 220.0 + (k / 6) * 240.0
+				f.st = FighterSim.St.IDLE
+				f.t = 0
+				f.y = 0.0
+				f.vx = 0.0
+				f.crouch = false
+				f.facing = 1
+				match name:
+					"idle":
+						pass
+					"walk":
+						f.vx = 3.0
+						f.walk_phase = 2.0
+					"crouch":
+						f.crouch = true
+					"jump":
+						f.st = FighterSim.St.JUMP
+						f.vy = -4.0
+					"dash":
+						f.st = FighterSim.St.DASH
+					"hit":
+						f.st = FighterSim.St.HITSTUN
+						f.stun = 20
+					"block":
+						f.st = FighterSim.St.BLOCKSTUN
+					"launch":
+						f.st = FighterSim.St.LAUNCH
+						f.t = 10
+					"down":
+						f.st = FighterSim.St.DOWN
+					"ko":
+						f.st = FighterSim.St.KO
+					"win":
+						f.st = FighterSim.St.WIN
+					_:
+						var m: Dictionary = mv[name]
+						f.st = FighterSim.St.ATTACK
+						f.move = m
+						f.t = int(m["startup"]) + 2
+				var pose := BeastArt.pose(f, sim, 0.3)
+				var sz: float = d["size"] * 0.62
+				Rig.draw(self, Transform2D(0.0, Vector2(sz, sz), 0.0, Vector2(x, y)), d["look"], pose, {"time": 0.3})
+				draw_string(ThemeDB.fallback_font, Vector2(x - 30, y + 22), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
+			sim.dispose()
 		"elements":
 			# Every element's special-move hit (Fx.ELEMENTS), early, middle and late.
 			var i := 0

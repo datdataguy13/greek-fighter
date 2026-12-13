@@ -7,6 +7,9 @@ var failures := 0
 
 
 func _initialize() -> void:
+	# Never touch the player's own save.
+	Progress.path = "user://test_progress.cfg"
+	Progress.reset()
 	var stages: Array = []
 	for s in StageArt.LIST:
 		stages.append(s["id"])
@@ -189,7 +192,7 @@ func _initialize() -> void:
 	for item in sfx.recipes():
 		names.append(item[0])
 	var used: Array = FightScreen.ELEMENT_SFX.values() + FightScreen.PROJ_SFX.values() + FightScreen.STRIKE_SFX.values() + FightScreen.SPLASH_SFX.values()
-	used.append_array(["v_hup", "v_hah", "v_yell", "v_hurt", "v_ko", "v_win", "st_round", "st_fight", "st_ko", "st_perfect", "crowd", "charge"])
+	used.append_array(["v_hup", "v_hah", "v_yell", "v_hurt", "v_ko", "v_win", "st_round", "st_fight", "st_ko", "st_perfect", "crowd", "charge", "roar"])
 	var sounds_ok := true
 	for n in used:
 		if n not in names or (sfx.streams[n] as AudioStreamWAV).data.size() < 400:
@@ -197,7 +200,7 @@ func _initialize() -> void:
 			sounds_ok = false
 	_expect(sounds_ok, "every sound the fight screen plays is made")
 	var kinds_ok := true
-	for d in Roster.all():
+	for d in Roster.all() + Beasts.IDS.map(func(id: String) -> Dictionary: return Roster.get_def(id)):
 		for key: String in d["specials"]:
 			var m: Dictionary = d["specials"][key]
 			if m.has("proj") and not (FightScreen.PROJ_SFX.has(m["proj"]["kind"]) or FightScreen.STRIKE_SFX.has(m["proj"]["kind"])):
@@ -206,6 +209,12 @@ func _initialize() -> void:
 			kinds_ok = false
 	_expect(kinds_ok, "every projectile has its own sound")
 	sfx.free()
+
+	_unlocks(stages)
+	_labours(stages)
+	_tournaments()
+	_chronicles()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.path))
 
 	if failures == 0:
 		print("All tests passed.")
@@ -220,3 +229,153 @@ func _expect(condition: bool, description: String) -> void:
 	else:
 		failures += 1
 		printerr("  FAIL  ", description)
+
+
+func _unlocks(stages: Array) -> void:
+	Progress.reset()
+	var locked := not Progress.fighter_unlocked("persephone") and not Progress.fighter_unlocked("kronos") \
+		and Progress.fighter_unlocked("zeus") and not Progress.costume_unlocked("zeus", Progress.GILDED)
+	_expect(locked, "a new save has Persephone, Kronos and the earned outfits locked")
+	var rng := RandomNumberGenerator.new()
+	var hidden := true
+	for run in 20:
+		var session := {"ids": ["zeus", "hades"], "level_idx": 1, "level": 0.5, "stage": "olympus"}
+		Story.begin(session, rng)
+		for f in session["story"]["ladder"].slice(0, Story.FIGHTS - 2):
+			if f["opp"] in Progress.SECRET:
+				hidden = false
+	_expect(hidden, "locked fighters don't turn up along someone else's journey")
+	Progress.record_story("zeus")
+	_expect(Progress.fighter_unlocked("persephone") and Progress.costume_unlocked("zeus", Progress.GILDED)
+		and not Progress.costume_unlocked("hades", Progress.GILDED), "finishing a journey unlocks Persephone and that fighter's gold outfit")
+	_expect(Progress.news.size() == 2, "...and both are announced")
+	Progress.record_champion("hades")
+	_expect(Progress.costume_unlocked("hades", Progress.MARBLE), "winning a tournament carves that fighter in marble")
+	var opens := true
+	for k in 12:
+		if not Progress.labour_open(k) or (k < 11 and Progress.labour_open(k + 1)):
+			opens = false
+		Progress.record_labour(k)
+	_expect(opens, "each labour opens once the one before it is done")
+	_expect(Progress.labour_open(Labours.TITAN) and not Progress.fighter_unlocked("kronos"), "all twelve labours wake the Titan")
+	Progress.record_labour(Labours.TITAN)
+	_expect(Progress.fighter_unlocked("kronos"), "beating the Titan unlocks Kronos")
+	Progress.save()
+	Progress.load_data()
+	_expect(Progress.fighter_unlocked("kronos") and Progress.d()["story"].get("zeus", 0) == 1, "progress is saved and loaded back")
+	var looks_ok := true
+	for id: String in Looks.ORDER:
+		for c in range(Looks.COSTUME_COUNT, Looks.ALL_COSTUMES):
+			var look := Looks.dress(id, c)
+			if look == Looks.L[id] or look["weapon"] != Looks.L[id]["weapon"] or Looks.costume_name(id, c) == "":
+				looks_ok = false
+	_expect(looks_ok, "every fighter has an Olympian Gold and a Marble Statue outfit")
+	for id: String in Progress.SECRET:
+		_expect(Story.DATA.has(id) and Banter.LINES.has(id) and Chronicle.EPITHETS.has(id), "%s has a story, banter and an epithet" % id)
+	Progress.reset()
+
+
+func _labours(stages: Array) -> void:
+	var ok := true
+	var fits := true
+	var rule_keys := ["wins", "seconds", "time_loser", "dmg_in", "special_in", "regen", "hp", "meter_gain", "no_jump",
+		"hazard", "hazard_every", "flood", "gods"]
+	_expect(Labours.LIST.size() == 13, "twelve labours and the Titan")
+	for k in Labours.LIST.size():
+		var l: Dictionary = Labours.LIST[k]
+		if l["stage"] not in stages or l.get("deed", "") == "":
+			ok = false
+		for id: String in Labours.opponents(k):
+			if id not in Looks.ORDER and not Roster.is_beast(id):
+				ok = false
+		for key: String in l["rules"]:
+			if key not in rule_keys:
+				ok = false
+		if l["rules"].has("hazard") and not Arena.HAZARD_WARN.has(l["rules"]["hazard"]):
+			ok = false
+		if UI.wrap(l["story"], 26, 660.0).size() > 4 or UI.wrap(l["goal"], 26, 660.0).size() > 3 or UI.width(String(l["name"]).to_upper(), 28) > 330.0:
+			fits = false
+	_expect(ok, "every labour has a real opponent, arena, deed and rules")
+	var talk_ok := true
+	for l: Dictionary in Labours.LIST:
+		for ex: Array in l.get("talk", []):
+			for line: Array in ex:
+				if line.size() != 2 or int(line[0]) not in [0, 1] or String(line[1]) == "":
+					talk_ok = false
+	_expect(talk_ok and Labours.LIST[2].has("talk"), "a labour's scripted face-off is well formed (Artemis has words for you)")
+	_expect(fits, "every labour's name, story and twist fit the labours screen")
+	# A gauntlet carries wounds from one rider to the next.
+	Progress.reset()
+	var session := {"ids": ["achilles", "zeus"], "costumes": [1, 0], "level_idx": 1, "level": 0.5, "stage": "olympus"}
+	Labours.begin(session, 7)
+	Labours.setup_fight(session)
+	var first: String = session["ids"][1]
+	_expect(Labours.won(session, 400) == "next", "a gauntlet sends in the next rider after a win")
+	Labours.setup_fight(session)
+	var r := Labours.rules(session)
+	_expect(session["ids"][1] != first and r["start_hp"][0] == 400 and session["costumes"][0] == 1, "...who meets you with the wounds you had")
+	Labours.won(session, 300)
+	_expect(Labours.won(session, 200) == "done" and 7 in Progress.d()["labours"], "beating the last rider completes the labour")
+	Labours.retry(session)
+	_expect(session["labour"]["step"] == 0, "trying again starts with the first rider")
+	var hind := Labours.opp_def({"labour": {"idx": 2}}, Roster.get_def("artemis"))
+	_expect(hind["walk"] > Roster.get_def("artemis")["walk"], "the golden hind is faster than Artemis usually is")
+	Progress.reset()
+
+
+func _tournaments() -> void:
+	var ok := true
+	for n in range(Tournament.MIN, Tournament.MAX + 1):
+		var entrants := []
+		for k in n:
+			entrants.append({"name": "E%d" % k, "cpu": k > 0, "id": Looks.ORDER[k], "costume": 0})
+		var session := {"tournament": Tournament.make(entrants)}
+		var t: Dictionary = session["tournament"]
+		var fights := 0
+		while true:
+			var rm := Tournament.next_match(t)
+			if rm.is_empty():
+				break
+			Tournament.start_match(session, rm)
+			# The human (entrant 0) is always on the left.
+			var sides: Array = t["sides"]
+			if (sides[0] == 0 or sides[1] == 0) and sides[0] != 0:
+				ok = false
+			Tournament.record(session, fights % 2)
+			fights += 1
+			if fights > 20:
+				break
+		var champ := Tournament.champion(t)
+		if fights != n - 1 or champ < 0:
+			ok = false
+		var beaten := 0
+		for list: Array in t["beaten"]:
+			beaten += list.size()
+		if beaten != n - 1:
+			ok = false
+	_expect(ok, "every bracket of 3 to 8 plays n-1 matches to one champion, byes and all, with a lone human on the left")
+	var mirror := {"tournament": Tournament.make([{"name": "A", "cpu": false, "id": "zeus", "costume": 0},
+		{"name": "B", "cpu": true, "id": "zeus", "costume": 0}])}
+	Tournament.start_match(mirror, Tournament.next_match(mirror["tournament"]))
+	_expect(mirror["costumes"][0] != mirror["costumes"][1], "a mirror match in a tournament puts the two in different outfits")
+
+
+func _chronicles() -> void:
+	var log := []
+	var kinds := ["", "", "", "", "", "", "", "", "rival", "boss"]
+	for k in Story.FIGHTS:
+		log.append({"opp": Looks.ORDER[k + 1], "stage": StageArt.LIST[k % StageArt.LIST.size()]["id"], "kind": kinds[k],
+			"rounds": [2, k % 2], "hp": [0.1, 0.5, 0.9][k % 3], "perfect": 2 if k == 3 else 0, "tries": 1 if k == 5 else 0})
+	var songs := [Chronicle.story("zeus", log, 0), Chronicle.story("medea", log, 3), Chronicle.labours("heracles"),
+		Chronicle.titan("kronos"), Chronicle.tournament("Player 1", "achilles", [{"name": "Zeus", "id": "zeus"},
+			{"name": "Player 2", "id": "hades"}], 4)]
+	var ok := true
+	for song: Dictionary in songs:
+		if song["title"] == "" or song["lines"].size() < 6:
+			ok = false
+		for line: String in song["lines"]:
+			if "%" in line or UI.wrap(line, 24, 900.0).size() > 3 or line.contains("  "):
+				ok = false
+				printerr("        ", line)
+	_expect(ok, "every chronicle comes out as whole lines of verse that fit the scroll")
+	_expect(songs[0]["lines"].size() >= Story.FIGHTS + 4, "a journey's chronicle sings of every fight")

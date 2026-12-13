@@ -64,7 +64,11 @@ func _physics_process(delta: float) -> void:
 			Sfx.play("gong", -6.0)
 		else:
 			Sfx.play("ok")
-			game.goto("title")
+			# After a journey: its chronicle. Watching again from the Hall of
+			# Heroes: back there.
+			var next: String = game.session.get("after_ending", "title")
+			game.session.erase("after_ending")
+			game.goto("chronicle" if game.session.has("pending_chronicle") else next)
 			return
 	if layered:
 		_place_layers()
@@ -116,7 +120,8 @@ func _draw() -> void:
 		UI.text(self, Vector2(470, 330), "%s  -  %s" % [def["name"].to_upper(), title.to_upper()], 28, UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 760)
 		var c: int = st["continues"]
 		var note := "A FLAWLESS JOURNEY: NO CONTINUES!" if c == 0 else "CONTINUES USED:  %d" % c
-		UI.text(self, Vector2(470, 400), note, 30, Color("9ad0ff"), HORIZONTAL_ALIGNMENT_CENTER, 760)
+		if not st.get("replay", false):
+			UI.text(self, Vector2(470, 400), note, 30, Color("9ad0ff"), HORIZONTAL_ALIGNMENT_CENTER, 760)
 		UI.text(self, Vector2(470, 470), "THANK YOU FOR PLAYING", 34, UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 760)
 		UI.text(self, Vector2(470, 520), "Every fighter has a journey of their own.", 24, Color("c8d0e8"), HORIZONTAL_ALIGNMENT_CENTER, 760, 3)
 		UI.centered(self, 690, "%s = MAIN MENU" % Controls.ok_label(), 22, Color("9aa4c0"))

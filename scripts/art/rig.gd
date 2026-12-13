@@ -37,6 +37,12 @@ static func draw(target: Variant, base: Transform2D, look: Dictionary, pose: Dic
 	var vel: Vector2 = opts.get("vel", Vector2.ZERO)
 	var sway := clampf(-vel.x * 2.2, -34.0, 34.0) + sin(t * 3.1) * 2.5
 	var lift := clampf(vel.y * 1.6, -26.0, 26.0)
+	if look.has("beast"):
+		ci.draw_set_transform_matrix(base)
+		BeastArt.draw(look, pose, t)
+		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+		Pen.end(ci)
+		return
 	var j := solve(pose, look)
 	var two_handed: bool = pose.get("bf", 0.0) > 0.5 or look.has("shield")
 
@@ -917,6 +923,16 @@ static func _weapon(j: Dictionary, look: Dictionary, pose: Dictionary, t: float)
 			_dot(Vector2(88, 0), 15.0 + sin(t * 6.0) * 2.0, Color(glow, 0.3))
 			_ball(Vector2(88, 0), 8.0, glow)
 			_dot(Vector2(85, -3), 2.6, Color.WHITE)
+		"scythe":
+			# Kronos' harpe: a long haft and a great curved blade.
+			_seg(Vector2(-58, 0), Vector2(104, 0), 3.2 + 1.5, INK)
+			_seg(Vector2(-58, 0), Vector2(104, 0), 2.6, Color("4a3424"))
+			for k in [-20.0, 30.0]:
+				_seg(Vector2(k, 0), Vector2(k + 8.0, 0), 3.8, look.get("trim", Color("c9973a")))
+			var blade := _pts([96, -4, 108, -12, 112, -40, 98, -70, 70, -90, 40, -94, 62, -80, 84, -60, 94, -34, 92, -12])
+			_poly(blade, metal, 2.4)
+			_line(_pts([100, -14, 102, -40, 90, -64, 66, -82]), metal.lightened(0.5), 2.0)
+			_ball(Vector2(104, 0), 5.0, look.get("crest", Color("f0c23a")))
 		"bolt":
 			var jit := sin(t * 40.0) * 1.5
 			var zig := _pts([-34, -3, 0, -11 + jit, -4, -2, 34, -10 - jit, 30, -1, 98, 0, 40, 10, 44, 3 + jit, 6, 11, 10, 4 - jit, -30, 7])

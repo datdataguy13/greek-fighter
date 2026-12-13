@@ -166,6 +166,26 @@ const LINES := {
 		"perfect": "Not a hair out of place. That's magic.",
 		"comeback": "Desperation is just magic running late.",
 	},
+	"persephone": {
+		"intro": ["Six months up here, six down there. You picked the wrong half.",
+			"Have a pomegranate. Everyone loves my pomegranates. Once.",
+			"Mother says I should be nicer. Mother isn't here."],
+		"win": ["Flowers on your grave. I'll pick them myself.",
+			"Spring is here. You are not."],
+		"super": "Bloom where you're buried!",
+		"perfect": "Not a petal out of place.",
+		"comeback": "Things grow back. I always do.",
+	},
+	"kronos": {
+		"intro": ["I swallowed five gods once. You're barely an appetizer.",
+			"Tick. Tock. Your time is nearly up.",
+			"The Titans ruled before your gods could crawl. Kneel."],
+		"win": ["Time devours all things. You were a quick snack.",
+			"The Golden Age returns. You're not invited."],
+		"super": "THE AGE OF TITANS IS NOW!",
+		"perfect": "Untouched. As it was in the beginning.",
+		"comeback": "I have waited eons. A little pain is nothing.",
+	},
 }
 
 const PAIRS := [
@@ -210,6 +230,21 @@ const PAIRS := [
 		"Put it on my tab, Hermes."]],
 	["medea", "hades", ["I've sent you a lot of customers, you know.",
 		"I know. The paperwork, Medea. THE PAPERWORK."]],
+	["persephone", "hades", ["Dear. You left your helmet in the bath again.",
+		"Can we NOT do this in front of the mortals?"]],
+	["persephone", "zeus", ["Father. You let him kidnap me. Over a POMEGRANATE.",
+		"In my defence, I was very busy that week."]],
+	["kronos", "zeus", ["My son. My youngest. My mistake.",
+		"You ate my brothers and sisters, Dad.",
+		"And I'd do it again. Come here."]],
+	["kronos", "poseidon", ["You were delicious, Poseidon. Salty.",
+		"Thousands of years in your stomach. It was NOT roomy."]],
+	["kronos", "hades", ["Hades. My firstborn. Still sulking in the dark?",
+		"You locked me in your belly, Father. I LIKE the dark now."]],
+	["kronos", "heracles", ["The mortal who held up the sky. Hold up THIS.",
+		"Atlas sends his regards. He's still holding it, by the way."]],
+	["persephone", "kronos", ["Grandfather. You're looking... ancient.",
+		"Respect your elders, girl. I've eaten better than you."]],
 ]
 
 const WIN_VS := {
@@ -244,6 +279,11 @@ const WIN_VS := {
 	"atalanta>artemis": "The student wins. Sorry, my lady.",
 	"hippolyta>achilles": "That one was for my sister.",
 	"achilles>hippolyta": "Your sister fought harder. Tell her I said hello.",
+	"persephone>hades": "Love you, dear. You're sleeping on the couch.",
+	"hades>persephone": "I'll make dinner tonight. Anything but pomegranate.",
+	"zeus>kronos": "Back to Tartarus, Father. I'll write. I won't.",
+	"kronos>zeus": "Finally. Time to finish my meal.",
+	"kronos>persephone": "Plant all the flowers you like. Winter comes for everything.",
 }
 
 const MIRROR := [
@@ -275,7 +315,7 @@ static func faceoff(id0: String, id1: String, rng: RandomNumberGenerator) -> Arr
 		return out
 	# No history between them: each says one of their own lines, P1 first.
 	for side in 2:
-		var lines: Array = LINES[[id0, id1][side]]["intro"]
+		var lines: Array = _lines([id0, id1][side])["intro"]
 		out.append([side, lines[rng.randi() % lines.size()]])
 	return out
 
@@ -286,10 +326,15 @@ static func win_quote(winner: Dictionary, loser_id: String, rng: RandomNumberGen
 	if WIN_VS.has(key):
 		return WIN_VS[key]
 	var pool: Array = winner["quotes"].duplicate()
-	pool.append_array(LINES.get(winner["id"], {}).get("win", []))
+	pool.append_array(_lines(winner["id"]).get("win", []))
 	return pool[rng.randi() % pool.size()]
 
 
 # One of a fighter's in-fight lines ("super", "perfect" or "comeback").
 static func line(id: String, kind: String) -> String:
-	return LINES.get(id, {}).get(kind, "")
+	return _lines(id).get(kind, "")
+
+
+# A fighter's lines, or a beast's (Beasts.LINES).
+static func _lines(id: String) -> Dictionary:
+	return LINES.get(id, Beasts.LINES.get(id, {}))

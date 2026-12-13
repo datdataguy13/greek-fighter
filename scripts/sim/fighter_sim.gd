@@ -28,6 +28,8 @@ const METER_HIT := 0.075  # meter per point of damage dealt
 const METER_HURT := 0.045  # ...taken
 const METER_BLOCK := 0.02  # ...blocked, for both sides
 const SCALING := [1.0, 1.0, 0.85, 0.75, 0.65, 0.55, 0.45, 0.4, 0.35, 0.3]
+const WALL_SPLAT_SPEED := 5.5  # how fast a launched fighter must fly to bounce off a wall
+const WALL_SPLAT_DMG := 35
 const BTN_NAME := {Inp.P: "P", Inp.K: "K", Inp.H: "H"}
 const BTN_RANK := {Inp.P: 1, Inp.K: 2, Inp.H: 3}
 
@@ -36,6 +38,7 @@ var idx := 0
 var def: Dictionary
 var opp: FighterSim
 var sz := 1.0
+var half := BODY_HALF   # half the body's width (beasts are wider: def "body_half")
 
 var x := 0.0
 var y := 0.0
@@ -73,6 +76,8 @@ var hit_low := false
 var petrified := false
 var proj_live := 0
 var walk_phase := 0.0
+var slide := 0.0       # speed kept sliding on a flooded floor
+var wall_hit := false  # already bounced off a wall in this launch
 
 var held := 0
 var prev := 0
@@ -88,6 +93,7 @@ func setup(p_sim: FightSim, p_idx: int, p_def: Dictionary) -> void:
 	idx = p_idx
 	def = p_def
 	sz = def["size"]
+	half = def.get("body_half", BODY_HALF)
 	max_hp = def["hp"]
 
 
@@ -114,6 +120,8 @@ func reset_round(p_x: float, p_facing: int) -> void:
 	helpless = false
 	petrified = false
 	proj_live = 0
+	slide = 0.0
+	wall_hit = false
 	held = 0
 	prev = 0
 	dirs = []
@@ -206,7 +214,7 @@ func update(inp: int) -> void:
 				t = 0
 				y = -0.5
 				vy = -def["jump"]
-				vx = jump_dir * facing * def["jump_x"]
+				vx = jump_dir * facing * def["jump_x"] * sim.arena.speed_k()
 				kvx = 0.0
 				helpless = false
 				pending_land = 3
@@ -218,11 +226,11 @@ func update(inp: int) -> void:
 			if t >= land_frames:
 				_to_idle()
 		St.DASH:
-			vx = facing * def["dash"]
+			vx = facing * def["dash"] * sim.arena.speed_k()
 			if t >= DASH_FRAMES:
 				_to_idle()
 		St.BACKDASH:
-			vx = -facing * def["dash"] * 0.85
+			vx = -facing * def["dash"] * 0.85 * sim.arena.speed_k()
 			if t >= BACKDASH_FRAMES:
 				_to_idle()
 		St.ATTACK:
@@ -255,17 +263,47 @@ func _integrate() -> void:
 		vy += GRAVITY
 		y += vy
 		x += vx
+		_wall_splat()
 		if y >= 0.0:
 			y = 0.0
 			vy = 0.0
 			_on_land()
+	elif sim.arena.slick > 0:
+		# Poseidon's flood: speed builds up and dies away slowly.
+		slide = lerpf(slide, vx, 0.08)
+		x += slide + kvx
+		kvx *= 0.95
+		if absf(kvx) < 0.2:
+			kvx = 0.0
+		if st == St.IDLE:
+			walk_phase += slide * facing * 0.05
 	else:
+		slide = vx
 		x += vx + kvx
 		kvx *= KB_FRICTION
 		if absf(kvx) < 0.2:
 			kvx = 0.0
 		if st == St.IDLE:
 			walk_phase += vx * facing * 0.05
+
+
+# Knocked hard enough into the edge of the arena: bounce off it and take a
+# little extra damage (with stage hazards on), once per launch.
+func _wall_splat() -> void:
+	if not sim.walls or wall_hit or st != St.LAUNCH or absf(vx) < WALL_SPLAT_SPEED:
+		return
+	if not ((vx < 0.0 and x <= wall()) or (vx > 0.0 and x >= FightSim.STAGE_W - wall())):
+		return
+	wall_hit = true
+	var dmg := sim.scale_damage(idx, WALL_SPLAT_DMG, false)
+	hp = maxi(1 if sim.training else 0, hp - dmg)
+	combo += 1
+	combo_dmg += dmg
+	opp.gain(dmg * METER_HIT)
+	vx = -vx * 0.45
+	vy = minf(vy, -6.0)
+	sim.hitstop = maxi(sim.hitstop, 8)
+	sim.emit("wall", self, {"x": clampf(x, wall(), FightSim.STAGE_W - wall()), "y": y - 150.0 * sz, "dmg": dmg})
 
 
 func _on_land() -> void:
@@ -344,7 +382,7 @@ func _idle() -> void:
 	if crouch or a == 0:
 		vx = 0.0
 	else:
-		vx = facing * def["walk"] * (1.0 if a > 0 else -0.78)
+		vx = facing * def["walk"] * (1.0 if a > 0 else -0.78) * sim.arena.speed_k()
 
 
 func _air() -> void:
@@ -489,7 +527,7 @@ func _teleport(tp: Dictionary) -> void:
 		x = opp.x + side * tp["dist"]
 	else:
 		x += facing * tp["dist"]
-	x = clampf(x, FightSim.WALL, FightSim.STAGE_W - FightSim.WALL)
+	x = clampf(x, wall(), FightSim.STAGE_W - wall())
 	face_opponent()
 	sim.emit("teleport", self)
 
@@ -503,7 +541,7 @@ func can_throw(reach: float) -> bool:
 		return false
 	if opp.st == St.ATTACK and opp.move["super"]:
 		return false
-	return absf(opp.x - x) <= BODY_HALF * sz + BODY_HALF * opp.sz + reach
+	return absf(opp.x - x) <= half * sz + opp.half * opp.sz + reach
 
 
 func _try_throw() -> bool:
@@ -539,14 +577,15 @@ func _grab() -> void:
 		var dir := -facing if grab_back else facing
 		if grab_back:
 			opp.x = x - facing * 40.0
-		opp.x = clampf(opp.x, FightSim.WALL, FightSim.STAGE_W - FightSim.WALL)
+		opp.x = clampf(opp.x, opp.wall(), FightSim.STAGE_W - opp.wall())
 		opp.take_throw(self, grab_dmg, dir)
 	if t >= GRAB_FRAMES:
 		_to_idle()
 
 
 func take_throw(att: FighterSim, dmg: int, dir: int) -> void:
-	hp = maxi(0, hp - dmg)
+	dmg = sim.scale_damage(idx, dmg, false)
+	hp = maxi(1 if sim.training else 0, hp - dmg)
 	combo += 1
 	combo_dmg += dmg
 	att.gain(dmg * METER_HIT)
@@ -558,11 +597,24 @@ func take_throw(att: FighterSim, dmg: int, dir: int) -> void:
 	juggle = MAX_JUGGLE
 
 
+# How close to the edge of the arena this fighter's middle can get (a wide
+# beast stops further out, so none of it pokes past the wall).
+func wall() -> float:
+	return FightSim.WALL + (half - BODY_HALF) * sz
+
+
 # --- Getting hit -----------------------------------------------------------
 
 func hurtbox() -> Rect2:
 	var r: Rect2
-	if st == St.LAUNCH:
+	if def.has("hurt"):
+		# A beast: one long, low box (drawn facing right, so flip it with the facing).
+		r = def["hurt"]
+		if crouch and y == 0.0 and st in [St.IDLE, St.ATTACK, St.HITSTUN, St.BLOCKSTUN]:
+			r = Rect2(r.position.x, r.position.y * 0.75, r.size.x, r.size.y * 0.75)
+		if facing < 0:
+			r.position.x = -r.end.x
+	elif st == St.LAUNCH:
 		r = Rect2(-46, -190, 92, 150)
 	elif y < 0.0:
 		r = Rect2(-34, -262, 68, 200)
@@ -617,10 +669,12 @@ func receive(att: FighterSim, m: Dictionary, by_projectile: bool, dir: int) -> i
 		scale = maxf(scale, 0.5)
 	if m["level"] == "low" and def["traits"].has("heel"):
 		scale *= 1.15
-	var dmg := maxi(1, int(round(m["dmg"] * scale)))
+	var dmg := sim.scale_damage(idx, maxi(1, int(round(m["dmg"] * scale))), by_projectile or m.get("special", false))
 	combo += 1
 	combo_dmg += dmg
 	hp -= dmg
+	if sim.training:
+		hp = maxi(1, hp)
 	att.gain(dmg * METER_HIT)
 	gain(dmg * METER_HURT)
 	hit_low = m["level"] == "low"
@@ -648,11 +702,40 @@ func receive(att: FighterSim, m: Dictionary, by_projectile: bool, dir: int) -> i
 	return 2
 
 
+# Struck by something that belongs to neither fighter (Arena): a god's bolt,
+# the Minotaur. Returns 1 if blocked, 2 if it hit.
+func take_hazard(s: Dictionary) -> int:
+	var dir := int(signf(s["vx"])) if s["vx"] != 0.0 else (1 if x >= s["x"] else -1)
+	var hit_y := y - 150.0 * sz
+	if s["block"] and can_block(s["level"]):
+		hp = maxi(1, hp - 4)
+		st = St.BLOCKSTUN
+		t = 0
+		stun = 14
+		kvx = dir * 6.0
+		sim.hitstop = maxi(sim.hitstop, 6)
+		sim.emit("block", self, {"x": x, "y": hit_y, "power": s["dmg"]})
+		return 1
+	var dmg := sim.scale_damage(idx, s["dmg"], false)
+	hp = maxi(1 if sim.training else 0, hp - dmg)
+	sim.hitstop = maxi(sim.hitstop, 8)
+	sim.emit("hit", self, {"x": x, "y": hit_y, "power": s["dmg"], "dmg": dmg, "move": s["name"], "hazard": true,
+		"special": false, "super": false})
+	var launch: Vector2 = s["launch"]
+	if hp <= 0:
+		_launch(dir * 8.0, -13.0, false)
+	else:
+		_launch(dir * launch.x, launch.y, false)
+		juggle = MAX_JUGGLE  # no follow-up combo off a hazard
+	return 2
+
+
 func _launch(p_vx: float, p_vy: float, p_soft: bool) -> void:
 	if st == St.LAUNCH:
 		juggle += 1
 	else:
 		juggle = 0
+		wall_hit = false
 	st = St.LAUNCH
 	t = 0
 	vx = p_vx
@@ -668,7 +751,7 @@ func _launch(p_vx: float, p_vy: float, p_soft: bool) -> void:
 # Knockback slides the defender, unless they are cornered: then the attacker
 # is pushed away instead so pressure can't go on forever.
 func _push(att: FighterSim, amount: float, dir: int, by_projectile: bool) -> void:
-	var cornered := (dir < 0 and x <= FightSim.WALL + 6.0) or (dir > 0 and x >= FightSim.STAGE_W - FightSim.WALL - 6.0)
+	var cornered := (dir < 0 and x <= wall() + 6.0) or (dir > 0 and x >= FightSim.STAGE_W - wall() - 6.0)
 	if cornered and not by_projectile and att.y == 0.0:
 		att.kvx = -dir * amount
 	else:
@@ -676,7 +759,7 @@ func _push(att: FighterSim, amount: float, dir: int, by_projectile: bool) -> voi
 
 
 func gain(amount: float) -> void:
-	meter = minf(MAX_METER, meter + amount)
+	meter = minf(MAX_METER, meter + amount * sim.meter_gain)
 
 
 # --- Strike queries used by FightSim ----------------------------------------

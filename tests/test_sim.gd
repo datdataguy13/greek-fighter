@@ -21,6 +21,9 @@ func _initialize() -> void:
 	_projectiles()
 	_rounds()
 	_roster_sanity()
+	_beasts()
+	_match_rules()
+	_arena()
 	print("")
 	print("All sim tests passed." if failures == 0 else "%d sim test(s) failed." % failures)
 	quit(1 if failures > 0 else 0)
@@ -28,8 +31,8 @@ func _initialize() -> void:
 
 # --- helpers ---------------------------------------------------------------
 
-func _sim(a := "achilles", b := "jason", gap := 380.0) -> FightSim:
-	var s := FightSim.new(Roster.get_def(a), Roster.get_def(b))
+func _sim(a := "achilles", b := "jason", gap := 380.0, rules := {}) -> FightSim:
+	var s := FightSim.new(Roster.get_def(a), Roster.get_def(b), rules)
 	for i in FightSim.INTRO_FRAMES:
 		s.step(0, 0)
 	s.f[0].x = 900.0
@@ -316,7 +319,43 @@ func _rounds() -> void:
 	s = _sim()
 	s.timer = 2
 	_run(s, 5)
-	_expect(s.round_winner == -1 and s.f[0].wins == 1 and s.f[1].wins == 1, "an even time-out is a draw")
+	_expect(s.round_winner == -1 and s.f[0].wins == 1 and s.f[1].wins == 1 and s.draw_counted,
+		"an even time-out in the first round is a draw that counts for both")
+	_run(s, FightSim.KO_FRAMES + 5)
+	_expect(s.phase == FightSim.Phase.INTRO and s.round_no == 2 and not s.tiebreak, "after a 1-1 draw the match goes on")
+
+	# A draw never decides a match: up 1-0, a drawn round scores nothing and they go again.
+	s = _sim()
+	s.f[0].wins = 1
+	s.timer = 2
+	_run(s, 5)
+	_expect(s.round_winner == -1 and s.f[0].wins == 1 and s.f[1].wins == 0 and not s.draw_counted,
+		"a draw that would hand the leader the match scores nothing")
+	_run(s, FightSim.KO_FRAMES + 5)
+	_expect(s.phase == FightSim.Phase.INTRO and s.round_no == 2 and s.tiebreak, "so there's another round")
+	_run(s, FightSim.INTRO_FRAMES + 5)
+	s.timer = 2
+	_run(s, 5)
+	_run(s, FightSim.KO_FRAMES + 5)
+	_expect(s.round_no == 3 and s.f[0].wins == 1 and s.f[1].wins == 0, "and another after another draw")
+	s.round_no = FightSim.MAX_ROUNDS
+	s.f[1].wins = 1
+	_run(s, FightSim.INTRO_FRAMES + 5)
+	s.timer = 2
+	_run(s, 5)
+	_run(s, FightSim.KO_FRAMES + 5)
+	_expect(s.phase == FightSim.Phase.OVER and s.match_winner == -1, "but a match can't go on forever: a late 1-1 draw is a draw game")
+
+	# Double K.O. at 1-1 is not a draw game either: one more round.
+	s = _sim("achilles", "jason", 120.0)
+	s.f[0].wins = 1
+	s.f[1].wins = 1
+	_run(s, FightSim.INTRO_FRAMES + 5)
+	s.f[0].hp = 0
+	s.f[1].hp = 0
+	_run(s, 2)
+	_run(s, FightSim.KO_FRAMES + 5)
+	_expect(s.phase == FightSim.Phase.INTRO and s.tiebreak and s.f[0].wins == 1 and s.f[1].wins == 1, "a double K.O. in the final round means another round")
 
 
 # Every fighter's every move should run start to finish without errors.
@@ -351,3 +390,220 @@ func _roster_sanity() -> void:
 			supers_ok = false
 			printerr("        super missed at close range: ", def["id"])
 	_expect(supers_ok, "every super connects at close range")
+
+
+# --- the labour beasts ------------------------------------------------------
+
+func _beasts() -> void:
+	var ids: Array = Roster.all().map(func(d: Dictionary) -> String: return d["id"])
+	var hidden := true
+	for id: String in Beasts.IDS:
+		if id in ids or not Roster.is_beast(id):
+			hidden = false
+	_expect(hidden, "the beasts can be fought but never picked")
+	var bad := []
+	var supers_ok := true
+	for id: String in Beasts.IDS:
+		var def := Roster.get_def(id)
+		if Banter.line(id, "super") == "" or Banter.faceoff("achilles", id, RandomNumberGenerator.new()).size() != 2:
+			bad.append("%s has nothing to say" % id)
+		for m: Dictionary in def["normals"].values() + def["specials"].values() + [def["super"]]:
+			if m["air"] == 1 and def.get("no_jump", false):
+				continue
+			for gap in [200.0, 480.0]:
+				var s := _sim(id, "jason", gap)
+				if m["air"] == 1:
+					s.f[0].st = St.JUMP
+					s.f[0].y = -220.0
+				s.f[0].start(m, "test")
+				_run(s, 260)
+				if s.f[0].st != St.IDLE or s.f[0].y != 0.0:
+					bad.append("%s: %s never returned to idle" % [id, m["name"]])
+		var sp := _sim(id, "jason", 0.0)
+		_run(sp, 2)
+		sp.f[0].start(def["super"], "super")
+		_run(sp, 300)
+		if sp.f[1].hp >= sp.f[1].max_hp:
+			supers_ok = false
+			printerr("        super missed at close range: ", id)
+	_expect(bad.is_empty(), "every beast move plays out cleanly %s" % str(bad))
+	_expect(supers_ok, "every beast's super connects at close range")
+
+	# Wide bodies: a beast stands further off, is hit along its whole length,
+	# and keeps all of itself inside the arena.
+	var b := _sim("cretan_bull", "jason", 0.0)
+	_run(b, 3)
+	var gap := absf(b.f[1].x - b.f[0].x)
+	_expect(gap >= (98.0 * b.f[0].sz + FighterSim.BODY_HALF) - 0.5, "a beast's wide body keeps fighters further apart (%.0f)" % gap)
+	var box := b.f[0].hurtbox()
+	_expect(box.size.x > b.f[1].hurtbox().size.x * 2.5 and absf(box.get_center().x - b.f[0].x) < 1.0, "a beast's hurtbox is long and centred on it")
+	b.f[0].x = 0.0
+	_run(b, 2)
+	_expect(b.f[0].x >= b.f[0].wall() - 0.01 and b.f[0].wall() > FightSim.WALL, "a beast stops short of the wall by its own width")
+	var h := _sim("hydra", "jason", 400.0)
+	_play(h, [[Inp.UP, 30]])
+	_expect(h.f[0].y == 0.0, "the Hydra can't jump")
+	# The Nemean Lion's hide in its labour: specials barely scratch it.
+	var lion := _sim("achilles", "nemean_lion", 330.0, Labours.LIST[0]["rules"])
+	lion.f[0].start(lion.f[0].def["specials"]["sn"], "test")
+	_run(lion, 120)
+	var lost := lion.f[1].max_hp - lion.f[1].hp
+	_expect(lost > 0 and lost < 30, "the lion's hide shrugs off a spear (%d)" % lost)
+
+
+# --- match rules (labours, training) ---------------------------------------
+
+func _match_rules() -> void:
+	# A plain jab, then the same jab under each damage rule.
+	var base := _sim("achilles", "jason", 130.0)
+	_play(base, [[Inp.P, 1], [0, 20]])
+	var jab := base.f[1].max_hp - base.f[1].hp
+	var tough := _sim("achilles", "jason", 130.0, {"dmg_in": [1.0, 2.0]})
+	_play(tough, [[Inp.P, 1], [0, 20]])
+	_expect(tough.f[1].max_hp - tough.f[1].hp == jab * 2, "dmg_in doubles the damage a side takes")
+	var hide := _sim("achilles", "jason", 300.0, {"special_in": [1.0, 0.25]})
+	var plain := _sim("achilles", "jason", 300.0)
+	for s in [hide, plain]:
+		_play(s, [[Inp.S, 1], [0, 60]])
+	var lost_hide := hide.f[1].max_hp - hide.f[1].hp
+	var lost_plain := plain.f[1].max_hp - plain.f[1].hp
+	_expect(lost_plain > 0 and lost_hide < lost_plain * 0.4, "special_in shrugs off projectiles (the Nemean lion)")
+
+	var big := FightSim.new(Roster.get_def("achilles"), Roster.get_def("jason"), {"hp": [1.0, 2.0]})
+	_expect(big.f[1].max_hp == Roster.get_def("jason")["hp"] * 2 and big.f[1].hp == big.f[1].max_hp, "hp multiplies a side's health")
+
+	var hydra := _sim("achilles", "jason", 130.0, {"regen": [0.0, 30.0]})
+	hydra.f[1].hp -= 200
+	_run(hydra, 120)
+	_expect(hydra.f[1].hp >= hydra.f[1].max_hp - 200 + 55, "regen grows health back over time (the Hydra)")
+
+	var grounded := _sim("achilles", "jason", 380.0, {"no_jump": [true, false]})
+	_run(grounded, 30, U)
+	_expect(grounded.f[0].y == 0.0 and grounded.f[0].st != St.JUMP, "no_jump keeps a side on the ground")
+
+	var hind := _sim("achilles", "jason", 380.0, {"wins": 1, "seconds": 2, "time_loser": 0})
+	_run(hind, 200)
+	_expect(hind.phase == FightSim.Phase.KO and hind.round_winner == 1, "time_loser loses when time runs out, whatever the health")
+	_run(hind, FightSim.KO_FRAMES + 5)
+	_expect(hind.phase == FightSim.Phase.OVER and hind.match_winner == 1, "wins: 1 ends the match after one round")
+
+	var cerberus := FightSim.new(Roster.get_def("achilles"), Roster.get_def("jason"), {"wins": [3, 2]})
+	cerberus.f[0].wins = 1
+	cerberus.f[1].wins = 1
+	cerberus._end_round(0, "ko")
+	cerberus.phase_t = FightSim.KO_FRAMES
+	cerberus.step(0, 0)
+	_expect(cerberus.phase != FightSim.Phase.OVER, "uneven wins: three rounds to win for one side...")
+	cerberus._end_round(1, "ko")
+	cerberus.phase_t = FightSim.KO_FRAMES
+	cerberus.step(0, 0)
+	_expect(cerberus.phase == FightSim.Phase.OVER and cerberus.match_winner == 1, "...and two for the other")
+
+	var carry := FightSim.new(Roster.get_def("achilles"), Roster.get_def("jason"), {"start_hp": [300, -1]})
+	_expect(carry.f[0].hp == 300 and carry.f[1].hp == carry.f[1].max_hp, "start_hp carries wounds into the next fight (a gauntlet)")
+
+	var apples := _sim("achilles", "jason", 130.0, {"meter_gain": 3.0})
+	var normal := _sim("achilles", "jason", 130.0)
+	for s in [apples, normal]:
+		_play(s, [[Inp.P, 1], [0, 20]])
+	_expect(absf(apples.f[0].meter - normal.f[0].meter * 3.0) < 0.01, "meter_gain multiplies meter gained")
+
+	# Training: nobody can be knocked out, the clock stops, health comes back.
+	var tr := _sim("heracles", "jason", 130.0, {"training": true, "meter_full": [true, true]})
+	var clock := tr.timer
+	tr.f[1].hp = 5
+	_play(tr, [[Inp.P, 1], [0, 20]])
+	_expect(tr.f[1].hp >= 1 and tr.phase == FightSim.Phase.FIGHT, "training: a hit can't knock anyone out")
+	_run(tr, 120)
+	_expect(tr.f[1].hp == tr.f[1].max_hp, "training: health refills once a combo is over")
+	_expect(tr.timer == clock, "training: the clock doesn't run")
+	_expect(tr.f[0].meter == FighterSim.MAX_METER, "training: meter_full keeps the super ready")
+
+
+# --- gods and arena hazards -------------------------------------------------
+
+func _arena() -> void:
+	# The Minotaur runs along the floor: a standing fighter is hit, a
+	# jumping one clears it.
+	var s := _sim("achilles", "jason", 600.0, {"stage": "labyrinth", "hazards": true, "seed": 3})
+	s.f[0].x = 300.0
+	s.f[1].x = 1500.0
+	s.arena._add({"kind": "minotaur", "x": 0.0, "vx": 17.0, "w": 150.0, "h": 120.0, "life": 200, "dmg": 80,
+		"launch": Vector2(6.0, -13.0), "block": false, "warn_x": false})
+	_run(s, 22)
+	_expect(s.f[0].hp < s.f[0].max_hp, "the Minotaur tramples a fighter standing in its way")
+	var j := _sim("achilles", "jason", 600.0, {"stage": "labyrinth", "hazards": true})
+	j.f[0].x = 300.0
+	j.f[1].x = 1500.0
+	j.arena._add({"kind": "minotaur", "x": 0.0, "vx": 17.0, "w": 150.0, "h": 120.0, "life": 200, "dmg": 80,
+		"launch": Vector2(6.0, -13.0), "block": false, "warn_x": false})
+	_run(j, 8, U)
+	_run(j, 14)
+	_expect(j.f[0].hp == j.f[0].max_hp, "jumping over the Minotaur avoids it")
+
+	# Arrows can be blocked; a god's thunder can't.
+	var b := _sim("achilles", "jason", 600.0, {"stage": "troy", "hazards": true})
+	b.arena._add({"kind": "volley", "x": b.f[0].x, "w": 260.0, "h": 600.0, "life": 18, "dmg": 45, "level": "high"})
+	_run(b, 10, L)
+	_expect(b.f[0].max_hp - b.f[0].hp <= 4 and b.f[0].st == St.BLOCKSTUN, "arrows from the walls can be blocked")
+	var z := _sim("achilles", "jason", 600.0, {"gods": true})
+	z.arena._add({"kind": "skybolt", "x": z.f[0].x, "delay": 5, "w": 96.0, "h": 560.0, "life": 7, "dmg": 55, "block": false})
+	_run(z, 12, L)
+	_expect(z.f[0].max_hp - z.f[0].hp == 55, "Zeus' thunder goes through a block")
+
+	# Wall splats: launched hard into the edge of the arena hurts extra.
+	var w := _sim("achilles", "jason", 200.0, {"hazards": true})
+	w.f[1].x = FightSim.WALL + 30.0
+	w.f[0].x = FightSim.WALL + 200.0
+	w.f[1]._launch(-8.0, -10.0, false)
+	var before := w.f[1].hp
+	_run(w, 30)
+	_expect(w.f[1].hp == before - FighterSim.WALL_SPLAT_DMG, "a fighter launched into the wall takes extra damage")
+	var nw := _sim("achilles", "jason", 200.0)
+	nw.f[1].x = FightSim.WALL + 30.0
+	nw.f[1]._launch(-8.0, -10.0, false)
+	var before2 := nw.f[1].hp
+	_run(nw, 30)
+	_expect(nw.f[1].hp == before2, "...only with stage hazards on")
+
+	# The gods' blessings and curses.
+	var rage := _sim("achilles", "jason", 130.0, {"gods": true})
+	rage.arena.rage = 100
+	_play(rage, [[Inp.P, 1], [0, 20]])
+	var calm := _sim("achilles", "jason", 130.0)
+	_play(calm, [[Inp.P, 1], [0, 20]])
+	_expect(rage.f[1].max_hp - rage.f[1].hp > calm.f[1].max_hp - calm.f[1].hp, "Ares' rage makes every hit hurt more")
+	var fast := _sim("hermes", "jason", 600.0, {"gods": true})
+	fast.arena.haste = 100
+	var x0 := fast.f[0].x
+	_run(fast, 30, R)
+	var slow := _sim("hermes", "jason", 600.0)
+	var x1 := slow.f[0].x
+	_run(slow, 30, R)
+	_expect(fast.f[0].x - x0 > (slow.f[0].x - x1) * 1.2, "Hermes' wings make fighters faster")
+	var wet := _sim("hermes", "jason", 600.0, {"flood": true})
+	_run(wet, 30, R)
+	var stop_x := wet.f[0].x
+	_run(wet, 10)
+	_expect(wet.f[0].x > stop_x + 10.0, "on a flooded floor a fighter keeps sliding after letting go")
+
+	# Whole matches with everything on, every arena, CPU against CPU: no
+	# errors, the gods turn up, and hazards strike.
+	var gods_seen := {}
+	var hazards_seen := {}
+	for st in StageArt.LIST:
+		var m := FightSim.new(Roster.get_def("zeus"), Roster.get_def("kronos"),
+			{"seed": 7, "stage": st["id"], "gods": true, "hazards": true})
+		var cpus := [Cpu.new(1, 0.6), Cpu.new(2, 0.6)]
+		var ticks := 0
+		while m.phase != FightSim.Phase.OVER and ticks < 20000:
+			m.step(cpus[0].think(m, 0), cpus[1].think(m, 1))
+			for e in m.events:
+				if e["t"] == "god" and e["stage"] == "act":
+					gods_seen[e["id"]] = true
+				if e["t"] == "hazard":
+					hazards_seen[e["kind"]] = true
+			ticks += 1
+		m.dispose()
+	_expect(gods_seen.size() >= 4, "the gods intervene in long matches (%s)" % ", ".join(gods_seen.keys()))
+	_expect(hazards_seen.size() == Arena.HAZARDS.size(), "every arena hazard turns up (%s)" % ", ".join(hazards_seen.keys()))
