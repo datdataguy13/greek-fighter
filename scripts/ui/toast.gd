@@ -28,7 +28,7 @@ func show_text(text: String, col: Color) -> void:
 func _on_pad(device: int, connected: bool) -> void:
 	var who := "PLAYER %d" % (device + 1) if device < 2 else "CONTROLLER %d" % (device + 1)
 	if connected:
-		var kind: String = Pads.TYPES[Controls.pad_types[device]]["name"] if device < 2 else "CONTROLLER"
+		var kind: String = Pads.TYPES[Controls.pad_types[device]]["name"] if device < Controls.PADS else "CONTROLLER"
 		show_text("%s:  %s CONNECTED" % [who, kind], Color("7fe07f"))
 	else:
 		show_text("%s:  CONTROLLER DISCONNECTED" % who, Color("ff8a6a"))

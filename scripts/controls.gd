@@ -3,7 +3,8 @@ extends RefCounted
 
 # Input actions for both players (keyboard + gamepad), registered in code so
 # the project works the same on desktop, web and a Raspberry Pi.
-# Gamepad 0 drives player 1 and gamepad 1 drives player 2. Which gamepad
+# Gamepad 0 drives player 1 and gamepad 1 drives player 2, unless a
+# tournament seats other gamepads (up to 4) on a side (see seat). Which gamepad
 # buttons attack depends on the kind of controller (see Pads): it's worked
 # out from the controller's name when it connects, and a kind picked on the
 # CONTROLS screen is remembered for that controller.
@@ -62,8 +63,11 @@ const BITS := {"left": Inp.LEFT, "right": Inp.RIGHT, "up": Inp.UP, "down": Inp.D
 	"p": Inp.P, "k": Inp.K, "h": Inp.H, "s": Inp.S}
 static var _ready := false
 static var pi := OS.has_feature("pi") or OS.has_environment("GF_PI")
-# The kind of controller (a Pads.TYPES key) each player's gamepad is.
-static var pad_types: Array = ["arcade" if pi else "xbox", "arcade" if pi else "xbox"]
+const PADS := 4   # gamepads that can drive a side (a tournament seats 3 and 4)
+# The kind of controller (a Pads.TYPES key) each gamepad is, by device.
+static var pad_types: Array = ["arcade" if pi else "xbox", "arcade" if pi else "xbox", "xbox", "xbox"]
+# Which gamepad drives each side: [0, 1] except in a tournament fight.
+static var seats: Array = [0, 1]
 # Kinds picked on the CONTROLS screen, by controller GUID.
 static var pad_choice := {}
 # Buttons changed on the CONTROLS screen, by controller GUID: action -> ids,
@@ -82,7 +86,8 @@ static func setup() -> void:
 	for i in 2:
 		for name in ACTIONS + MENU_ACTIONS:
 			InputMap.add_action("p%d_%s" % [i + 1, name], 0.5)
-		refresh_pad(i)
+	for device in PADS:
+		refresh_pad(device)
 	_apply_keys()
 	for action in ["pause", "resume"]:
 		InputMap.add_action(action)
@@ -90,7 +95,7 @@ static func setup() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = code
 			InputMap.action_add_event(action, ev)
-		for device in 2:
+		for device in PADS:
 			for button in (PAUSE_BUTTONS if action == "pause" else RESUME_BUTTONS):
 				var sb := InputEventJoypadButton.new()
 				sb.device = device
@@ -117,12 +122,45 @@ static func pad_key(device: int) -> String:
 # Works out which kind of controller gamepad `device` is and binds its
 # buttons. Called at start and whenever a controller connects.
 static func refresh_pad(device: int) -> void:
-	if device > 1:
+	if device >= PADS:
 		return
 	if device in Input.get_connected_joypads():
 		var guid := pad_key(device)
 		pad_types[device] = pad_choice.get(guid, Pads.detect(Input.get_joy_name(device), Input.is_joy_known(device), pi))
-	_apply_pad(device)
+	for side in 2:
+		if seats[side] == device:
+			_apply_pad(side)
+
+
+# Puts gamepads on the sides: `devices` [left, right]. A gamepad that isn't
+# plugged in gives way to the side's usual one, so nobody is left without
+# a controller. seat([0, 1]) puts things back.
+static func seat(devices: Array) -> void:
+	var want := seating(devices)
+	if want == seats:
+		return
+	seats = want
+	if _ready:
+		_apply_pad(0)
+		_apply_pad(1)
+
+
+# What seat(devices) would give: each side's gamepad, falling back to the
+# side's usual one when the asked-for one isn't plugged in.
+static func seating(devices: Array) -> Array:
+	var pads := Input.get_connected_joypads()
+	var want: Array = []
+	for side in 2:
+		var dev: int = devices[side]
+		want.append(dev if dev >= 0 and dev < PADS and (dev in pads or dev == side) else side)
+	if want[0] == want[1]:
+		want = [0, 1]
+	return want
+
+
+# The gamepad driving `side` (its device number).
+static func pad_of(side: int) -> int:
+	return seats[side]
 
 
 # The CONTROLS screen: this controller is `type`. Remembered for it. Its
@@ -149,24 +187,26 @@ static func binds_for(device: int) -> Dictionary:
 static func set_pad_button(device: int, id: int, action: String) -> void:
 	pad_binds[pad_key(device)] = Pads.reassign(binds_for(device), id, action)
 	save_keys()
-	_apply_pad(device)
+	refresh_pad(device)
 
 
 static func reset_pad_buttons(device: int) -> void:
 	pad_binds.erase(pad_key(device))
 	save_keys()
-	_apply_pad(device)
+	refresh_pad(device)
 
 
 static func pad_changed(device: int) -> bool:
 	return device in Input.get_connected_joypads() and pad_binds.has(pad_key(device))
 
 
-static func _apply_pad(device: int) -> void:
+# Binds side `side`'s actions to the buttons of the gamepad seated there.
+static func _apply_pad(side: int) -> void:
+	var device: int = seats[side]
 	var binds := binds_for(device)
 	var menu := Pads.menu_buttons(pad_types[device], binds)
 	for name in ACTIONS + MENU_ACTIONS:
-		var action := "p%d_%s" % [device + 1, name]
+		var action := "p%d_%s" % [side + 1, name]
 		for ev in InputMap.action_get_events(action):
 			if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
 				InputMap.action_erase_event(action, ev)
@@ -320,7 +360,7 @@ static func attack_label(player: int, name: String) -> String:
 	return key_name(keys[player][name])
 
 
-# Select + Start held together on either pad.
+# Select + Start held together on any pad.
 static func quit_combo() -> bool:
 	for device in Input.get_connected_joypads():
 		if Input.is_joy_button_pressed(device, JOY_BUTTON_BACK) and Input.is_joy_button_pressed(device, JOY_BUTTON_START):

@@ -121,6 +121,7 @@ func _ready() -> void:
 		for i in 2:
 			if s["sides_cpu"][i]:
 				cpus[i] = Cpu.new(rng.randi(), s["level"])
+		Controls.seat(s.get("seats", [0, 1]))
 	elif training:
 		trainer = Training.new(rng.randi(), s["level"])
 		pause_items = []
@@ -179,7 +180,8 @@ func _new_sim() -> void:
 
 # A human player's controller went away mid-fight: stop until it's back.
 func _on_pad_changed(device: int, connected: bool) -> void:
-	if connected or device > 1 or cpus[device] != null or paused or sim.phase == FightSim.Phase.OVER:
+	var side: int = Controls.seats.find(device)
+	if connected or side < 0 or cpus[side] != null or paused or sim.phase == FightSim.Phase.OVER:
 		return
 	paused = true
 	menu_sel = 0
@@ -195,6 +197,7 @@ func _layer(z: int, paint: Callable) -> Layer:
 
 func _exit_tree() -> void:
 	sim.dispose()
+	Controls.seat([0, 1])
 
 
 func _label(i: int) -> String:
@@ -935,10 +938,11 @@ func _move_list(i: int, x: float, y: float) -> void:
 	UI.text(self, Vector2(x + 20, yy + 50), _with_buttons(d["super_cmd"]["label"], btn) + "   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 	if cpus[i] != null:
 		return
-	var pad_type: String = Controls.pad_types[i] if i in Input.get_connected_joypads() else ""
+	var dev := Controls.pad_of(i)
+	var pad_type: String = Controls.pad_types[dev] if dev in Input.get_connected_joypads() else ""
 	var lines := []
 	if pad_type != "":
-		lines = Pads.summary(pad_type, Controls.binds_for(i))
+		lines = Pads.summary(pad_type, Controls.binds_for(dev))
 	if lines.size() < 2:
 		lines.append("MOVE %s    PUNCH %s   KICK %s   HEAVY %s   SPECIAL %s" % [Controls.move_label(i),
 			Controls.attack_label(i, "p"), Controls.attack_label(i, "k"), Controls.attack_label(i, "h"), Controls.attack_label(i, "s")])
@@ -954,12 +958,13 @@ func _button_names(i: int) -> Dictionary:
 	var out := {}
 	if cpus[i] != null:
 		return out
-	var pad := i in Input.get_connected_joypads()
-	var type: String = Controls.pad_types[i]
+	var dev := Controls.pad_of(i)
+	var pad := dev in Input.get_connected_joypads()
+	var type: String = Controls.pad_types[dev]
 	if pad and Pads.TYPES[type].has("rows"):
 		return out
 	for a in ["p", "k", "h", "s"]:
-		var ids: Array = Controls.binds_for(i).get(a, []) if pad else []
+		var ids: Array = Controls.binds_for(dev).get(a, []) if pad else []
 		var name := (Pads.label(type, ids[0]) if not ids.is_empty() else "") if pad else Controls.attack_label(i, a)
 		if name != "":
 			out[Pads.ACTION_NAMES[a]] = name

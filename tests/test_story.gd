@@ -358,6 +358,29 @@ func _tournaments() -> void:
 		{"name": "B", "cpu": true, "id": "zeus", "costume": 0}])}
 	Tournament.start_match(mirror, Tournament.next_match(mirror["tournament"]))
 	_expect(mirror["costumes"][0] != mirror["costumes"][1], "a mirror match in a tournament puts the two in different outfits")
+	# Everyone keeps their own controller: player 2 (pad 1) on the right,
+	# player 1 (pad 0) on the left, players 3 and 4 on their own pads.
+	var people := [{"name": "Player 1", "cpu": false, "id": "zeus", "costume": 4, "pad": 0},
+		{"name": "Player 2", "cpu": false, "id": "ares", "costume": 1, "pad": 1},
+		{"name": "Player 3", "cpu": false, "id": "hades", "costume": 0, "pad": 2},
+		{"name": "Hera", "cpu": true, "id": "hera", "costume": 2, "pad": -1}]
+	var cases := [[1, 3, [3, 1], [0, 1]], [0, 1, [0, 1], [0, 1]], [2, 1, [2, 1], [2, 1]],
+		[1, 2, [2, 1], [2, 1]], [3, 0, [0, 3], [0, 1]], [2, 3, [2, 3], [2, 1]]]
+	var seats_ok := true
+	for c: Array in cases:
+		var t2 := {"entrants": people, "rounds": [[[c[0], c[1], -1]]], "current": [-1, -1], "sides": [-1, -1], "beaten": [[], [], [], []]}
+		var s2 := {"tournament": t2}
+		Tournament.start_match(s2, [0, 0])
+		if t2["sides"] != c[2] or s2["seats"] != c[3]:
+			seats_ok = false
+			printerr("    %s vs %s: sides %s seats %s" % [c[0], c[1], t2["sides"], s2["seats"]])
+	_expect(seats_ok, "tournament humans fight on their own controller's side (P2 right, P1 left, P3/P4 on their pads)")
+	var t3 := {"entrants": people, "rounds": [[[0, 3, -1]]], "current": [-1, -1], "sides": [-1, -1], "beaten": [[], [], [], []]}
+	var s3 := {"tournament": t3}
+	Tournament.start_match(s3, [0, 0])
+	_expect(s3["costumes"] == [4, 2], "each entrant's chosen outfit goes into the fight")
+	_expect(Tournament.pad_for(3, 4) == 3 and Tournament.pad_for(0, 5) == -1,
+		"up to 4 humans get their own pad; more pass the controllers")
 
 
 func _chronicles() -> void:

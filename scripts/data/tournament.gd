@@ -4,7 +4,9 @@ extends RefCounted
 # A knockout tournament for 3 to 8 entrants, each a human or the CPU, each
 # with a fighter. The bracket is single elimination; with fewer than 4 or 8
 # entrants the first seeds get a bye. Lives in session["tournament"]:
-#   entrants  [{name, cpu, id, costume}]
+#   entrants  [{name, cpu, id, costume, pad}]: pad is the human's own
+#             gamepad (0-3), or -1 when they pass controllers around
+#             (more than PADS humans) and the CPU's
 #   rounds    [[[a, b, winner], ...], ...]: entrant indices; -1 = bye,
 #             -2 = not decided yet; winner -1 until played
 #   current   [round, match] being played (set by start_match)
@@ -13,6 +15,7 @@ extends RefCounted
 
 const MIN := 3
 const MAX := 8
+const PADS := 4   # humans past this many pass controllers 1 and 2 around
 const BYE := -1
 const TBD := -2
 
@@ -97,19 +100,22 @@ static func champion(t: Dictionary) -> int:
 	return t["rounds"].back()[0][2]
 
 
-# Sets the session up to fight match [r, m]. A lone human always plays on the
-# left with the first controller; two humans keep the bracket's order.
+# Each human's gamepad, in the order they were set up: their own one while
+# there are PADS humans or fewer, otherwise -1 (pass the controllers).
+static func pad_for(human: int, humans: int) -> int:
+	return human if humans <= PADS else -1
+
+
+# Sets the session up to fight match [r, m]. Everyone keeps their own
+# controller: player 2 (gamepad 2) always fights on the right and player 1
+# on the left, so their keyboard keys stay theirs too; anyone else fights on
+# the left against the CPU. session["seats"] says which gamepad drives each
+# side (see Controls.seat).
 static func start_match(session: Dictionary, rm: Array) -> void:
 	var t: Dictionary = session["tournament"]
-	var mt: Array = t["rounds"][rm[0]][rm[1]]
-	var a: int = mt[0]
-	var b: int = mt[1]
-	var ea: Dictionary = t["entrants"][a]
-	var eb: Dictionary = t["entrants"][b]
-	if ea["cpu"] and not eb["cpu"]:
-		var tmp := a
-		a = b
-		b = tmp
+	var sides := sides_for(t, rm)
+	var a: int = sides[0]
+	var b: int = sides[1]
 	t["current"] = rm
 	t["sides"] = [a, b]
 	var e0: Dictionary = t["entrants"][a]
@@ -120,6 +126,38 @@ static func start_match(session: Dictionary, rm: Array) -> void:
 		c1 = (c1 + 1) % Looks.COSTUME_COUNT
 	session["costumes"] = [e0["costume"], c1]
 	session["sides_cpu"] = [e0["cpu"], e1["cpu"]]
+	session["seats"] = seats_for(t, sides)
+
+
+# Who fights on the left and who on the right in match [r, m].
+static func sides_for(t: Dictionary, rm: Array) -> Array:
+	var mt: Array = t["rounds"][rm[0]][rm[1]]
+	if _side(t["entrants"][mt[0]]) > _side(t["entrants"][mt[1]]):
+		return [mt[1], mt[0]]
+	return [mt[0], mt[1]]
+
+
+# The gamepad for each side: the human's own, else the side's usual one.
+static func seats_for(t: Dictionary, sides: Array) -> Array:
+	return [_pad(t["entrants"][sides[0]], 0), _pad(t["entrants"][sides[1]], 1)]
+
+
+# Where an entrant would rather stand: 0 left, 1 right, with in-betweens so
+# that sorting two of them puts each on the right side.
+static func _side(e: Dictionary) -> float:
+	if e["cpu"]:
+		return 0.9
+	match int(e.get("pad", -1)):
+		0:
+			return 0.0
+		1:
+			return 1.0
+	return 0.5
+
+
+static func _pad(e: Dictionary, side: int) -> int:
+	var pad: int = e.get("pad", -1)
+	return pad if not e["cpu"] and pad >= 0 else side
 
 
 static func entrant(session: Dictionary, side: int) -> Dictionary:

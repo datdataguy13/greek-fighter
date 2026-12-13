@@ -6,6 +6,8 @@ extends Node
 #   GF_CONTROLS_AT=<n>  open the CONTROLS overlay after n frames (title or
 #                    fight); GF_CROW=<row>,<col> picks the highlighted row
 #   GF_SEL=<n>       highlight a title menu row
+#   GF_TOUR=<setup|bracket>  tournament: fill in fighters and outfits
+#                    (GF_TOUR_N entrants), and with "bracket" draw it
 #   GF_HAZARD_AT=<n> start the arena's hazard after n frames (a fight)
 #   GF_GOD_AT=<n>:<god>  have that god intervene after n frames
 #   GF_DRAW_AT=<n>   player 1 up a round, then time runs out on an even round (a tiebreak)
@@ -43,6 +45,16 @@ func _process(_delta: float) -> void:
 		ds.f[0].hp = ds.f[0].max_hp
 		ds.f[1].hp = ds.f[1].max_hp
 		ds.timer = 1
+	if OS.has_environment("GF_TOUR") and frames == 2:
+		var ts: Node = get_child(0).get("screen")
+		for k in Tournament.MAX:
+			ts.setup["slots"][k]["pick"] = k * 2 + 1
+			ts.setup["slots"][k]["costume"] = k % Looks.ALL_COSTUMES
+		ts.setup["count"] = int(OS.get_environment("GF_TOUR_N")) if OS.has_environment("GF_TOUR_N") else 4
+		ts.sel = 3
+		ts._refresh_portraits()
+		if OS.get_environment("GF_TOUR") == "bracket":
+			ts._begin()
 	if OS.has_environment("GF_SEL") and frames == 2:
 		get_child(0).get("screen").set("sel", int(OS.get_environment("GF_SEL")))
 	if OS.has_environment("GF_CONTROLS_AT") and frames == int(OS.get_environment("GF_CONTROLS_AT")):

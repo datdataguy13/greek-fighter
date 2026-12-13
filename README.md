@@ -124,7 +124,13 @@ down" needs the stick back to neutral in between.
   twelve and a thirteenth appears: Kronos himself.
 - **Tournament:** 3 to 8 entrants, any mix of players and CPU, in a seeded
   knockout bracket with byes. Players' matches are fought; CPU-only matches
-  are decided quickly in the background so the bracket keeps moving.
+  are decided quickly in the background so the bracket keeps moving. Setup
+  picks each entrant's fighter and outfit (Special changes it) and the CPU
+  level. Up to 4 players each keep their own controller: player 1 always
+  fights on the left, player 2 on the right, players 3 and 4 on gamepads 3
+  and 4 (a missing one falls back to the side's controller). With more than
+  4 players, controllers 1 and 2 are passed around; the bracket says who
+  uses which before each fight.
 - **Training:** fight a dummy that stands, crouches, jumps, blocks or plays as
   the CPU. Health and meter refill, and the screen shows hitboxes, your recent
   inputs and the frame advantage of each move. Pause for the dummy settings.
@@ -236,7 +242,8 @@ After adding a script with a new `class_name`, run `tools/import.sh` once.
 Set `GF_UNLOCK_ALL=1` to play with everything unlocked (nothing is saved). For
 screenshots, `tools/game_shot.gd` also takes `GF_SCREEN=labours GF_MODE=labours
 GF_LABOUR=<0-12>`, `GF_SCREEN=chronicle`, `GF_HAZARD_AT=<frame>` and
-`GF_GOD_AT=<frame>:<god>`, `GF_DRAW_AT=<frame>` and `GF_MENU=arcade|versus`.
+`GF_GOD_AT=<frame>:<god>`, `GF_DRAW_AT=<frame>`, `GF_MENU=arcade|versus` and
+`GF_SCREEN=tournament GF_TOUR=setup|bracket GF_TOUR_N=<3-8>`.
 `GALLERY=beasts:<id>` with tools/gallery.gd draws a beast in every state, and
 naming a beast in `BALANCE_ONLY` runs it against the roster.
 

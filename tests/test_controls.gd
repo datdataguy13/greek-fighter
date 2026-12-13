@@ -159,6 +159,20 @@ func _initialize() -> void:
 	_expect(Controls.pad_binds.get("abc123", {}) == b2, "changed controller buttons are saved and loaded")
 	DirAccess.remove_absolute(Controls.save_path)
 
+	# Tournament seats: side 0 can be driven by gamepad 3, then put back.
+	Controls.seats = [2, 1]
+	Controls._apply_pad(0)
+	var on2 := false
+	var on0 := false
+	for ev in InputMap.action_get_events("p1_p"):
+		if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+			on2 = on2 or ev.device == 2
+			on0 = on0 or ev.device == 0
+	_expect(on2 and not on0, "a seated gamepad drives that side's actions")
+	Controls.seat([0, 1])
+	_expect(Controls.seats == [0, 1] and _pad_in("p1_start", 0, JOY_BUTTON_START), "seat([0, 1]) puts gamepad 1 back on the left")
+	_expect(Controls.seating([3, 2]) == [0, 1], "gamepads that aren't plugged in give way to the usual ones")
+
 	if failures == 0:
 		print("All tests passed.")
 	else:
