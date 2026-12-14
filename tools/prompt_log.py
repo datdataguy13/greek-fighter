@@ -16,7 +16,8 @@ All three are kept out of git (.gitignore): they quote everything typed.
 Sessions are found by project folder: this one, plus the folder the project
 lived in before it moved (see FOLDERS). Sessions started from the parent
 MyBuildPlate folder (see SHARED_FOLDERS) count only when their first prompt
-is about Greek Fighter, since that folder holds other projects too. Run it
+is about Greek Fighter or they work in the game's folder throughout (see
+works_on_game), since that folder holds other projects too. Run it
 again any time to refresh.
 """
 import collections
@@ -43,6 +44,7 @@ CHAPTERS = {
     "dc420385": ("Fixing lag on GitHub Pages", "The web build stuttered; the fix was pre-rendering the music at build time."),
     "e702b489": ("Porting to a Raspberry Pi 4", "A fresh 64-bit RetroPie, a Bluetooth speaker, ROM transfers, taking the game from 2 fps to about 55 on the Pi, an arcade-pad button layout, and the first release with a one-line Pi install."),
     "893feb56": ("Story endings, costumes, controllers and analytics", "Three new arenas with their own music, Jason as Medea's final fight, end-of-story conversations for every fighter, two extra costumes each, a Pi \"crash\" that turned out to be the TV's screen saver, the version number on the title screen, remappable keyboard keys, drawn layouts and remapping for Xbox, PlayStation, Switch, GameCube and arcade controllers, pairing Xbox and PS5 pads to the Pi over Bluetooth, menus that pick with the bottom button, and GoatCounter visit counts for the browser version."),
+    "485425f2": ("Labours, beasts and tournaments", "Versions 1.8 to 1.9.1. Richer fights with sound effects, banter and victory poses, and smoother play on the Pi. The twelve Labours of Heracles, with boss fights against the Nemean Lion, Hydra, Erymanthian Boar, Cretan Bull and Cerberus, Artemis defending her hind and a swarm of Stymphalian crows. A knockout tournament where everyone keeps their own controller. Gods and arena hazards, training mode, Persephone and Kronos to unlock, epic-poem Chronicles, fairer draws, Arcade and Versus menus and a balance pass."),
 }
 ABOUT_GAME = re.compile(r"greek", re.I)
 PROJECTS = os.path.expanduser("~/.claude/projects")
@@ -117,6 +119,19 @@ def read_session(path):
     return prompts, models
 
 
+# A session in a shared folder whose first prompt doesn't name the game still
+# counts when it spends its time in the game's folder (reading and editing
+# files there), which a session about another project never does.
+def works_on_game(path, enough=100):
+    hits = 0
+    for line in open(path, encoding="utf-8"):
+        if "Greek_Fighter/" in line:
+            hits += 1
+            if hits >= enough:
+                return True
+    return False
+
+
 def main():
     page = "--html" in sys.argv
     share = page or "--share" in sys.argv
@@ -125,7 +140,7 @@ def main():
     for folder in FOLDERS + SHARED_FOLDERS:
         for path in glob.glob(os.path.join(PROJECTS, folder, "*.jsonl")):
             prompts, models = read_session(path)
-            if folder in SHARED_FOLDERS and not (prompts and ABOUT_GAME.search(prompts[0][1])):
+            if folder in SHARED_FOLDERS and not (prompts and (ABOUT_GAME.search(prompts[0][1]) or works_on_game(path))):
                 continue
             if share:
                 for p in prompts:
