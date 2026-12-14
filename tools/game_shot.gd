@@ -7,7 +7,9 @@ extends Node
 #                    fight); GF_CROW=<row>,<col> picks the highlighted row
 #   GF_SEL=<n>       highlight a title menu row
 #   GF_TOUR=<setup|bracket>  tournament: fill in fighters and outfits
-#                    (GF_TOUR_N entrants), and with "bracket" draw it
+#                    (GF_TOUR_N entrants, GF_TOUR_SIZE=16, GF_TOUR_BEASTS=1,
+#                    GF_TOUR_SEL row), and with "bracket" draw it;
+#                    "champion" plays it out (beasts win) and crowns
 #   GF_HAZARD_AT=<n> start the arena's hazard after n frames (a fight)
 #   GF_GOD_AT=<n>:<god>  have that god intervene after n frames
 #   GF_DRAW_AT=<n>   player 1 up a round, then time runs out on an even round (a tiebreak)
@@ -51,10 +53,21 @@ func _process(_delta: float) -> void:
 			ts.setup["slots"][k]["pick"] = k * 2 + 1
 			ts.setup["slots"][k]["costume"] = k % Looks.ALL_COSTUMES
 		ts.setup["count"] = int(OS.get_environment("GF_TOUR_N")) if OS.has_environment("GF_TOUR_N") else 4
-		ts.sel = 3
+		ts.setup["size"] = int(OS.get_environment("GF_TOUR_SIZE")) if OS.has_environment("GF_TOUR_SIZE") else 8
+		ts.setup["beasts"] = OS.has_environment("GF_TOUR_BEASTS")
+		ts.sel = int(OS.get_environment("GF_TOUR_SEL")) if OS.has_environment("GF_TOUR_SEL") else 5
 		ts._refresh_portraits()
-		if OS.get_environment("GF_TOUR") == "bracket":
+		if OS.get_environment("GF_TOUR") in ["bracket", "champion"]:
 			ts._begin()
+		if OS.get_environment("GF_TOUR") == "champion":
+			# Play it out on paper, a beast winning whenever one is there.
+			var sess: Dictionary = ts.game.session
+			var rm := Tournament.next_match(sess["tournament"])
+			while not rm.is_empty():
+				Tournament.start_match(sess, rm)
+				Tournament.record(sess, 1 if Roster.is_beast(sess["ids"][1]) else 0)
+				rm = Tournament.next_match(sess["tournament"])
+			ts._crown()
 	if OS.has_environment("GF_SEL") and frames == 2:
 		get_child(0).get("screen").set("sel", int(OS.get_environment("GF_SEL")))
 	if OS.has_environment("GF_CONTROLS_AT") and frames == int(OS.get_environment("GF_CONTROLS_AT")):

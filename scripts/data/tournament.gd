@@ -1,9 +1,11 @@
 class_name Tournament
 extends RefCounted
 
-# A knockout tournament for 3 to 8 entrants, each a human or the CPU, each
-# with a fighter. The bracket is single elimination; with fewer than 4 or 8
-# entrants the first seeds get a bye. Lives in session["tournament"]:
+# A knockout tournament for 3 to 8 entrants set up by hand, each a human or
+# the CPU, each with a fighter; a 16 tournament fills the rest of the field
+# with CPU fighters (see field). The bracket is single elimination; with
+# fewer entrants than places the first seeds get a bye. Humans are the top
+# seeds, so they're spread across the bracket and meet as late as possible. Lives in session["tournament"]:
 #   entrants  [{name, cpu, id, costume, pad}]: pad is the human's own
 #             gamepad (0-3), or -1 when they pass controllers around
 #             (more than PADS humans) and the CPU's
@@ -14,10 +16,59 @@ extends RefCounted
 #   beaten    per entrant: who they knocked out, in order (for the ode)
 
 const MIN := 3
-const MAX := 8
+const MAX := 8     # entrants set up by hand
+const SIZES := [8, 16]   # how big the field can be
+const NUMERALS := ["", "", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 const PADS := 4   # humans past this many pass controllers 1 and 2 around
 const BYE := -1
 const TBD := -2
+
+
+# The whole field: the `picked` entrants ({name, cpu, id, costume, pad}),
+# then, up to `size`, CPU fighters from `pool` (fighter ids) that nobody has
+# yet, repeating only once everyone's in. Ordered for seeding: the humans
+# first, then the CPUs, each in a random order. CPUs who share a fighter get
+# numbered ("Zeus II").
+static func field(picked: Array, size: int, pool: Array, rng: RandomNumberGenerator) -> Array:
+	var humans: Array = []
+	var cpus: Array = []
+	var taken := {}
+	for e: Dictionary in picked:
+		if e["cpu"]:
+			cpus.append(e)
+		else:
+			humans.append(e)
+		taken[e["id"]] = true
+	var fresh: Array = pool.filter(func(id: String) -> bool: return not taken.has(id))
+	var spare: Array = pool.duplicate()
+	_shuffle(fresh, rng)
+	_shuffle(spare, rng)
+	var k := 0
+	while humans.size() + cpus.size() < size and not pool.is_empty():
+		var id: String
+		if not fresh.is_empty():
+			id = fresh.pop_back()
+		else:
+			id = spare[k % spare.size()]
+			k += 1
+		var beast := Roster.is_beast(id)
+		cpus.append({"name": "", "cpu": true, "id": id, "costume": 0 if beast else rng.randi() % Looks.COSTUME_COUNT, "pad": -1})
+	var count := {}
+	for e: Dictionary in cpus:
+		var name: String = Roster.get_def(e["id"])["name"]
+		count[name] = count.get(name, 0) + 1
+		e["name"] = name + (" " + NUMERALS[mini(count[name], NUMERALS.size() - 1)] if count[name] > 1 else "")
+	_shuffle(humans, rng)
+	_shuffle(cpus, rng)
+	return humans + cpus
+
+
+static func _shuffle(a: Array, rng: RandomNumberGenerator) -> void:
+	for i in range(a.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: Variant = a[i]
+		a[i] = a[j]
+		a[j] = tmp
 
 
 static func make(entrants: Array) -> Dictionary:
@@ -122,7 +173,7 @@ static func start_match(session: Dictionary, rm: Array) -> void:
 	var e1: Dictionary = t["entrants"][b]
 	session["ids"] = [e0["id"], e1["id"]]
 	var c1: int = e1["costume"]
-	if e0["id"] == e1["id"] and e0["costume"] == c1:
+	if e0["id"] == e1["id"] and e0["costume"] == c1 and not Roster.is_beast(e1["id"]):
 		c1 = (c1 + 1) % Looks.COSTUME_COUNT
 	session["costumes"] = [e0["costume"], c1]
 	session["sides_cpu"] = [e0["cpu"], e1["cpu"]]

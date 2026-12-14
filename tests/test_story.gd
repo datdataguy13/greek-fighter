@@ -325,7 +325,7 @@ func _labours(stages: Array) -> void:
 
 func _tournaments() -> void:
 	var ok := true
-	for n in range(Tournament.MIN, Tournament.MAX + 1):
+	for n in range(Tournament.MIN, Tournament.MAX + 1) + [16]:
 		var entrants := []
 		for k in n:
 			entrants.append({"name": "E%d" % k, "cpu": k > 0, "id": Looks.ORDER[k], "costume": 0})
@@ -353,7 +353,45 @@ func _tournaments() -> void:
 			beaten += list.size()
 		if beaten != n - 1:
 			ok = false
-	_expect(ok, "every bracket of 3 to 8 plays n-1 matches to one champion, byes and all, with a lone human on the left")
+	_expect(ok, "every bracket of 3 to 8 (and 16) plays n-1 matches to one champion, byes and all, with a lone human on the left")
+	# A 16 field: your entrants, then CPU fighters nobody has yet.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var mine := [{"name": "Player 1", "cpu": false, "id": "zeus", "costume": 1, "pad": 0},
+		{"name": "", "cpu": true, "id": "hades", "costume": 0, "pad": -1},
+		{"name": "Player 2", "cpu": false, "id": "ares", "costume": 0, "pad": 1},
+		{"name": "", "cpu": true, "id": "nemean_lion", "costume": 0, "pad": -1}]
+	var pool: Array = Looks.ORDER + Beasts.IDS
+	var full := Tournament.field(mine, 16, pool, rng)
+	var ids := {}
+	var names := {}
+	var beasts_plain := true
+	for e: Dictionary in full:
+		ids[e["id"]] = true
+		names[e["name"]] = true
+		if Roster.is_beast(e["id"]) and e["costume"] != 0:
+			beasts_plain = false
+	_expect(full.size() == 16 and ids.size() == 16 and names.size() == 16,
+		"a 16 tournament fills up with 12 CPU fighters nobody has, every name different")
+	_expect(not full[0]["cpu"] and not full[1]["cpu"] and full[2]["cpu"], "humans are the top seeds")
+	_expect(beasts_plain, "beasts always wear their own hide (no outfits)")
+	var big := Tournament.make(full)
+	var half := [-1, -1]
+	for m in big["rounds"][0].size():
+		for k in 2:
+			if big["rounds"][0][m][k] < 2:
+				half[big["rounds"][0][m][k]] = m / 4
+	_expect(half[0] != half[1], "the two humans start in opposite halves of a 16 bracket")
+	var few := Tournament.field([{"name": "", "cpu": true, "id": "zeus", "costume": 0, "pad": -1}], 8, ["zeus", "ares"], rng)
+	var few_names := {}
+	for e: Dictionary in few:
+		few_names[e["name"]] = true
+	_expect(few.size() == 8 and few_names.size() == 8 and few_names.has("Zeus IV"),
+		"with too few fighters to go round, repeats are numbered (Zeus II, III, IV)")
+	var beast_mirror := {"tournament": Tournament.make([{"name": "Cerberus", "cpu": true, "id": "cerberus", "costume": 0},
+		{"name": "Cerberus II", "cpu": true, "id": "cerberus", "costume": 0}])}
+	Tournament.start_match(beast_mirror, Tournament.next_match(beast_mirror["tournament"]))
+	_expect(beast_mirror["costumes"] == [0, 0], "a beast mirror match doesn't try to dress a beast")
 	var mirror := {"tournament": Tournament.make([{"name": "A", "cpu": false, "id": "zeus", "costume": 0},
 		{"name": "B", "cpu": true, "id": "zeus", "costume": 0}])}
 	Tournament.start_match(mirror, Tournament.next_match(mirror["tournament"]))
