@@ -1,5 +1,6 @@
 # Runs the tests and builds every version of the game on each push to main.
-#  - The web build is published to GitHub Pages (https://playgreekfighter.com).
+#  - The web build is published to GitHub Pages (the official page) and put
+#    on the "web" branch, for the host that serves https://playgreekfighter.com.
 #  - The Raspberry Pi build replaces the "latest-build" pre-release, which Pis
 #    with auto-updates on install by themselves.
 #  - Pushing a tag like v1.0 also makes a Release with downloads for
@@ -81,6 +82,35 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  web:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency: web-branch
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: greek-fighter
+      - name: Replace the web branch
+        run: |
+          # A newer push has its own run; don't put an older build over it.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" -q .sha)" != "$GITHUB_SHA" ]; then
+            echo "main has moved on; leaving this one to the newer run"
+            exit 0
+          fi
+          unzip -q greek-fighter-web.zip -d site
+          cd site
+          # Always a single commit, so old builds don't pile up in the repo.
+          git init -q -b web
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Web build of $GITHUB_SHA"
+          gh auth setup-git
+          git push -f "https://github.com/$GITHUB_REPOSITORY.git" web
 
   pi:
     if: github.ref == 'refs/heads/main'
