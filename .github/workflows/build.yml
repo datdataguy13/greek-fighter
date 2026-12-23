@@ -44,10 +44,10 @@ jobs:
             godot --headless --path . --quit-after 20000 -s "res://tests/$t.gd"
           done
 
-      # v1.9.2 on a tag; 1.9.2-3-gabc1234 (3 commits later) on main.
+      # 1.9.2 on the tag v1.9.2; 1.9.2.3 on main three commits later.
       - name: Stamp the version
         run: |
-          version=$(git describe --tags --match 'v*')
+          version=$(git describe --tags --match 'v*' | sed -E 's/-([0-9]+)-g[0-9a-f]+$/.\1/')
           sed -i "s/^config\/version=.*/config\/version=\"${version#v}\"/" project.godot
 
       - name: Export
