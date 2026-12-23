@@ -6,7 +6,7 @@ sound and music is generated in code, so the project has no image or audio files
 
 ## Play it
 
-- **In a browser (nothing to install):** https://datdataguy13.github.io/greek-fighter/
+- **In a browser (nothing to install):** https://playgreekfighter.com
   Works in Chrome, Edge, Firefox and Safari on a computer, and gamepads work too.
   It counts visits and fights started, without cookies or anything personal
   (see [Visit counts](#visit-counts)).
@@ -256,7 +256,9 @@ naming a beast in `BALANCE_ONLY` runs it against the roster.
 ## Building and releasing
 
 Every push to `main` runs the tests on GitHub, builds every version and
-updates the browser version on GitHub Pages
+updates the browser version at https://playgreekfighter.com (GitHub Pages) and
+the build that Raspberry Pis with
+[auto-updates](retropie/README.md#automatic-updates) install by themselves
 (see [.github/workflows/build.yml](.github/workflows/build.yml)).
 To publish downloads, tag a version:
 

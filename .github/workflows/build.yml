@@ -1,5 +1,7 @@
 # Runs the tests and builds every version of the game on each push to main.
-#  - The web build is published to GitHub Pages (play in a browser).
+#  - The web build is published to GitHub Pages (https://playgreekfighter.com).
+#  - The Raspberry Pi build replaces the "latest-build" pre-release, which Pis
+#    with auto-updates on install by themselves.
 #  - Pushing a tag like v1.0 also makes a Release with downloads for
 #    Mac, Linux and Raspberry Pi / RetroPie.
 name: Build
@@ -18,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # the version stamp needs the tags
 
       - name: Install Godot and export templates
         run: |
@@ -39,9 +43,11 @@ jobs:
             godot --headless --path . --quit-after 20000 -s "res://tests/$t.gd"
           done
 
-      - name: Stamp the release version
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: sed -i "s/^config\/version=.*/config\/version=\"${GITHUB_REF_NAME#v}\"/" project.godot
+      # v1.9.2 on a tag; 1.9.2-3-gabc1234 (3 commits later) on main.
+      - name: Stamp the version
+        run: |
+          version=$(git describe --tags --match 'v*')
+          sed -i "s/^config\/version=.*/config\/version=\"${version#v}\"/" project.godot
 
       - name: Export
         run: sh tools/export.sh godot
@@ -75,6 +81,34 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  pi:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency: pi-latest-build
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: greek-fighter
+      - name: Replace the latest-build pre-release
+        run: |
+          # A newer push has its own run; don't put an older build over it.
+          if [ "$(gh api "repos/$GH_REPO/commits/main" -q .sha)" != "$GITHUB_SHA" ]; then
+            echo "main has moved on; leaving this one to the newer run"
+            exit 0
+          fi
+          sha256sum greek-fighter-retropie.zip > greek-fighter-retropie.zip.sha256
+          notes="Raspberry Pi build of $GITHUB_SHA, replaced on every push to main. For normal downloads use the latest numbered release."
+          gh release view latest-build >/dev/null 2>&1 ||
+            gh release create latest-build --prerelease --latest=false --title "Latest build (automatic)" --notes "$notes"
+          gh release edit latest-build --notes "$notes"
+          # Checksum last: until it changes, Pis keep what they have.
+          gh release upload latest-build greek-fighter-retropie.zip --clobber
+          gh release upload latest-build greek-fighter-retropie.zip.sha256 --clobber
 
 permissions:
   contents: write

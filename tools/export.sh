@@ -21,7 +21,7 @@ touch build/.gdignore
 "$G" --headless --path . --export-release "Linux" build/linux/greek-fighter.x86_64
 "$G" --headless --path . --export-release "Raspberry Pi 64-bit" build/pi/greek-fighter.arm64
 "$G" --headless --path . --export-release "Raspberry Pi 32-bit" build/pi/greek-fighter.arm32
-cp retropie/install.sh retropie/README.md build/pi/
+cp retropie/install.sh retropie/update.sh retropie/README.md build/pi/
 
 cp "build/mac/Greek Fighter.zip" build/dist/greek-fighter-mac.zip
 (cd build/web && zip -qr ../dist/greek-fighter-web.zip .)

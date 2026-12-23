@@ -1,7 +1,9 @@
 #!/bin/bash
 # Installs Greek Fighter as a RetroPie port. Run it on the Pi from the folder
 # you unzipped greek-fighter-retropie.zip into:
-#   bash install.sh
+#   bash install.sh                 install or update once
+#   bash install.sh --auto-update   the same, and keep it up to date from now on
+#   bash install.sh --no-auto-update   the same, and stop updating by itself
 # Then restart EmulationStation; the game is under Ports.
 set -e
 cd "$(dirname "$0")"
@@ -19,8 +21,14 @@ esac
 
 GAME_DIR="$HOME/RetroPie/roms/ports/greek-fighter"
 mkdir -p "$GAME_DIR"
-cp "$BIN" "$GAME_DIR/greek-fighter"
-chmod +x "$GAME_DIR/greek-fighter"
+# Copy beside the old files, then swap, so a power cut can't leave half a game.
+cp "$BIN" "$GAME_DIR/.greek-fighter.new"
+chmod +x "$GAME_DIR/.greek-fighter.new"
+mv -f "$GAME_DIR/.greek-fighter.new" "$GAME_DIR/greek-fighter"
+# No .sh extension, so EmulationStation doesn't list the updater as a game.
+cp update.sh "$GAME_DIR/.update.new"
+chmod +x "$GAME_DIR/.update.new"
+mv -f "$GAME_DIR/.update.new" "$GAME_DIR/update"
 
 # Godot needs an X server; RetroPie boots straight to the console, so the
 # launcher starts a bare one just for the game. xrandr sets the resolution.
@@ -113,5 +121,20 @@ fi
 if [ -f "$USER_CFG" ] && ! grep -q '<name>ports</name>' "$USER_CFG"; then
   sed -i "s#</systemList>#$PORTS#" "$USER_CFG"
 fi
+
+# Auto-updates are a line in this user's crontab; other lines are kept.
+case "${1:-}" in
+  --auto-update|--no-auto-update)
+    JOBS=$(crontab -l 2>/dev/null | grep -vF "$GAME_DIR/update" || true)
+    if [ "$1" = --auto-update ]; then
+      JOBS="${JOBS:+$JOBS
+}*/15 * * * * nice -n 19 $GAME_DIR/update >> $HOME/greek-fighter-update.log 2>&1"
+      echo "Auto-updates are on (log: ~/greek-fighter-update.log)."
+    else
+      echo "Auto-updates are off."
+    fi
+    printf '%s\n' "$JOBS" | crontab -
+    ;;
+esac
 
 echo "Installed. Restart EmulationStation and look under Ports for 'Greek Fighter'."

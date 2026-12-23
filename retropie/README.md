@@ -15,6 +15,17 @@ one line. It downloads the latest release and installs it:
 Then restart EmulationStation. Greek Fighter is under **Ports**. Run the same
 line again to update to a newer release (quit the game first).
 
+### Automatic updates
+
+To have the Pi keep itself up to date, install with `--auto-update`:
+
+    bash ~/greek-fighter/install.sh --auto-update
+
+Every 15 minutes it checks for a new build and installs it, but never while
+the game is running. These are the newest builds from `main`, which can be
+ahead of the numbered releases. `~/greek-fighter-update.log` lists what it
+installed. Turn it off with `--no-auto-update`.
+
 No internet on the Pi? Download `greek-fighter-retropie.zip` from the
 [Releases page](https://github.com/datdataguy13/greek-fighter/releases) on a
 computer, copy it to the Pi's home folder (USB stick, or
