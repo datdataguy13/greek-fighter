@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_roster_sanity()
 	_beasts()
 	_geryon()
+	_mares()
 	_match_rules()
 	_arena()
 	print("")
@@ -516,6 +517,48 @@ func _geryon() -> void:
 	_expect(o.f[0].hp < o.f[0].max_hp and o.f[1].hp == o.f[1].max_hp, "Orthrus bites the hero and leaves Geryon alone")
 
 
+# Diomedes' mares bite the first person they reach, whoever that is.
+func _mares() -> void:
+	var rules := {"hazard": "mares", "hazard_every": 100000}
+	var bite := func(s: FightSim, vx: float) -> void:
+		s.arena.strikes.clear()
+		s.arena._start_hazard()
+		var m: Dictionary = s.arena.strikes[0]
+		m["delay"] = 1
+		m["vx"] = vx
+		m["x"] = s.f[1].x + 500.0 if vx < 0.0 else s.f[0].x - 500.0
+	var s := _sim("achilles", "diomedes", 400.0, rules)
+	bite.call(s, -15.0)
+	_run(s, 90)
+	var king := s.f[1]
+	_expect(s.arena.tame == [0] and king.hp == king.max_hp - int(king.max_hp * Arena.MARE_BITE) and s.f[0].hp == s.f[0].max_hp, "a mare from behind bites Diomedes, only him, and is tame")
+	_run(s, 120)
+	var hp := king.hp
+	bite.call(s, 15.0)
+	_run(s, 60)
+	_expect(s.f[0].hp < s.f[0].max_hp and king.hp == hp and s.arena.tame == [0], "one that reaches the hero first bites the hero, and stays hungry")
+	_run(s, 200)
+	# Jumped over, she runs on: he turns her away if he's free, not if he's busy.
+	for busy in [false, true]:
+		bite.call(s, 15.0)
+		s.arena.strikes[0]["x"] = s.f[0].x + 100.0
+		s.f[1].x = s.f[0].x + 400.0
+		if busy:
+			s.f[1].start(s.f[1].def["specials"]["sn"], "sn")
+		_run(s, 40)
+		_expect((s.arena.tame.size() == 2) == busy, "seeing her come, he turns a mare away" if not busy else "...but not with his hands full")
+		_run(s, 120)
+	s.arena.tame = [0, 1, 2, 3]
+	s.arena.strikes.clear()
+	s.arena._start_hazard()
+	_expect(s.arena.strikes.is_empty(), "once all four are tame, nobody charges")
+	s.arena.tame = [0, 1, 2]
+	king.hp = 20
+	bite.call(s, -15.0)
+	_run(s, 90)
+	_expect(s.round_winner == 0 and king.hp == 0, "his own horses can finish him")
+
+
 # --- match rules (labours, training) ---------------------------------------
 
 func _match_rules() -> void:
@@ -564,8 +607,6 @@ func _match_rules() -> void:
 	cerberus.step(0, 0)
 	_expect(cerberus.phase == FightSim.Phase.OVER and cerberus.match_winner == 1, "...and two for the other")
 
-	var carry := FightSim.new(Roster.get_def("achilles"), Roster.get_def("jason"), {"start_hp": [300, -1]})
-	_expect(carry.f[0].hp == 300 and carry.f[1].hp == carry.f[1].max_hp, "start_hp carries wounds into the next fight (a gauntlet)")
 
 	var apples := _sim("achilles", "jason", 130.0, {"meter_gain": 3.0})
 	var normal := _sim("achilles", "jason", 130.0)

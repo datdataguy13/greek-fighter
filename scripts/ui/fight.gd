@@ -29,15 +29,15 @@ const PROJ_SFX := {"bolt": "thunder_small", "wave": "wave", "bigwave": "wave", "
 	"spear": "wind", "arrow": "twang", "megarrow": "twang", "moonbeam": "chime", "caduceus": "spin",
 	"axe": "spin", "apple": "bloop", "boulder": "wind", "venom": "spit", "potion": "bloop",
 	"horse": "rumble", "argo": "wave", "chariot": "fire", "sickle": "spin", "pomegranate": "bloop",
-	"roar": "roar", "mud": "splash", "hellfire": "fire"}
+	"roar": "roar", "mud": "splash", "hellfire": "fire", "trough": "wind"}
 const STRIKE_SFX := {"skybolt": "thunder", "megabolt": "thunder", "hands": "ghost", "pillar": "fire",
 	"spartoi": "rumble", "flames": "fire", "thorns": "crackle", "bloom": "crackle", "serpent": "spit"}
-const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "venom": "spit", "arrow": "land", "mud": "splash"}
+const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "venom": "spit", "arrow": "land", "mud": "splash", "trough": "rumble"}
 # Arenas with an audience that cheers a knockout.
 const CROWDS := ["olympia", "troy"]
 # Arena hazards (Arena): the sound as each one strikes, and a god's arrival.
 const HAZARD_SFX := {"skybolt": "thunder", "hands": "ghost", "flames": "fire", "volley": "twang", "birds": "caw",
-	"minotaur": "rumble", "boulder": "wind", "discus": "spin", "bigwave": "wave", "orthrus": "roar"}
+	"minotaur": "rumble", "boulder": "wind", "discus": "spin", "bigwave": "wave", "orthrus": "roar", "mare": "rumble"}
 const GOD_SFX := {"zeus": "thunder", "poseidon": "wave", "hermes": "wind", "ares": "fire",
 	"athena": "chime", "apollo": "charge", "hades": "ghost"}
 
@@ -83,6 +83,7 @@ var over_note := ""       # a line under the winner's quote (labours, tournament
 # A god's or a hazard's announcement: {"text", "col", "t", "big"}.
 var announce := {}
 var hazard_side := 0      # where a charging hazard will come in from (-1 left, 1 right)
+var feast_t := -1         # frames since Diomedes fell to his own mares (Fx.feast), or -1
 var perfects := [0, 0]    # rounds won without being touched, this match
 
 # The Pi build draws the stage, the shadows (and super-move dimming) and each
@@ -129,7 +130,7 @@ func _ready() -> void:
 		pause_items.append(EXIT_ITEMS[1] if Controls.pi else EXIT_ITEMS[0])
 	Input.joy_connection_changed.connect(_on_pad_changed)
 	if not UI.AA:
-		stage_layer = _layer(-4, func(ci: CanvasItem) -> void: StageArt.draw(ci, stage_id, _stage_cam, time))
+		stage_layer = _layer(-4, func(ci: CanvasItem) -> void: _paint_stage(ci, _stage_cam))
 		stage_layer.part = "stage"
 		shade_layer = _layer(-3, _paint_shade)
 		for i in 2:
@@ -149,8 +150,7 @@ func _ready() -> void:
 		portraits.append(p)
 	for i in 2:
 		views[i].update(sim.f[i], sim, 0.0)
-	var first_rider: bool = not labour or s["labour"]["step"] == 0
-	if not story and not training and first_rider and not OS.has_environment("GF_NO_TALK"):
+	if not story and not training and not OS.has_environment("GF_NO_TALK"):
 		talk = Banter.faceoff(sim.f[0].def["id"], sim.f[1].def["id"], rng)
 		var scripted: Array = Labours.LIST[s["labour"]["idx"]].get("talk", []) if labour else []
 		if not scripted.is_empty():
@@ -279,6 +279,7 @@ func _step(delta: float) -> void:
 		if announce["t"] > announce["life"]:
 			announce = {}
 	ko_flash = maxf(0.0, ko_flash - 0.06)
+	_feast()
 	for i in range(fx.size() - 1, -1, -1):
 		fx[i]["t"] += 1
 		if fx[i]["t"] >= fx[i]["life"]:
@@ -302,6 +303,31 @@ func _step(delta: float) -> void:
 	if not UI.AA:
 		_update_layers()
 	queue_redraw()
+
+
+# The mares get their dinner.
+func _feast() -> void:
+	if feast_t < 0:
+		return
+	feast_t += 1
+	var x := sim.f[1].x
+	match feast_t:
+		30:
+			Sfx.play("neigh", -5.0)
+		45, 60, 75:
+			Sfx.play("rumble", -10.0, 1.3)
+		90:
+			Sfx.play("neigh", -7.0, 0.85)
+			shake = maxf(shake, 10.0)
+			_add_fx("word", x, -210.0, 50, {"word": "CHOMP!", "col": Color("ff9a2e"), "rot": -0.12})
+		110, 128:
+			Sfx.play("grind", -8.0, 1.4)
+			shake = maxf(shake, 6.0)
+		138:
+			Sfx.play("bloop", -4.0, 0.7)
+			_add_fx("word", x + 60.0, -230.0, 60, {"word": "PTOO!", "col": UI.GOLD, "size": 0.8, "rot": 0.1})
+		172:
+			Sfx.play("metal", -8.0, 1.5)
 
 
 func _add_fx(kind: String, x: float, y: float, life: int, extra: Dictionary = {}) -> void:
@@ -411,12 +437,26 @@ func _handle_events() -> void:
 							_add_fx("elem", sim.f[i].x, -150.0 * sim.f[i].sz, 30, {"elem": "divine", "size": 1.3})
 			"hazard":
 				hazard_side = e["side"]
-				_announce(Arena.HAZARD_WARN[e["kind"]], Color("ff9a5a"), 80, false)
+				var warn: String = Arena.HAZARD_WARN[e["kind"]]
+				if e["kind"] == "mares":
+					warn = warn % Arena.MARES[e["mare"]].to_upper()
+				_announce(warn, Color("ff9a5a"), 80, false)
 				Sfx.play("gong", -10.0, 1.5)
 				if e["kind"] == "minotaur":
 					Sfx.play("v_yell", -6.0, 0.45)
+				elif e["kind"] == "mares":
+					Sfx.play("neigh", -5.0, [1.0, 1.12, 0.94, 0.8][e["mare"]])
 				elif e["kind"] == "birds":
 					Sfx.play("caw", -6.0)
+			"tamed":
+				var name: String = Arena.MARES[e["mare"]].to_upper()
+				_announce("ALL FOUR ARE TAME!" if e["left"] == 0 else "%s IS TAME!" % name, Color("7fe07f"), 100, true)
+				_add_fx("word", e["x"], -300.0 * sim.f[who].sz, 40, {"word": "CHOMP!", "col": Color("ff9a2e"), "rot": 0.15})
+				if sim.f[who].hp > 0:
+					_bark(who, Banter.line(sim.f[who].def["id"], "tamed_%d" % (Arena.MARES.size() - e["left"])), 130)
+			"shy":
+				_add_fx("word", e["x"] + sim.f[who].facing * 90.0, -250.0, 40, {"word": "BACK, GIRL!", "size": 0.55, "col": UI.CREAM, "rot": 0.0})
+				Sfx.play("twang", -5.0, 0.8)
 			"body":
 				# One of Geryon's bodies is down, and the next takes over.
 				var last: bool = e["left"] == 1
@@ -537,6 +577,8 @@ func _handle_events() -> void:
 				_voice(who, "v_yell", 1.0, 30, -6.0)
 				_bark(who, Banter.line(sim.f[who].def["id"], "super"), FightSim.SUPER_FREEZE + 50)
 			"ko":
+				if e["how"] == "ko" and e["winner"] == 0 and sim.arena.hazard == "mares":
+					feast_t = 0
 				if e["how"] == "ko":
 					ko_flash = 1.0
 					shake = 18.0
@@ -581,14 +623,9 @@ func _match_over(winner: int) -> void:
 	elif labour:
 		var l: Dictionary = Labours.LIST[s["labour"]["idx"]]
 		if winner == 0:
-			var riders := Labours.opponents(s["labour"]["idx"]).size()
-			var step: int = s["labour"]["step"]
-			if Labours.won(s, sim.f[0].hp) == "next":
-				over_note = "RIDER %d OF %d DOWN!  YOUR WOUNDS CARRY OVER." % [step + 1, riders]
-				over_items = ["NEXT RIDER", "LABOURS"]
-			else:
-				over_note = "LABOUR COMPLETE:  " + String(l["name"]).to_upper()
-				over_items = ["HEAR THE SONG", "LABOURS"] if s.has("pending_chronicle") else ["LABOURS", "MAIN MENU"]
+			Labours.won(s)
+			over_note = "LABOUR COMPLETE:  " + String(l["name"]).to_upper()
+			over_items = ["HEAR THE SONG", "LABOURS"] if s.has("pending_chronicle") else ["LABOURS", "MAIN MENU"]
 		else:
 			over_note = "THE LABOUR IS NOT DONE YET."
 			over_items = ["TRY AGAIN", "LABOURS"]
@@ -623,10 +660,7 @@ func _menu(items: Array) -> void:
 				game.goto("ending")
 			else:
 				game.goto("versus")
-		"NEXT RIDER":
-			game.goto("fight")
 		"TRY AGAIN":
-			Labours.retry(game.session)
 			game.goto("fight")
 		"LABOURS":
 			game.goto("labours")
@@ -726,6 +760,7 @@ func _update_layers() -> void:
 	var front := 0 if _front_is_0() else 1
 	for i in 2:
 		var f := sim.f[i]
+		views[i].layer.visible = not _gone(i)
 		views[i].layer.z_index = -1 if i == front else -2
 		views[i].place(f, _screen(f.x, f.y, _off), time, turn == i % cycle)
 
@@ -746,9 +781,26 @@ func _draw_superfreeze(ci: CanvasItem, off: Vector2) -> void:
 			ci.draw_line(c + d * 120.0, c + d * 1500.0, Color(1, 0.85, 0.3, 0.35), 14.0)
 
 
+func _paint_stage(ci: CanvasItem, cam: float) -> void:
+	StageArt.draw(ci, stage_id, cam, time)
+	if sim.arena != null and sim.arena.hazard == "mares":
+		var out: Array = range(4) if feast_t >= 30 else []
+		for s in sim.arena.strikes:
+			if s["kind"] == "mare" and s["delay"] < 50:
+				out.append(s["mare"])
+		StageArt.mares(ci, cam, time, sim.arena.tame, out)
+
+
+# Is fighter i hidden (Diomedes, once the dust has him)?
+func _gone(i: int) -> bool:
+	return i == 1 and feast_t >= Fx.FEAST_HIDE
+
+
 func _paint_shade(ci: CanvasItem) -> void:
 	_draw_superfreeze(ci, _off)
 	for i in 2:
+		if _gone(i):
+			continue
 		var f := sim.f[i]
 		Rig.draw_shadow(ci, Vector2(_screen(f.x, f.y, _off).x, FLOOR + _off.y), -f.y, f.sz)
 
@@ -759,12 +811,14 @@ func _draw() -> void:
 	var t0 := Time.get_ticks_usec()
 	var off := Vector2(sin(time * 71.0), cos(time * 53.0)) * shake
 	if UI.AA:
-		StageArt.draw(self, stage_id, cam_x - off.x, time)
+		_paint_stage(self, cam_x - off.x)
 	var t1 := Time.get_ticks_usec()
 	PerfLog.parts["stage"] += t1 - t0
 	if UI.AA:
 		_draw_superfreeze(self, off)
 		for i in ([0, 1] if _front_is_0() else [1, 0]):
+			if _gone(i):
+				continue
 			var f := sim.f[i]
 			views[i].draw(self, f, _screen(f.x, f.y, off), FLOOR + off.y, time)
 	var t2 := Time.get_ticks_usec()
@@ -776,6 +830,8 @@ func _draw() -> void:
 		if st["delay"] <= 0 or st["warn_x"]:
 			Fx.projectile(self, st, _screen(st["x"], st["y"], off), FLOOR, time)
 	_draw_arena(off)
+	if feast_t >= 0:
+		Fx.feast(self, _screen(sim.f[1].x, 0.0, off), feast_t, time)
 	for e in fx:
 		var pos := _screen(e["wx"], e["wy"], off)
 		e["x"] = pos.x
@@ -1059,6 +1115,17 @@ func _draw_arena(off: Vector2) -> void:
 # Under the timer: which god's blessing (or curse) is on, and for how long.
 func _draw_blessings(at: Vector2) -> void:
 	var ar := sim.arena
+	if ar.hazard == "mares":
+		# One disc per mare: red-eyed while she's hungry, ticked once she's tame.
+		for k in 4:
+			var c := at + Vector2((k - 1.5) * 30.0, 14.0)
+			var fed: bool = k in ar.tame
+			draw_circle(c, 13.0, Color("7fe07f") if fed else UI.INK, true, -1.0, UI.AA)
+			draw_circle(c, 10.0, Beasts.MARES[k]["body"], true, -1.0, UI.AA)
+			if fed:
+				draw_polyline(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(-1, 5), c + Vector2(6, -5)]), Color("1f7a2f"), 4.0, UI.AA)
+			else:
+				draw_circle(c, 3.5, Color("ff3a2a"), true, -1.0, UI.AA)
 	var list := []
 	if ar.slick > 0 and ar.slick < Arena.EFFECT + 1:
 		list.append(["FLOOD", Color("3fa8f0"), ar.slick])

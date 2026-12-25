@@ -127,7 +127,19 @@ static func pose(f: FighterSim, sim: FightSim, time: float) -> Dictionary:
 	return p
 
 
-# Orthrus running flat out, jaws open (`age` in ticks).
+# A horse with her head down in the grass, eyes shut, perfectly content.
+static func grazing(t: float) -> Dictionary:
+	var p := rest()
+	p["hx"] = 26.0
+	p["hy"] = 88.0 + sin(t * 1.7) * 5.0
+	p["hr"] = 0.5
+	p["eye"] = 1.0
+	p["jaw"] = 0.12 + 0.1 * sin(t * 7.0)
+	p["tail"] = sin(t * 1.9) * 0.4
+	return p
+
+
+# Orthrus (or a mare) running flat out, jaws open (`age` in ticks).
 static func running(age: float) -> Dictionary:
 	var p := rest()
 	_gallop(p, age * 0.42)
@@ -345,6 +357,8 @@ static func _quad(look: Dictionary, p: Dictionary, t: float) -> void:
 			_head_bull(look, p, sh, G, t)
 		"dog":
 			_heads_dog(look, p, sh, G, t, false)
+		"horse":
+			_head_horse(look, p, sh, G, t)
 	Rig._ci.draw_set_transform_matrix(Rig._base)
 
 
@@ -376,6 +390,10 @@ static func _tail(look: Dictionary, base: Vector2, wag: float, t: float) -> void
 		if look["kind"] == "boar":
 			a = PI - 0.4 + u * 4.0   # a curly little tail
 		pts.append(base + Vector2(cos(a), sin(a)) * len * u + Vector2(0, -len * 0.5 * u * (1.0 - u)))
+	if look["kind"] == "horse":
+		Rig._line(pts, INK, 24.0)
+		Rig._line(pts, look["mane"], 18.0)
+		return
 	Rig._line(pts, INK, 11.0)
 	Rig._line(pts, col, 6.0)
 	var tip := pts[pts.size() - 1]
@@ -522,6 +540,35 @@ static func _head_bull(look: Dictionary, p: Dictionary, sh: Vector2, G: float, t
 	_eye(Vector2(10, -6), 6.5, look["eye"], p["eye"])
 	Rig._poly(PackedVector2Array([Vector2(-22, -10), Vector2(-40, -16), Vector2(-26, 0)]), body.darkened(0.1), 2.5)   # ear
 	Rig._poly(PackedVector2Array([Vector2(-4, -24), Vector2(10, -28), Vector2(34, -50), Vector2(52, -54), Vector2(36, -38), Vector2(14, -18)]), horn, 2.5)
+
+
+static func _head_horse(look: Dictionary, p: Dictionary, sh: Vector2, G: float, t: float) -> void:
+	var hc := _head_at(sh, G, p, Vector2(1.45, 1.55))
+	var body: Color = look["body"]
+	var mane: Color = look["mane"]
+	var base := sh + Vector2(-G * 0.1, -G * 0.3)
+	# The mane streams off the back of the neck.
+	var d := (hc - base).normalized()
+	var back := Vector2(d.y, -d.x)
+	var tufts := PackedVector2Array([hc + back * 4.0])
+	for k in 6:
+		var u := 1.0 - k / 5.0
+		var at := base.lerp(hc, u)
+		tufts.append(at + back * (47.0 - k * 1.5 + 6.0 * sin(t * 5.0 + k)) - d * 14.0)
+		tufts.append(at + back * 31.0 - d * 12.0)
+	tufts.append(base)
+	Rig._poly(tufts, mane, 3.0)
+	Rig._limb([base, hc], [G * 0.66, G * 0.4], body)
+	_xf(_cur() * Transform2D(p["hr"] + 0.42, hc))
+	Rig._poly(PackedVector2Array([Vector2(-12, -12), Vector2(-10, -40), Vector2(4, -16)]), body.darkened(0.12), 2.5)   # ear
+	_mouth(Vector2(8, 12), Vector2(54, 12), p["jaw"], 11.0, body, true)
+	Rig._poly(PackedVector2Array([Vector2(-18, -16), Vector2(12, -18), Vector2(46, -8), Vector2(60, 0), Vector2(60, 12), Vector2(46, 15), Vector2(8, 14), Vector2(-18, 10)]), body, 3.0)
+	Rig._ci.draw_colored_polygon(_ellipse(Vector2(53, 5), 8, 8), Rig._c(look["belly"]))
+	Rig._dot(Vector2(55, 2), 2.4, INK)
+	Rig._poly(PackedVector2Array([Vector2(-16, -14), Vector2(-4, -26), Vector2(18, -14), Vector2(8, -6)]), mane, 2.5)   # forelock
+	if p["eye"] < 0.5:
+		Rig._dot(Vector2(14, -4), 11.0, Color(1.0, 0.2, 0.1, 0.3))
+	_eye(Vector2(14, -4), 6.0, look["eye"], p["eye"])
 
 
 static func _heads_dog(look: Dictionary, p: Dictionary, sh: Vector2, G: float, t: float, back: bool) -> void:

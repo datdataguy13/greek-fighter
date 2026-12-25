@@ -7,7 +7,7 @@ extends RefCounted
 # escaped from Tartarus. Beating him unlocks him (Progress).
 #
 # Per labour:
-#   opp / opps   who is fought (opps: several in a row, wounds carrying over)
+#   opp          who is fought
 #   stage        where
 #   story, goal  the setting, and what is different about this fight
 #   deed         how the chronicle sings of it
@@ -60,11 +60,16 @@ const LIST := [
 		"goal": "A mountain of muscle that charges across the whole arena. Block the Bull Rush, then make it pay.",
 		"deed": "wrestled the bull of Crete to its knees",
 		"rules": {"hp": [1.0, 1.15]}},
-	{"name": "The Mares of Diomedes", "opps": ["jason", "atalanta", "achilles"], "stage": "olympia",
-		"story": "King Diomedes feeds travellers to his horses. Ride down his riders, one after another.",
-		"goal": "Three riders in a row, one round each. Your wounds carry over.",
-		"deed": "tamed the man-eating mares of Diomedes",
-		"rules": {"wins": 1}},
+	{"name": "The Mares of Diomedes", "opp": "diomedes", "stage": "thrace",
+		"story": "In barbarous Thrace, the giant king Diomedes feeds strangers to his four mares. You've come to take them away. He has invited you to dinner.",
+		"goal": "The mares bite whoever they reach first. Jump or block them, or let them catch Diomedes from behind, or while he's busy. A mare that bites him is tamed.",
+		"deed": "fed Diomedes to his own mares, and led them home tame",
+		"rules": {"wins": 1, "seconds": 120, "hp": [1.0, 1.6], "hazard": "mares", "hazard_every": 420},
+		"talk": [
+			[[1, "A guest! The girls were just asking about dinner."], [0, "I'm here for the horses."], [1, "Funny. They said the same about you."]],
+			[[0, "Your horses are eating a man's sandal."], [1, "They're not vicious. They're PECKISH."], [0, "Where's the rest of him?"], [1, "...Peckish."]],
+			[[1, "Podargos, Lampon, Xanthos, Deinos! Come and meet lunch!"], [0, "When did YOU last feed them?"], [1, "Why do you ask? Why are they looking at me like that?"]],
+		]},
 	{"name": "The Belt of Hippolyta", "opp": "hippolyta", "stage": "troy",
 		"story": "The war-belt of the Amazon queen. She might just give it to you. She might not.",
 		"goal": "Toe to toe: nobody may jump.",
@@ -105,23 +110,18 @@ const BASE := [-0.15, 0.3, 0.7]
 const CLIMB := 0.04
 
 
-static func opponents(idx: int) -> Array:
-	var l: Dictionary = LIST[idx]
-	return l.get("opps", [l.get("opp", "")])
-
-
 # Starts labour `idx` for session["ids"][0].
 static func begin(session: Dictionary, idx: int) -> void:
 	var prev: Dictionary = session.get("labour", {})
 	session["labour"] = {"idx": idx, "me": prev.get("me", session["ids"][0]),
-		"costume": prev.get("costume", session.get("costumes", [0, 0])[0]), "step": 0, "carry": -1}
+		"costume": prev.get("costume", session.get("costumes", [0, 0])[0])}
 
 
 # Points the session at the current fight of the labour.
 static func setup_fight(session: Dictionary) -> void:
 	var lb: Dictionary = session["labour"]
 	var l: Dictionary = LIST[lb["idx"]]
-	var opp: String = opponents(lb["idx"])[lb["step"]]
+	var opp: String = l["opp"]
 	session["ids"] = [lb["me"], opp]
 	session["costumes"] = [lb["costume"], 1 if opp == lb["me"] and lb["costume"] == 0 else 0]
 	session["stage"] = l["stage"]
@@ -129,11 +129,7 @@ static func setup_fight(session: Dictionary) -> void:
 
 
 static func rules(session: Dictionary) -> Dictionary:
-	var lb: Dictionary = session["labour"]
-	var r: Dictionary = LIST[lb["idx"]]["rules"].duplicate(true)
-	if lb["step"] > 0 and lb["carry"] > 0:
-		r["start_hp"] = [lb["carry"], -1]
-	return r
+	return LIST[session["labour"]["idx"]]["rules"].duplicate(true)
 
 
 # The opponent, made faster for a labour with "speed".
@@ -147,24 +143,12 @@ static func opp_def(session: Dictionary, def: Dictionary) -> Dictionary:
 	return d
 
 
-# The player won the current fight. Returns "next" when another rider is
-# waiting (a gauntlet), or "done" when the labour is complete.
-static func won(session: Dictionary, hp_left: int) -> String:
+# The player won the fight: the labour is done.
+static func won(session: Dictionary) -> void:
 	var lb: Dictionary = session["labour"]
-	if lb["step"] + 1 < opponents(lb["idx"]).size():
-		lb["step"] += 1
-		lb["carry"] = hp_left
-		return "next"
 	var had_all := Progress.labours_done() >= 12
 	Progress.record_labour(lb["idx"])
 	if lb["idx"] < TITAN and not had_all and Progress.labours_done() >= 12:
 		session["pending_chronicle"] = Chronicle.labours(lb["me"])
 	elif lb["idx"] == TITAN:
 		session["pending_chronicle"] = Chronicle.titan(lb["me"])
-	return "done"
-
-
-# Back to the first rider of the labour.
-static func retry(session: Dictionary) -> void:
-	session["labour"]["step"] = 0
-	session["labour"]["carry"] = -1

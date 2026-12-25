@@ -192,7 +192,7 @@ func _initialize() -> void:
 	for item in sfx.recipes():
 		names.append(item[0])
 	var used: Array = FightScreen.ELEMENT_SFX.values() + FightScreen.PROJ_SFX.values() + FightScreen.STRIKE_SFX.values() + FightScreen.SPLASH_SFX.values()
-	used.append_array(["v_hup", "v_hah", "v_yell", "v_hurt", "v_ko", "v_win", "st_round", "st_fight", "st_ko", "st_perfect", "crowd", "charge", "roar"])
+	used.append_array(["v_hup", "v_hah", "v_yell", "v_hurt", "v_ko", "v_win", "st_round", "st_fight", "st_ko", "st_perfect", "crowd", "charge", "roar", "neigh"])
 	var sounds_ok := true
 	for n in used:
 		if n not in names or (sfx.streams[n] as AudioStreamWAV).data.size() < 400:
@@ -290,9 +290,8 @@ func _labours(stages: Array) -> void:
 		var l: Dictionary = Labours.LIST[k]
 		if l["stage"] not in stages or l.get("deed", "") == "":
 			ok = false
-		for id: String in Labours.opponents(k):
-			if id not in Looks.ORDER and not Roster.is_beast(id):
-				ok = false
+		if l["opp"] not in Looks.ORDER and not Roster.is_beast(l["opp"]):
+			ok = false
 		for key: String in l["rules"]:
 			if key not in rule_keys:
 				ok = false
@@ -309,20 +308,13 @@ func _labours(stages: Array) -> void:
 					talk_ok = false
 	_expect(talk_ok and Labours.LIST[2].has("talk"), "a labour's scripted face-off is well formed (Artemis has words for you)")
 	_expect(fits, "every labour's name, story and twist fit the labours screen")
-	# A gauntlet carries wounds from one rider to the next.
 	Progress.reset()
 	var session := {"ids": ["achilles", "zeus"], "costumes": [1, 0], "level_idx": 1, "level": 0.5, "stage": "olympus"}
 	Labours.begin(session, 7)
 	Labours.setup_fight(session)
-	var first: String = session["ids"][1]
-	_expect(Labours.won(session, 400) == "next", "a gauntlet sends in the next rider after a win")
-	Labours.setup_fight(session)
-	var r := Labours.rules(session)
-	_expect(session["ids"][1] != first and r["start_hp"][0] == 400 and session["costumes"][0] == 1, "...who meets you with the wounds you had")
-	Labours.won(session, 300)
-	_expect(Labours.won(session, 200) == "done" and 7 in Progress.d()["labours"], "beating the last rider completes the labour")
-	Labours.retry(session)
-	_expect(session["labour"]["step"] == 0, "trying again starts with the first rider")
+	_expect(session["ids"] == ["achilles", "diomedes"] and session["costumes"][0] == 1 and session["stage"] == "thrace", "a labour sets up its own fight")
+	Labours.won(session)
+	_expect(7 in Progress.d()["labours"], "winning it completes the labour")
 	var hind := Labours.opp_def({"labour": {"idx": 2}}, Roster.get_def("artemis"))
 	_expect(hind["walk"] > Roster.get_def("artemis")["walk"], "the golden hind is faster than Artemis usually is")
 	Progress.reset()

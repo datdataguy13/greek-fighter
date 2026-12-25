@@ -12,6 +12,8 @@ extends Node
 #                    "champion" plays it out (beasts win) and crowns
 #   GF_HAZARD_AT=<n> start the arena's hazard after n frames (a fight)
 #   GF_BODY_AT=<n>[,<n>]  fell one of Geryon's bodies after n frames
+#   GF_TAME=<k>[,<k>]  those of Diomedes' mares are already tame
+#   GF_KO_AT=<n>     player 2 falls after n frames (Diomedes: the mares' dinner)
 #   GF_GOD_AT=<n>:<god>  have that god intervene after n frames
 #   GF_DRAW_AT=<n>   player 1 up a round, then time runs out on an even round (a tiebreak)
 #   GF_CPAGE=<0|1>   CONTROLS page (1 = GAMEPADS); GF_CTYPE=<kind> shows that
@@ -22,6 +24,7 @@ var frames := 0
 
 
 func _ready() -> void:
+	Progress.path = "user://shot_progress.cfg"   # never the player's own save
 	if OS.has_environment("GF_FAST"):
 		Engine.physics_ticks_per_second = 60 * int(OS.get_environment("GF_FAST"))
 		Engine.max_physics_steps_per_frame = 64
@@ -41,6 +44,13 @@ func _process(_delta: float) -> void:
 		if g3._body_falls():
 			g3._launch(7.0, -13.0, false)
 			get_child(0).get("screen")._handle_events()
+	if OS.has_environment("GF_TAME") and frames == 5:
+		for k in OS.get_environment("GF_TAME").split(","):
+			get_child(0).get("screen").get("sim").arena.tame.append(int(k))
+	if OS.has_environment("GF_KO_AT") and frames == int(OS.get_environment("GF_KO_AT")):
+		var loser: FighterSim = get_child(0).get("screen").get("sim").f[1]
+		loser.hp = 1
+		loser.take_hazard({"kind": "mare", "name": "Podargos", "x": loser.x - 50.0, "vx": 15.0, "dmg": 50, "block": false, "launch": Vector2(5.0, -12.0)})
 	if OS.has_environment("GF_GOD_AT"):
 		var g := OS.get_environment("GF_GOD_AT").split(":")
 		if frames == int(g[0]):

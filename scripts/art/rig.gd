@@ -960,6 +960,23 @@ static func _weapon(j: Dictionary, look: Dictionary, pose: Dictionary, t: float)
 			_line(_pts([10, 0, 44, -2, 80, -4]), metal.darkened(0.3), 1.8)
 			_poly(_pts([0, -12, 5, -12, 5, 12, 0, 12]), look.get("trim", Color("3a3038")), 2.0)
 			_seg(Vector2(-13, 0), Vector2(0, 0), 3.4, Color("2a2026"))
+		"whip":
+			# Coiled in the hand until he strikes; a "thrust" (arm and weapon
+			# angle dead level) sends the lash all the way out.
+			_seg(Vector2(-16, 0), Vector2(16, 0), 3.6 + 1.5, INK)
+			_seg(Vector2(-16, 0), Vector2(16, 0), 3.0, look.get("trim", Color("e2b93b")))
+			var lash := PackedVector2Array()
+			if int(pose.get("mouth", 0)) == 1:
+				var reach := lerpf(80.0, 205.0, clampf(1.0 - absf(float(pose.get("wa", 0.0))) / 8.0, 0.0, 1.0))
+				for k in 13:
+					var u := k / 12.0
+					lash.append(Vector2(14.0 + u * reach, sin(u * 9.0 - t * 40.0) * 9.0 * (1.0 - u)))
+			else:
+				for k in 22:
+					var a := k * 0.62
+					lash.append(Vector2(18.0 + cos(a) * (15.0 - k * 0.2), 12.0 + sin(a) * (17.0 - k * 0.2)))
+			_line(lash, INK, 8.0)
+			_line(lash, metal, 4.4)
 		"club":
 			_poly(_pts([-12, -4, 30, -7, 62, -13, 84, -12, 92, 0, 84, 12, 62, 13, 30, 7, -12, 4]), wood, 2.6)
 			for kp in [[58, -5], [72, 4], [80, -6], [66, 8], [46, 2]]:

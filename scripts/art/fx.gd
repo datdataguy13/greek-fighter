@@ -73,6 +73,9 @@ static func _burst(r_out: float, r_in: float, spikes: int, rot: float) -> Packed
 # --- projectiles -----------------------------------------------------------
 
 static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: float, t: float) -> void:
+	if p["kind"] == "mare" and p["delay"] <= 0:
+		Rig.draw(target, Transform2D(0.0, Vector2(0.88 * p["dir"], 0.88), 0.0, pos), Beasts.MARES[p["mare"]], BeastArt.running(p["age"]), {"time": t})
+		return
 	if p["kind"] == "orthrus" and p["delay"] <= 0:
 		Rig.draw(target, Transform2D(0.0, Vector2(0.72 * p["dir"], 0.72), 0.0, pos), Beasts.ORTHRUS, BeastArt.running(p["age"]), {"time": t})
 		return
@@ -97,7 +100,7 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 		Pen.end(ci)
 		return
 	var spin := 0.0
-	if kind in ["caduceus", "axe", "apple", "boulder", "potion", "sickle", "pomegranate", "mud"]:
+	if kind in ["caduceus", "axe", "apple", "boulder", "potion", "sickle", "pomegranate", "mud", "trough"]:
 		spin = age * 0.45 * dir
 	elif kind == "arrow" or kind == "venom":
 		spin = Vector2(p["vx"] * dir, p["vy"]).angle()
@@ -375,6 +378,15 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 				for i in 8:
 					var py := -fmod(t * 160.0 + i * 70.0, hgt + 1.0)
 					_circle(sin(t * 3.0 + i) * p["w"] * 0.5, py, 6.0, Color(1.0, 0.6, 0.8, 0.8))
+		"trough":
+			# One of the mares' bronze-bound feeding troughs, bones and all.
+			for k in [-18.0, 4.0]:
+				_line(k, -16, k + 12, -34, Color("f0e8d0"), 6.0)
+				_circle(k + 12, -36, 5, Color("f0e8d0"))
+			_poly([-46, -20, 46, -20, 36, 22, -36, 22], Color("7a5230"))
+			_poly([-48, -24, 48, -24, 46, -12, -46, -12], Color("c9973a"), 2.5)
+			_line(-20, -10, -16, 20, INK, 2.5)
+			_line(20, -10, 16, 20, INK, 2.5)
 		"minotaur":
 			# The Minotaur charging along the floor, head down.
 			var run := sin(age * 0.9) * 14.0
@@ -431,6 +443,49 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 # e: {kind, x, y, t, life, size, col, word, rot} with x/y already on screen.
 # A crow (a Stymphalian bird): black, with a bronze beak and wing-tips.
 # `flap` drives the wingbeat; `dive` points it beak-down.
+# The end of Diomedes: his own mares close in on where he fell, there is a
+# cloud of dust, and his crown comes back out. `f` counts frames since the K.O.
+const FEAST_HIDE := 96   # when the dust has him covered
+
+static func feast(target: Variant, pos: Vector2, f: int, t: float) -> void:
+	var ci: Variant = Pen.begin(target)
+	for k in 4:
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var spot: float = pos.x + side * (120.0 + (k / 2) * 95.0)
+		var u := clampf((f - 34.0 - k * 5.0) / 55.0, 0.0, 1.0)
+		if u <= 0.0:
+			continue
+		var pose := BeastArt.running(f * 1.0)
+		if u >= 1.0:
+			pose = BeastArt.grazing(t + k)
+			if f < 175:
+				pose["jaw"] = 0.4 + 0.4 * sin(f * 0.7 + k)
+		var x := lerpf(spot + side * 900.0, spot, u)
+		Rig.draw(ci, Transform2D(0.0, Vector2(-side * 0.88, 0.88), 0.0, Vector2(x, pos.y - (k / 2) * 10.0)), Beasts.MARES[k], pose, {"time": t + k})
+	_ci = ci
+	ci.draw_set_transform(pos, 0.0, Vector2.ONE)
+	var dust := clampf((f - 78.0) / 14.0, 0.0, 1.0) * clampf((192.0 - f) / 20.0, 0.0, 1.0)
+	if dust > 0.0:
+		for layer in 2:
+			for i in 11:
+				var a := i * 2.4 + f * 0.09
+				var r := (44.0 + 12.0 * sin(f * 0.5 + i * 1.9)) * dust
+				_circle(cos(a) * 92.0, -58.0 + sin(a * 1.3) * 40.0, r + (4.0 if layer == 0 else 0.0), INK if layer == 0 else Color("d8c4a0").lightened(0.1 * (i % 3)))
+		for i in 4:
+			var b := f * 0.35 + i * TAU / 4.0
+			_poly(Array(_burst(20.0, 8.0, 5, b)).reduce(func(acc: Array, v: Vector2) -> Array: return acc + [v.x + cos(b) * 120.0, v.y - 66.0 + sin(b) * 62.0], []), Color("ffe14a"), 2.5)
+	if f >= 138:
+		# Ptoo.
+		var c := minf(1.0, (f - 138.0) / 34.0)
+		var hop := maxf(0.0, sin(clampf((f - 172.0) / 14.0, 0.0, 1.0) * PI)) * 16.0
+		var at := pos + Vector2(-20.0 + c * 60.0, -60.0 + 54.0 * c - sin(c * PI) * 170.0 - hop)
+		ci.draw_set_transform(at, c * TAU * 1.5, Vector2(1.5, 1.5))
+		_poly([-22, -10, 22, -10, 26, 12, 14, 2, 8, 16, 0, 2, -8, 16, -14, 2, -26, 12], Color("e0b23a"))
+		_circle(0, -4, 4, Color("c8201e"))
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Pen.end(ci)
+
+
 static func _crow(x: float, y: float, s: float, flap: float, dir: int, dive := false) -> void:
 	var up := sin(flap) * 14.0 * s
 	var body := Color("1e1a24")

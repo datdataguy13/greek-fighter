@@ -52,8 +52,7 @@ func _count() -> int:
 
 
 func _show() -> void:
-	var opps := Labours.opponents(sel)
-	portrait.set_look(Roster.get_def(opps[0])["look"] if Progress.labour_open(sel) else {})
+	portrait.set_look(Roster.get_def(Labours.LIST[sel]["opp"])["look"] if Progress.labour_open(sel) else {})
 
 
 func _paint_backdrop(ci: CanvasItem) -> void:
@@ -115,10 +114,7 @@ func _draw() -> void:
 		UI.text(self, Vector2(x, 270), "FINISH THE LABOUR BEFORE IT FIRST.", 26, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 	else:
 		UI.text(self, Vector2(x, 200), String(l["name"]).to_upper(), 46, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 500, 5)
-		var opps: Array = []
-		for id: String in Labours.opponents(sel):
-			opps.append(String(Roster.get_def(id)["name"]).to_upper())
-		UI.text(self, Vector2(x, 238), "VS  %s   -   %s" % [", ".join(opps), String(stage_names[l["stage"]]).to_upper()], 22,
+		UI.text(self, Vector2(x, 238), "VS  %s   -   %s" % [String(Roster.get_def(l["opp"])["name"]).to_upper(), String(stage_names[l["stage"]]).to_upper()], 22,
 			Color("9ad0ff"), HORIZONTAL_ALIGNMENT_LEFT, 520, 3)
 		var y := 300.0
 		for line in UI.wrap(l["story"], 26, 660.0):

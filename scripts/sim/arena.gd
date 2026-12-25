@@ -40,12 +40,19 @@ const HAZARD_WARN := {
 	"boulder": "THE CYCLOPS THROWS A ROCK!", "discus": "STRAY DISCUS! DUCK!", "wave": "ROGUE WAVE! BLOCK!",
 	"birds": "THE STYMPHALIAN BIRDS DIVE! BLOCK!",
 	"orthrus": "ORTHRUS! JUMP OR BLOCK!",
+	"mares": "%s IS HUNGRY! JUMP OR BLOCK!",
 }
+# Diomedes' man-eating mares (his labour's hazard), and how much of the king's
+# health one bite is worth.
+const MARES := ["Podargos", "Lampon", "Xanthos", "Deinos"]
+const MARE_BITE := 0.1
 
 var sim: FightSim
 var gods_on := false
 var hazard := ""
 var strikes: Array = []
+var tame: Array = []     # which of MARES have bitten the king, and lost their taste for people
+var _mare := -1
 var god := ""            # the god currently intervening, or ""
 var god_t := 0
 var last_god := ""
@@ -70,6 +77,8 @@ func _init(p_sim: FightSim, gods: bool, stage: String, hazards: bool) -> void:
 
 func reset() -> void:
 	strikes.clear()
+	tame.clear()
+	_mare = -1
 	god = ""
 	god_t = 0
 	slick = 0
@@ -178,9 +187,11 @@ func _gods() -> void:
 # --- hazards ---------------------------------------------------------------
 
 func _start_hazard() -> void:
+	if hazard == "mares" and not _next_mare():
+		return
 	var target := sim.f[sim.rng.randi() % 2]
 	var side := -1 if sim.rng.randf() < 0.5 else 1   # which side a charge comes from
-	sim.emit("hazard", null, {"kind": hazard, "side": side})
+	sim.emit("hazard", null, {"kind": hazard, "side": side, "mare": _mare})
 	match hazard:
 		"minotaur":
 			_add({"kind": "minotaur", "x": -160.0 if side < 0 else FightSim.STAGE_W + 160.0, "vx": 17.0 * -side,
@@ -200,6 +211,10 @@ func _start_hazard() -> void:
 			_add({"kind": "orthrus", "x": -160.0 if side < 0 else FightSim.STAGE_W + 160.0, "vx": 14.0 * -side,
 				"delay": 75, "w": 130.0, "h": 105.0, "life": 220, "dmg": 40, "launch": Vector2(4.0, -11.0),
 				"warn_x": false, "hit": [false, true], "name": "Orthrus"})
+		"mares":
+			_add({"kind": "mare", "mare": _mare, "x": -200.0 if side < 0 else FightSim.STAGE_W + 200.0, "vx": 15.0 * -side,
+				"delay": 85, "w": 150.0, "h": 120.0, "life": 240, "dmg": 55, "launch": Vector2(5.0, -12.0),
+				"warn_x": false, "name": MARES[_mare]})
 		"hands":
 			for fighter in sim.f:
 				_add({"kind": "hands", "x": fighter.x, "delay": 60, "w": 96.0, "h": 150.0, "life": 10,
@@ -219,6 +234,42 @@ func _start_hazard() -> void:
 			_add({"kind": "bigwave", "x": -120.0 if side < 0 else FightSim.STAGE_W + 120.0, "vx": 10.0 * -side,
 				"delay": 70, "w": 160.0, "h": 240.0, "life": 260, "dmg": 30, "launch": Vector2(7.0, -10.0),
 				"warn_x": false, "name": "Rogue Wave"})
+
+
+# Moves on to the next mare still hungry; false if they are all tame.
+func _next_mare() -> bool:
+	for k in MARES.size():
+		_mare = (_mare + 1) % MARES.size()
+		if _mare not in tame:
+			return true
+	return false
+
+
+# A mare bites the first person she reaches, and only them. The hero can jump
+# over her or block. Diomedes (player 2) turns her away with his whip if he
+# sees her coming and has his hands free; from behind, or while he's busy, she
+# gets him, and is tame from then on.
+func _mare_runs(s: Dictionary) -> void:
+	if s["hit"][0]:
+		return
+	var order := [0, 1] if (sim.f[0].x < sim.f[1].x) == (s["vx"] > 0.0) else [1, 0]
+	for k: int in order:
+		var fighter := sim.f[k]
+		if not fighter.hittable(true) or not box(s).intersects(fighter.hurtbox()):
+			continue
+		s["hit"] = [true, true]
+		if k == 0:
+			fighter.take_hazard(s)
+		elif fighter.st == FighterSim.St.IDLE and signf(s["vx"]) == -fighter.facing:
+			sim.emit("shy", fighter, {"mare": s["mare"]})
+		else:
+			tame.append(s["mare"])
+			var bite := s.duplicate()
+			bite["dmg"] = int(fighter.max_hp * MARE_BITE)
+			bite["block"] = false
+			fighter.take_hazard(bite)
+			sim.emit("tamed", fighter, {"mare": s["mare"], "left": MARES.size() - tame.size()})
+		return
 
 
 func _add(o: Dictionary) -> void:
@@ -256,6 +307,9 @@ func _strikes() -> void:
 			s["life"] = 0
 		if sim.phase != FightSim.Phase.FIGHT:
 			continue
+		if s["kind"] == "mare":
+			_mare_runs(s)
+			continue
 		for k in 2:
 			var fighter := sim.f[k]
 			if not s["hit"][k] and s["life"] > 0 and fighter.hittable(true) and box(s).intersects(fighter.hurtbox()):
@@ -273,10 +327,14 @@ func threat(me: FighterSim) -> String:
 		if s["hit"][me.idx]:
 			continue
 		var dx: float = s["x"] - me.x
+		# The king never thinks they'd bite HIM; and nobody dodges a mare who
+		# will reach the other fighter first.
+		if s["kind"] == "mare" and (me.idx == 1 or signf(me.opp.x - me.x) == signf(dx) and absf(me.opp.x - me.x) < absf(dx)):
+			continue
 		if s["vx"] != 0.0:
 			var coming: bool = signf(s["vx"]) == -signf(dx) and absf(dx) < 420.0 + absf(s["vx"]) * maxi(0, s["delay"])
 			if coming and s["delay"] < 20:
-				return {"discus": "duck", "minotaur": "jump"}.get(s["kind"], "block")
+				return {"discus": "duck", "minotaur": "jump", "mare": "jump"}.get(s["kind"], "block")
 		elif s["delay"] > 0 and s["delay"] < 40 and absf(dx) < s["w"] * 0.5 + 60.0:
 			return "away"
 	return ""

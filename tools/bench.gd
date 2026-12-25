@@ -13,6 +13,7 @@ var worst := 0
 
 
 func _ready() -> void:
+	Progress.path = "user://shot_progress.cfg"   # never the player's own save
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	add_child((load("res://scripts/game.gd") as GDScript).new())

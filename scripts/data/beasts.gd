@@ -45,7 +45,26 @@ const LOOKS := {
 			"outfit": "bare", "skirt_col": Color("8a1f1a"), "trim": Color("e8c878"), "belt": Color("5a3020"),
 			"weapon": "axe", "legs": "greaves", "leg_col": Color("8a5a2a"), "arms": "wrap", "arm_col": Color("5a3020")},
 	]},
+	# A giant of a man, drawn by the ordinary Rig.
+	"diomedes": {"scale": 1.32, "bulk": 1.38, "skin": Color("b87a52"), "hair": Color("1f1a1c"), "hair_style": "long",
+		"beard": "long", "headgear": "crown", "gear_col": Color("e0b23a"), "crest": Color("c8201e"),
+		"outfit": "armor", "metal": Color("4a4650"), "skirt_col": Color("4a2a5a"), "trim": Color("e0b23a"),
+		"cape": Color("5a3a2a"), "cape_len": 118.0, "fleece": true,
+		"weapon": "whip", "weapon_col": Color("6a3a22"), "legs": "boots", "leg_col": Color("3a2a26"),
+		"arms": "bracer", "arm_col": Color("8a6a2a")},
 }
+
+# Diomedes' four man-eating mares, in the order of Arena.MARES.
+const MARES := [
+	{"beast": "quad", "kind": "horse", "len": 60.0, "height": 98.0, "girth": 42.0, "tail_len": 92.0, "hoof": true,
+		"hoofc": Color("e8e0d0"), "body": Color("8a8a96"), "belly": Color("b8b8c4"), "mane": Color("3a3a46"), "eye": Color("ff3a2a")},
+	{"beast": "quad", "kind": "horse", "len": 60.0, "height": 98.0, "girth": 42.0, "tail_len": 92.0, "hoof": true,
+		"hoofc": Color("4a3a30"), "body": Color("ece4d4"), "belly": Color("ffffff"), "mane": Color("c8b89a"), "eye": Color("ff3a2a")},
+	{"beast": "quad", "kind": "horse", "len": 60.0, "height": 98.0, "girth": 42.0, "tail_len": 92.0, "hoof": true,
+		"hoofc": Color("4a3a30"), "body": Color("d09a4a"), "belly": Color("e8c88a"), "mane": Color("f4e6c0"), "eye": Color("ff3a2a")},
+	{"beast": "quad", "kind": "horse", "len": 60.0, "height": 98.0, "girth": 42.0, "tail_len": 92.0, "hoof": true,
+		"hoofc": Color("17121c"), "body": Color("34303c"), "belly": Color("4e4858"), "mane": Color("16121a"), "eye": Color("ff3a2a")},
+]
 
 # Geryon's dog, Cerberus' brother: an arena hazard, not a fighter (Fx.projectile).
 const ORTHRUS := {"beast": "quad", "kind": "dog", "heads": 2, "len": 60.0, "height": 74.0, "girth": 44.0,
@@ -86,9 +105,15 @@ const LINES := {
 		"super": "ALL TOGETHER NOW!",
 		"perfect": "Not one scratch. Three witnesses.", "comeback": "Never count us out. Mostly, you can't count us.",
 		"fell_1": "He was my favourite head! MY TURN!", "fell_2": "...Finally, some ELBOW ROOM!"},
+	"diomedes": {
+		"intro": ["Stay for dinner. I insist.", "The last guest was delicious. I'm told.", "Mind the horses. They mind YOU."],
+		"win": ["Dinner is served, girls.", "Leave the boots. They're bad for their teeth."],
+		"super": "FEEDING TIME!",
+		"perfect": "Barely a snack.", "comeback": "Nobody feeds ME to anything!",
+		"tamed_1": "Ow! BAD horse!", "tamed_2": "I RAISED you!", "tamed_3": "Not the hand that FEEDS you!", "tamed_4": "...Girls? Girls!"},
 }
 
-const IDS := ["nemean_lion", "hydra", "erymanthian_boar", "cretan_bull", "cerberus", "geryon"]
+const IDS := ["nemean_lion", "hydra", "erymanthian_boar", "cretan_bull", "cerberus", "geryon", "diomedes"]
 
 
 # The usual normals, reaching out past a wide body.
@@ -213,6 +238,28 @@ static func defs() -> Array:
 			"voice": 0.6, "element": "soulfire", "win": "win",
 		},
 		_geryon(),
+		{
+			"id": "diomedes", "name": "Diomedes", "title": "Giant King of Thrace", "style": "Beast", "speaks": true,
+			"tagline": "Come for dinner. Be dinner.",
+			"quotes": ["Dinner is served, girls.", "Thrace sends its regards. And its bill."],
+			"hp": 720, "walk": 2.7, "dash": 10.0, "jump": 18.0, "jump_x": 5.0, "no_jump": true,
+			"body_half": 44.0, "hurt": Rect2(-48, -270, 96, 270),
+			"super_cmd": "DF H",
+			"normals": Moves.normals("thrust", 0.98, 2, {"5H": {"box": Rect2(50, -225, 255, 52)}}),
+			"specials": {
+				"sn": Moves.custom("Whip Crack", {"anim": "thrust", "startup": 17, "active": 4, "recovery": 27, "dmg": 72, "chip": 8,
+					"hitstun": 22, "blockstun": 15, "push": 9.0, "stop": 9, "box": Rect2(50, -230, 270, 60), "ai": "rush"}),
+				"sf": Moves.projectile("Trough Toss", {"startup": 17, "recovery": 28,
+					"proj": {"kind": "trough", "vx": 9.0, "vy": -9.0, "g": 0.5, "dmg": 62, "w": 80.0, "h": 50.0,
+						"oy": -200.0, "life": 120, "kd": true}}),
+				"sd": Moves.custom("Royal Backhand", {"anim": "upper", "startup": 7, "active": 8, "recovery": 24, "dmg": 98, "chip": 10,
+					"hitstun": 20, "blockstun": 14, "box": Rect2(20, -340, 130, 270), "launch": Vector2(6.0, -16.0),
+					"inv": [1, 6], "stop": 10, "ai": "aa"}),
+			},
+			"super": Moves.super_move(Moves.flurry("Feeding Time", {"anim": "thrust", "startup": 9, "active": 34, "hits": 7, "gap": 5,
+				"dmg": 42, "chip": 5, "dash": [9, 40, 3.0], "box": Rect2(20, -250, 290, 170), "recovery": 28})),
+			"voice": 0.5, "element": "earth", "win": "win_hips",
+		},
 	]
 
 

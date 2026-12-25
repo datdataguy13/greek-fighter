@@ -51,7 +51,6 @@ var tick := 0
 #                   damage taken from specials and projectiles, health
 #                   regained per second, starting meter, jumping disabled,
 #                   meter kept full (training)
-#   start_hp        [hp or -1, ...] for the first round (a gauntlet)
 #   meter_gain      multiplier on all meter gained
 #   time_loser      the side that loses when time runs out, whatever the health
 #   second_wind     share of their health a fighter gets back each time they
@@ -110,10 +109,6 @@ func _start_round() -> void:
 	projs.clear()
 	f[0].reset_round(STAGE_W * 0.5 - START_GAP * 0.5, 1)
 	f[1].reset_round(STAGE_W * 0.5 + START_GAP * 0.5, -1)
-	if round_no == 1 and rules.has("start_hp"):
-		for i in 2:
-			if rules["start_hp"][i] > 0:
-				f[i].hp = mini(f[i].max_hp, int(rules["start_hp"][i]))
 	arena.reset()
 	phase = Phase.INTRO
 	phase_t = 0

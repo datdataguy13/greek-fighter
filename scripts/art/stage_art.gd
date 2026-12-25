@@ -28,6 +28,7 @@ const LIST := [
 # ordinary fights. "song" is whose music plays there (Songs.ALL).
 const LABOUR_ONLY := [
 	{"id": "erytheia", "name": "Isle of Erytheia", "sub": "Where the sun goes down", "song": "cyclops"},
+	{"id": "thrace", "name": "Stables of Diomedes", "sub": "Barbarous Thrace", "song": "troy"},
 ]
 
 static var _ci: Variant   # a CanvasItem, or a Pen batching for one
@@ -80,6 +81,8 @@ static func draw(target: Variant, id: String, cam_x: float, time: float, xf: Tra
 			_hesperides()
 		"erytheia":
 			_erytheia()
+		"thrace":
+			_thrace()
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	Pen.end(ci)
 
@@ -927,3 +930,95 @@ static func _cow(x: float, y: float, s: float, dir: float, n: int) -> void:
 		_poly([hx - 4, -12, hx + 2, -34, hx + 6, -12], Color("f0e6d0"), hd.x, hd.y, 2.5)
 	_circle(hd.x + 6, hd.y - 3, 3, INK)
 	_ci.draw_set_transform_matrix(_xf)
+
+
+const STALL_PAR := 0.7
+
+
+static func _stall_x(k: int) -> float:
+	return _x(250.0 + k * 370.0, STALL_PAR)
+
+
+# Diomedes' yard in Thrace: a cold dawn, a stable with four dark stalls, and
+# bronze troughs with something in them that isn't hay.
+static func _thrace() -> void:
+	_grad(Rect2(0, 0, 1280, 720), Color("3a4a66"), Color("d8b8a0"))
+	for c in [[120, 120, 1.3], [560, 80, 1.0], [980, 140, 1.4]]:
+		_cloud(_x(c[0] + fposmod(_t * 9.0, 400.0), 0.06), c[1], c[2], Color(0.85, 0.85, 0.92, 0.45))
+	# Mountains with snow on them.
+	for m in [[180, 190, 260], [470, 130, 330], [800, 200, 280], [1130, 120, 350], [1430, 190, 270]]:
+		var mx := _x(m[0], 0.12)
+		_poly([-m[2], 520, 0, m[1], m[2], 520], Color("5a6680"), mx)
+		_poly([-m[2] * 0.22, m[1] + (520 - m[1]) * 0.22, 0, m[1], m[2] * 0.22, m[1] + (520 - m[1]) * 0.22, m[2] * 0.08, m[1] + 40, -m[2] * 0.06, m[1] + 62], Color("e8ecf4"), mx)
+	_ridge(0.25, 470.0, 34.0, 0.006, Color("4a5a58"), 5.0)
+	for i in 16:
+		var px := _x(i * 110.0 + _h(i + 3.0) * 50.0, 0.35)
+		var ph := 80.0 + _h(i + 8.0) * 60.0
+		for k in 3:
+			_poly([-26 + k * 6, 500 - k * ph * 0.28, 0, 500 - ph * 0.5 - k * ph * 0.28, 26 - k * 6, 500 - k * ph * 0.28], Color("2c4038"), px)
+	_ridge(0.4, 512.0, 14.0, 0.009, Color("5a6048"), 1.0)
+	# The stable: one long roof over four stalls.
+	var l := _stall_x(0) - 170.0
+	var r := _stall_x(3) + 170.0
+	_rect(l, 372, r - l, 212, Color("5e4632"), 4.0)
+	var plank := l + 30.0
+	while plank < r - 4.0:
+		_line(plank, 376, plank, 582, Color("4a3626"), 3.0)
+		plank += 30.0
+	_poly([l - 34, 378, l + 26, 300, r - 26, 300, r + 34, 378], Color("8a6a3e"), 0, 0, 4.0)
+	for k in 3:
+		_line(l - 14 + k * 16, 358 - k * 20, r + 14 - k * 16, 358 - k * 20, Color("6e5230"), 4.0)
+	for k in 4:
+		var x := _stall_x(k)
+		_rect(x - 112, 400, 224, 184, Color("16121c"), 5.0)
+		_rect(x - 122, 392, 244, 14, Color("7a5a3a"), 3.0)
+		# Its trough, chained to the post.
+		_poly([-34, -26, 34, -26, 26, 4, -26, 4], Color("b8863a"), x + 150, 584, 3.0)
+		for b in [-14.0, 8.0]:
+			_line(x + 150 + b, 560, x + 158 + b, 544, Color("f0e8d0"), 6.0)
+			_circle(x + 159 + b, 542, 5, Color("f0e8d0"))
+		for q in 4:
+			_circle(x + 118 + q * 2, 520 + q * 11, 4, Color("8a8a94"))
+	_floor(Color("7a6a50"), Color("3a3028"), Color("5e5040"), 165.0)
+	# Hoof prints, a few bones, and one lost sandal.
+	for i in 16:
+		var hx := _x(i * 124.0 + _h(i + 30.0) * 60.0, 1.0)
+		var hy := GROUND_TOP + 14.0 + _h(i + 31.0) * 96.0
+		if i % 5 == 2:
+			_line(hx - 16, hy, hx + 16, hy + 5, Color("e8e0c8"), 6.0)
+			for e in [-18.0, 18.0]:
+				_circle(hx + e, hy + e * 0.15 - 2, 5, Color("e8e0c8"))
+				_circle(hx + e, hy + e * 0.15 + 6, 5, Color("e8e0c8"))
+		else:
+			_ci.draw_arc(Vector2(hx, hy), 8.0, 0.4, PI - 0.4, 8, Color("4e4234"), 4.0, UI.AA)
+	var sx := _x(1130, 1.0)
+	_poly([-22, 0, -16, -8, 14, -8, 24, -2, 20, 6, -18, 6], Color("8a5a34"), sx, 690, 2.5)
+	_line(sx - 6, 682, sx + 2, 674, Color("6a4226"), 4.0)
+	for wx in [70.0, 1830.0]:
+		_rect(_x(wx, 1.0) - 16, 330, 32, GROUND_TOP - 322, Color("4a3626"), 4.0)
+		_rect(_x(wx, 1.0) - 26, 318, 52, 18, Color("c9973a"), 4.0)
+
+
+# Diomedes' mares, over the stage: hungry ones stamp in the dark of their
+# stalls, tame ones graze outside. The one in `out` is off biting someone.
+static func mares(target: Variant, cam_x: float, time: float, tame: Array, out: Array) -> void:
+	_cam = cam_x
+	var ci: Variant = Pen.begin(target)
+	for k in 4:
+		var x := _stall_x(k)
+		if k in out or x < -260.0 or x > 1540.0:
+			continue
+		var dir := 1.0 if k % 2 == 0 else -1.0
+		if k in tame:
+			Rig.draw(ci, Transform2D(0.0, Vector2(0.72 * dir, 0.72), 0.0, Vector2(x, 602.0)), Beasts.MARES[k], BeastArt.grazing(time + k * 1.7), {"time": time + k})
+			continue
+		var p := BeastArt.rest()
+		p["hy"] = sin(time * 2.0 + k) * 5.0
+		p["fn"] = Vector2(8.0, -maxf(0.0, sin(time * 5.0 + k * 2.0)) * 20.0)
+		p["tail"] = sin(time * 3.0 + k) * 0.4
+		var at := Vector2(x - 14.0 * dir, 580.0)
+		Rig.draw(ci, Transform2D(0.0, Vector2(0.66 * dir, 0.66), 0.0, at), Beasts.MARES[k], p, {"time": time + k, "flash": 0.62, "flash_col": Color("16121c")})
+		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+		ci.draw_circle(at + Vector2(78.0 * dir, -112.0 + p["hy"] * 0.66), 4.0, Color(1.0, 0.25, 0.12, 0.75 + 0.25 * sin(time * 4.0 + k)))
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Pen.end(ci)

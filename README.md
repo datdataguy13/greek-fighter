@@ -118,19 +118,20 @@ down" needs the stick back to neutral in between.
 - **Labours of Heracles:** twelve trials with their own rules, opened one at a
   time: Artemis, furious that you caught her golden hind (45 seconds to beat
   her), Hermes and a flock of diving Stymphalian crows, a flooded stable, arrows from
-  the sky, a three-rider gauntlet, a fight with no jumping and more. Six are
+  the sky, a fight with no jumping and more. Seven are
   boss fights against the monsters themselves: the Nemean Lion (specials barely
   scratch it), the Lernaean Hydra (it heals, and grows more heads each round),
   the Erymanthian Boar, the Cretan Bull, three-bodied Geryon (shield, spear and
   axe: fell each warrior in turn while his two-headed dog runs at you) and
-  three-headed Cerberus. Finish all
+  three-headed Cerberus. The giant king Diomedes brings his four man-eating
+  mares: trick each into biting him and she is tamed. Finish all
   twelve and a thirteenth appears: Kronos himself.
 - **Tournament:** 3 to 8 entrants of your own, any mix of players and CPU,
   in a seeded knockout bracket with byes. SIZE 16 fills the rest of a
   16-place bracket with CPU fighters nobody picked (numbered, "Zeus II", only
   if there aren't enough to go round), drawn from both sides towards the
   final. BEASTS ON lets the Nemean Lion, Hydra, Erymanthian Boar, Cretan Bull,
-  Cerberus and Geryon enter as CPU fighters. Players are the top seeds, so they're
+  Cerberus, Geryon and Diomedes enter as CPU fighters. Players are the top seeds, so they're
   spread across the bracket. Players' matches are fought; CPU-only matches
   are watched or decided quickly in the background, and SIMULATE ALL runs
   them all until a player's match is next. Setup also picks each entrant's
