@@ -22,6 +22,7 @@ const LIST := [
 	{"id": "olympia", "name": "Olympia Stadium", "sub": "The first Games"},
 	{"id": "forge", "name": "Forge of Hephaestus", "sub": "Under Mount Etna"},
 	{"id": "hesperides", "name": "Garden of the Hesperides", "sub": "The edge of the world"},
+	{"id": "stables", "name": "The Augean Stables", "sub": "Elis. Hold your nose."},
 ]
 
 # Arenas that belong to one labour: drawn like the rest, but not offered for
@@ -83,6 +84,8 @@ static func draw(target: Variant, id: String, cam_x: float, time: float, xf: Tra
 			_erytheia()
 		"thrace":
 			_thrace()
+		"stables":
+			_stables()
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	Pen.end(ci)
 
@@ -910,17 +913,28 @@ static func _erytheia() -> void:
 
 
 # One of Geryon's red cattle, feet at (x, y): grazing, looking up now and then.
-static func _cow(x: float, y: float, s: float, dir: float, n: int) -> void:
+static func _cow(x: float, y: float, s: float, dir: float, n: int, coat := Color.TRANSPARENT, kick := 0.0) -> void:
 	var red := Color("a82a1e") if n % 2 == 0 else Color("8f2418")
+	if coat.a > 0.0:
+		red = coat
 	var up := smoothstep(0.55, 0.8, sin(_t * 0.5 + n * 2.3))
-	_ci.draw_set_transform_matrix(_xf * Transform2D(0.0, Vector2(s * dir, s), 0.0, Vector2(x, y)))
+	_ci.draw_set_transform_matrix(_xf * Transform2D(0.16 * kick * dir, Vector2(s * dir, s), 0.0, Vector2(x, y)))
 	for lx in [-44.0, -30.0, 28.0, 42.0]:
-		_line(lx, -34, lx, 0, INK, 13.0)
-		_line(lx, -34, lx, -5, red.darkened(0.25), 8.0)
+		var foot := Vector2(lx, 0)
+		if lx < 0.0:
+			foot = foot.lerp(Vector2(-132.0 - lx * 0.4, -96.0 + (lx + 44.0) * 1.8), kick)   # both barrels
+		var hip := Vector2(lx, -40)
+		_line(hip.x, hip.y, foot.x, foot.y, INK, 13.0)
+		var hoof := foot.move_toward(hip, 6.0)
+		_line(hip.x, hip.y, hoof.x, hoof.y, red.darkened(0.25), 8.0)
 	var swish := sin(_t * 2.4 + n) * 9.0
 	_line(-58, -76, -68 + swish, -32, INK, 5.0)
 	_circle(-68 + swish, -30, 6, INK)
 	_poly([-60, -84, -20, -90, 30, -88, 56, -80, 60, -52, 40, -30, -40, -28, -62, -46], red, 0, 0, 4.0)
+	if coat.a > 0.0:
+		_poly([-48, -82, -22, -86, -14, -66, -30, -52, -50, -60], Color("5a3620"))
+		_poly([10, -85, 40, -82, 44, -62, 22, -54, 6, -68], Color("5a3620"))
+		_poly([-30, -30, -8, -30, -12, -19, -26, -19], Color("f0a8a0"), 0, 0, 2.5)
 	var hd := Vector2(84, lerpf(-18.0, -96.0, up))
 	_line(50, -68, hd.x - 6, hd.y, INK, 30.0)
 	_line(50, -68, hd.x - 6, hd.y, red, 23.0)
@@ -1020,5 +1034,86 @@ static func mares(target: Variant, cam_x: float, time: float, tame: Array, out: 
 		Rig.draw(ci, Transform2D(0.0, Vector2(0.66 * dir, 0.66), 0.0, at), Beasts.MARES[k], p, {"time": time + k, "flash": 0.62, "flash_col": Color("16121c")})
 		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 		ci.draw_circle(at + Vector2(78.0 * dir, -112.0 + p["hy"] * 0.66), 4.0, Color(1.0, 0.25, 0.12, 0.75 + 0.25 * sin(time * 4.0 + k)))
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Pen.end(ci)
+
+
+const COATS := ["f4ece0", "d8a86a", "e8dccb"]
+
+
+# Inside the stables of King Augeas: thirty years, three thousand cattle, no
+# shovel. The big doors stand open on the two rivers that will do the job.
+static func _stables() -> void:
+	_grad(Rect2(0, 0, 1280, 600), Color("4a2e1c"), Color("8a5a34"))
+	# Sunlight, hills and the rivers Alpheus and Peneus, through the doors.
+	var dx := _x(860, 0.45)
+	_grad(Rect2(dx - 190, 170, 380, 414), Color("8fd0f0"), Color("e8f4d0"))
+	_circle(dx + 90, 240, 34, Color("fff2a8"))
+	_poly([-190, 420, -120, 350, -30, 400, 60, 340, 190, 410, 190, 584, -190, 584], Color("7fb058"), dx)
+	_poly([-60, 404, -40, 404, -70, 470, -20, 584, -130, 584, -110, 470], Color("4aa8e0"), dx)
+	_poly([80, 380, 96, 380, 90, 460, 150, 584, 50, 584, 60, 460], Color("4aa8e0"), dx)
+	# The plank wall either side of the doorway.
+	for i in 40:
+		var px := _x(-120.0 + i * 52.0, 0.45)
+		if px > 1290.0 or px < -60.0 or (px + 50.0 > dx - 188.0 and px < dx + 188.0):
+			continue
+		_rect(px, 120, 50, 464, Color("7a4e2c") if i % 2 == 0 else Color("6f4627"))
+		_line(px + 14, 150 + _h(i + 2.0) * 120.0, px + 14, 330 + _h(i + 5.0) * 160.0, Color("5e3a20"), 2.5)
+	for d in [-1.0, 1.0]:
+		_rect(dx + d * 200 - 14, 160, 28, 424, Color("5a3620"), 4.0)
+	_rect(dx - 226, 142, 452, 30, Color("5a3620"), 4.0)
+	# Sunbeams with dust in them.
+	_poly([-150, 172, 120, 172, 420, 600, -330, 600], Color(1, 0.95, 0.7, 0.10), dx)
+	for i in 12:
+		_circle(dx - 260 + fposmod(_h(i + 40.0) * 520.0 + _t * 9.0, 520.0), 220.0 + _h(i + 41.0) * 330.0 + sin(_t + i) * 10.0, 2.5, Color(1, 0.95, 0.7, 0.6))
+	# Roof beams and lanterns.
+	_rect(0, 0, 1280, 96, Color("3a2214"))
+	_rect(0, 92, 1280, 24, Color("5a3620"), 4.0)
+	for i in 8:
+		var bx := _x(-60.0 + i * 260.0, 0.6)
+		_poly([-12, 584, -12, 110, 12, 110, 12, 584], Color("6a4226"), bx, 0, 3.5)
+		_poly([-70, 116, -52, 116, -10, 190, -10, 218], Color("6a4226"), bx, 0, 3.0)
+		_poly([70, 116, 52, 116, 10, 190, 10, 218], Color("6a4226"), bx, 0, 3.0)
+	# The herd in its stalls, then the rail in front of it.
+	for i in 7:
+		var cx := _x(70.0 + i * 260.0 + sin(_t * 0.3 + i * 2.0) * 6.0, 0.6)
+		if cx > -130.0 and cx < 1410.0:
+			_cow(cx, 582.0, 1.34, 1.0 if i % 3 != 1 else -1.0, i, Color(COATS[i % 3]))
+	for i in 8:
+		var hx := _x(-60.0 + i * 260.0, 0.6)
+		_poly([-40, 584, -34, 568, -18, 558, 8, 556, 28, 564, 40, 584], Color("d8b04a"), hx, 0, 3.0)
+		for k in 4:
+			_line(hx - 26 + k * 15, 580, hx - 20 + k * 15, 565, Color("a8822e"), 2.5)
+	_line(0, 552, 1280, 552, INK, 12.0)
+	_line(0, 552, 1280, 552, Color("8a5a34"), 7.0)
+	_floor(Color("a07840"), Color("4e3318"), Color("7e5a2c"), 175.0)
+	for i in 34:
+		var sx := _x(i * 58.0 + _h(i + 60.0) * 40.0, 1.0)
+		var sy := GROUND_TOP + 10.0 + _h(i + 61.0) * 112.0
+		_line(sx, sy, sx + 22.0 * cos(i * 1.3), sy + 7.0 * sin(i * 2.1), Color("e0bc5a"), 3.0)
+	# The shovel nobody has ever used, still wearing its cobweb.
+	var vx := _x(640, 1.0)
+	_line(vx, 480, vx + 22, 596, INK, 11.0)
+	_line(vx, 480, vx + 22, 596, Color("c89a5a"), 6.0)
+	_poly([-14, 0, 16, -4, 20, 24, 6, 36, -8, 28], Color("9aa0a8"), vx + 22, 590, 3.0)
+	for k in 3:
+		_line(vx + 2, 492 + k * 10, vx + 28, 480 + k * 16, Color(1, 1, 1, 0.55), 1.5)
+
+
+# The cow at each end of the stables (Arena.cows), backside to the fight.
+static func end_cows(target: Variant, cam_x: float, time: float, cows: Array) -> void:
+	var ci: Variant = Pen.begin(target)
+	_ci = ci
+	_cam = cam_x
+	_t = time
+	_xf = Transform2D.IDENTITY
+	for side in cows.size():
+		var x := _x(6.0 if side == 0 else 1894.0, 1.0)
+		if x < -200.0 or x > 1480.0:
+			continue
+		var cow: Dictionary = cows[side]
+		var shake := sin(time * 60.0) * 3.0 if cow["wind"] > 0 else 0.0
+		var k: float = clampf(cow["kick"] / 14.0, 0.0, 1.0)
+		_cow(x + shake, 608.0, 1.45, -1.0 if side == 0 else 1.0, side * 2, Color(COATS[0]), k)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	Pen.end(ci)

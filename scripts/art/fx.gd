@@ -76,6 +76,9 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 	if p["kind"] == "mare" and p["delay"] <= 0:
 		Rig.draw(target, Transform2D(0.0, Vector2(0.88 * p["dir"], 0.88), 0.0, pos), Beasts.MARES[p["mare"]], BeastArt.running(p["age"]), {"time": t})
 		return
+	if p["kind"] == "bull" and p["delay"] <= 0:
+		Rig.draw(target, Transform2D(0.0, Vector2(0.86 * p["dir"], 0.86), 0.0, pos), Beasts.LOOSE_BULL, BeastArt.running(p["age"]), {"time": t})
+		return
 	if p["kind"] == "orthrus" and p["delay"] <= 0:
 		Rig.draw(target, Transform2D(0.0, Vector2(0.72 * p["dir"], 0.72), 0.0, pos), Beasts.ORTHRUS, BeastArt.running(p["age"]), {"time": t})
 		return
@@ -378,6 +381,22 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 				for i in 8:
 					var py := -fmod(t * 160.0 + i * 70.0, hgt + 1.0)
 					_circle(sin(t * 3.0 + i) * p["w"] * 0.5, py, 6.0, Color(1.0, 0.6, 0.8, 0.8))
+		"pile":
+			# Better out than in.
+			var up := minf(1.0, age / 10.0) * minf(1.0, maxf(0.0, p["life"]) / 30.0)
+			var sq := 1.0 + 0.25 * maxf(0.0, 1.0 - age / 16.0)
+			ci.draw_set_transform(pos, 0.0, Vector2(sq, up / sq))
+			_poly([-46, 2, -44, -12, -28, -18, 28, -18, 44, -12, 46, 2], Color("6b4423"))
+			_poly([-31, -14, -28, -29, -16, -33, 18, -33, 30, -27, 31, -14], Color("7a5029"))
+			_poly([-17, -29, -13, -43, 2, -54, 5, -44, 16, -40, 17, -29], Color("8a5c30"))
+			_line(-26, -9, 8, -9, Color("a87a48"), 3.5)
+			_line(-16, -24, 6, -24, Color("a87a48"), 3.5)
+			for i in 3:
+				var a := t * (5.0 + i) + i * 2.1
+				_circle(cos(a) * (30.0 + i * 8.0), -58.0 + sin(a * 1.7) * 16.0, 3.0, INK)
+				var sx := -24.0 + i * 24.0
+				var rise := fposmod(t * 0.7 + i * 0.37, 1.0)
+				_line(sx + sin(rise * 9.0) * 5.0, -50.0 - rise * 34.0, sx + sin(rise * 9.0 + 1.4) * 5.0, -62.0 - rise * 34.0, Color(0.6, 0.85, 0.3, 0.8 * (1.0 - rise)), 3.5)
 		"trough":
 			# One of the mares' bronze-bound feeding troughs, bones and all.
 			for k in [-18.0, 4.0]:

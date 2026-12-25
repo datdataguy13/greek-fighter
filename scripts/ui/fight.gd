@@ -37,7 +37,9 @@ const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "
 const CROWDS := ["olympia", "troy"]
 # Arena hazards (Arena): the sound as each one strikes, and a god's arrival.
 const HAZARD_SFX := {"skybolt": "thunder", "hands": "ghost", "flames": "fire", "volley": "twang", "birds": "caw",
-	"minotaur": "rumble", "boulder": "wind", "discus": "spin", "bigwave": "wave", "orthrus": "roar", "mare": "rumble"}
+	"minotaur": "rumble", "boulder": "wind", "discus": "spin", "bigwave": "wave", "orthrus": "roar", "mare": "rumble", "bull": "rumble", "pile": "bloop"}
+# The stables' cows still stand there with stage hazards off; they just don't kick.
+const IDLE_COWS := [{"wind": 0, "kick": 0}, {"wind": 0, "kick": 0}]
 const GOD_SFX := {"zeus": "thunder", "poseidon": "wave", "hermes": "wind", "ares": "fire",
 	"athena": "chime", "apollo": "charge", "hades": "ghost"}
 
@@ -441,11 +443,14 @@ func _handle_events() -> void:
 				if e["kind"] == "mares":
 					warn = warn % Arena.MARES[e["mare"]].to_upper()
 				_announce(warn, Color("ff9a5a"), 80, false)
-				Sfx.play("gong", -10.0, 1.5)
+				if e["kind"] != "pile":
+					Sfx.play("gong", -10.0, 1.5)
 				if e["kind"] == "minotaur":
 					Sfx.play("v_yell", -6.0, 0.45)
 				elif e["kind"] == "mares":
 					Sfx.play("neigh", -5.0, [1.0, 1.12, 0.94, 0.8][e["mare"]])
+				elif e["kind"] == "barn":
+					Sfx.play("moo", -4.0, 0.7)
 				elif e["kind"] == "birds":
 					Sfx.play("caw", -6.0)
 			"tamed":
@@ -537,8 +542,21 @@ func _handle_events() -> void:
 					Sfx.play("charge", -8.0)
 				else:
 					Sfx.play(PROJ_SFX.get(kind, "proj"), -7.0)
+			"moo":
+				Sfx.play("moo", -5.0, 1.15)
+				_add_fx("word", 150.0 if e["side"] == 0 else FightSim.STAGE_W - 150.0, -230.0, 34, {"word": "MOO?!", "size": 0.7, "col": UI.CREAM, "rot": 0.0})
+			"cowkick":
+				Sfx.play("whoosh", -5.0, 0.8)
+				if e["hit"]:
+					shake = maxf(shake, 9.0)
+					Sfx.play("hit_heavy", -5.0)
+					_add_fx("word", 210.0 if e["side"] == 0 else FightSim.STAGE_W - 210.0, -250.0, 40, {"word": "KICK!", "col": Color("ff9a2e"), "rot": 0.12})
+			"slip":
+				Sfx.play("splash", -7.0, 1.4)
+				_add_fx("word", e["x"], -220.0 * sim.f[who].sz, 40, {"word": "SQUELCH!", "size": 0.8, "col": Color("b8d060"), "rot": -0.1})
 			"strike":
-				shake = maxf(shake, 7.0)
+				if e["kind"] != "pile":
+					shake = maxf(shake, 7.0)
 				if who < 0:
 					Sfx.play(HAZARD_SFX.get(e["kind"], "zap"), -5.0)
 				else:
@@ -789,6 +807,8 @@ func _paint_stage(ci: CanvasItem, cam: float) -> void:
 			if s["kind"] == "mare" and s["delay"] < 50:
 				out.append(s["mare"])
 		StageArt.mares(ci, cam, time, sim.arena.tame, out)
+	elif stage_id == "stables":
+		StageArt.end_cows(ci, cam, time, sim.arena.cows if sim.arena != null and not sim.arena.cows.is_empty() else IDLE_COWS)
 
 
 # Is fighter i hidden (Diomedes, once the dust has him)?

@@ -192,7 +192,7 @@ func _initialize() -> void:
 	for item in sfx.recipes():
 		names.append(item[0])
 	var used: Array = FightScreen.ELEMENT_SFX.values() + FightScreen.PROJ_SFX.values() + FightScreen.STRIKE_SFX.values() + FightScreen.SPLASH_SFX.values()
-	used.append_array(["v_hup", "v_hah", "v_yell", "v_hurt", "v_ko", "v_win", "st_round", "st_fight", "st_ko", "st_perfect", "crowd", "charge", "roar", "neigh"])
+	used.append_array(["v_hup", "v_hah", "v_yell", "v_hurt", "v_ko", "v_win", "st_round", "st_fight", "st_ko", "st_perfect", "crowd", "charge", "roar", "neigh", "moo"])
 	var sounds_ok := true
 	for n in used:
 		if n not in names or (sfx.streams[n] as AudioStreamWAV).data.size() < 400:

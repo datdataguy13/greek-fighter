@@ -51,7 +51,7 @@ func think(sim: FightSim, i: int) -> int:
 			dodge = 1 if _chance(0.25 + 0.65 * level) else 0
 		if dodge == 1:
 			queue.clear()
-			bits = {"jump": Inp.UP, "duck": Inp.DOWN, "block": BACK, "away": BACK}[threat]
+			bits = {"jump": Inp.UP, "leap": Inp.UP | FWD, "duck": Inp.DOWN, "block": BACK, "away": BACK}[threat]
 	if me.facing < 0:
 		var flipped := bits & ~(Inp.LEFT | Inp.RIGHT)
 		if bits & Inp.LEFT:

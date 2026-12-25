@@ -33,6 +33,7 @@ const GODS := {
 const HAZARDS := {
 	"labyrinth": "minotaur", "troy": "volley", "styx": "hands", "forge": "geyser",
 	"cyclops": "boulder", "olympia": "discus", "argo": "wave",
+	"stables": "barn",
 }
 const HAZARD_WARN := {
 	"minotaur": "THE MINOTAUR CHARGES! JUMP!", "volley": "ARROWS FROM THE WALLS! BLOCK!",
@@ -41,11 +42,21 @@ const HAZARD_WARN := {
 	"birds": "THE STYMPHALIAN BIRDS DIVE! BLOCK!",
 	"orthrus": "ORTHRUS! JUMP OR BLOCK!",
 	"mares": "%s IS HUNGRY! JUMP OR BLOCK!",
+	"barn": "A BULL IS LOOSE! JUMP OR BLOCK!", "pile": "WATCH YOUR STEP!",
 }
 # Diomedes' man-eating mares (his labour's hazard), and how much of the king's
 # health one bite is worth.
 const MARES := ["Podargos", "Lampon", "Xanthos", "Deinos"]
 const MARE_BITE := 0.1
+# The Augean Stables ("barn"): a pile or a loose bull every few seconds, and a
+# cow at each end, facing away, who kicks when she's bumped or hit.
+const BARN_FIRST := [3 * 60, 5 * 60]
+const BARN_EVERY := [5 * 60, 8 * 60]
+const COW_WIND := 14        # frames between being bothered and kicking
+const COW_REST := 4 * 60    # ...and before she can be bothered again
+const COW_REACH := 230.0
+const COW_DMG := 30
+const COW_KICK := 24        # how long the kick shows
 
 var sim: FightSim
 var gods_on := false
@@ -53,6 +64,7 @@ var hazard := ""
 var strikes: Array = []
 var tame: Array = []     # which of MARES have bitten the king, and lost their taste for people
 var _mare := -1
+var cows := []           # the cow at the left and right end: {"wind", "rest", "kick"} frames left
 var god := ""            # the god currently intervening, or ""
 var god_t := 0
 var last_god := ""
@@ -79,6 +91,7 @@ func reset() -> void:
 	strikes.clear()
 	tame.clear()
 	_mare = -1
+	cows = [{"wind": 0, "rest": 0, "kick": 0}, {"wind": 0, "rest": 0, "kick": 0}] if hazard == "barn" else []
 	god = ""
 	god_t = 0
 	slick = 0
@@ -87,7 +100,7 @@ func reset() -> void:
 	if sim.rules.get("flood", false):
 		slick = 1 << 30   # a labour's floor stays flooded all fight
 	next_god = _roll(GOD_FIRST)
-	next_hazard = _roll(HAZARD_FIRST)
+	next_hazard = _roll(BARN_FIRST if hazard == "barn" else HAZARD_FIRST)
 	var every: Variant = sim.rules.get("hazard_every", 0)
 	if every > 0:
 		next_hazard = int(every * 0.6)
@@ -122,7 +135,8 @@ func update() -> void:
 		if next_hazard <= 0:
 			_start_hazard()
 			var every: Variant = sim.rules.get("hazard_every", 0)
-			next_hazard = int(every) if every > 0 else _roll(HAZARD_EVERY)
+			next_hazard = int(every) if every > 0 else _roll(BARN_EVERY if hazard == "barn" else HAZARD_EVERY)
+	_cows()
 	_strikes()
 
 
@@ -189,6 +203,8 @@ func _gods() -> void:
 func _start_hazard() -> void:
 	if hazard == "mares" and not _next_mare():
 		return
+	if hazard == "barn" and sim.rng.randf() < 0.65 and _pile():
+		return
 	var target := sim.f[sim.rng.randi() % 2]
 	var side := -1 if sim.rng.randf() < 0.5 else 1   # which side a charge comes from
 	sim.emit("hazard", null, {"kind": hazard, "side": side, "mare": _mare})
@@ -211,6 +227,10 @@ func _start_hazard() -> void:
 			_add({"kind": "orthrus", "x": -160.0 if side < 0 else FightSim.STAGE_W + 160.0, "vx": 14.0 * -side,
 				"delay": 75, "w": 130.0, "h": 105.0, "life": 220, "dmg": 40, "launch": Vector2(4.0, -11.0),
 				"warn_x": false, "hit": [false, true], "name": "Orthrus"})
+		"barn":
+			_add({"kind": "bull", "x": -200.0 if side < 0 else FightSim.STAGE_W + 200.0, "vx": 15.0 * -side,
+				"delay": 85, "w": 150.0, "h": 120.0, "life": 240, "dmg": 60, "launch": Vector2(6.0, -13.0),
+				"warn_x": false, "name": "The Loose Bull"})
 		"mares":
 			_add({"kind": "mare", "mare": _mare, "x": -200.0 if side < 0 else FightSim.STAGE_W + 200.0, "vx": 15.0 * -side,
 				"delay": 85, "w": 150.0, "h": 120.0, "life": 240, "dmg": 55, "launch": Vector2(5.0, -12.0),
@@ -234,6 +254,94 @@ func _start_hazard() -> void:
 			_add({"kind": "bigwave", "x": -120.0 if side < 0 else FightSim.STAGE_W + 120.0, "vx": 10.0 * -side,
 				"delay": 70, "w": 160.0, "h": 240.0, "life": 260, "dmg": 30, "launch": Vector2(7.0, -10.0),
 				"warn_x": false, "name": "Rogue Wave"})
+
+
+# Something lands on the stable floor, clear of both fighters. False if there
+# is no room for it (or the floor is bad enough already).
+func _pile() -> bool:
+	var piles := strikes.filter(func(s: Dictionary) -> bool: return s["kind"] == "pile")
+	if piles.size() >= 3:
+		return false
+	var mid := (sim.f[0].x + sim.f[1].x) * 0.5
+	for k in 8:
+		var x := clampf(mid + sim.rng.randf_range(-520.0, 520.0), 260.0, FightSim.STAGE_W - 260.0)
+		if absf(x - sim.f[0].x) < 150.0 or absf(x - sim.f[1].x) < 150.0:
+			continue
+		# Never two side by side: there has to be somewhere to land.
+		if piles.any(func(s: Dictionary) -> bool: return absf(s["x"] - x) < 280.0):
+			continue
+		sim.emit("hazard", null, {"kind": "pile", "side": 0, "mare": -1})
+		_add({"kind": "pile", "x": x, "delay": 45, "w": 84.0, "h": 34.0, "life": 11 * 60, "dmg": 18,
+			"launch": Vector2(4.5, -8.0), "block": false, "name": "Something on the Floor"})
+		return true
+	return false
+
+
+# Feet on the floor and in the pile: whoever it is goes over backwards.
+func _pile_waits(s: Dictionary) -> void:
+	for fighter in sim.f:
+		if fighter.y < 0.0 or not fighter.hittable(true) or absf(fighter.x - s["x"]) > s["w"] * 0.5 + 6.0:
+			continue
+		var slip := s.duplicate()
+		slip["vx"] = -float(fighter.facing)
+		s["life"] = 0
+		fighter.take_hazard(slip)
+		sim.emit("slip", fighter)
+		return
+
+
+# The cows at the ends of the stables. One is bothered when somebody is driven
+# back into her or swings at her; a moment later she kicks whoever is nearest.
+func _cows() -> void:
+	for side in cows.size():
+		var cow: Dictionary = cows[side]
+		cow["kick"] = maxi(0, cow["kick"] - 1)
+		if cow["wind"] > 0:
+			cow["wind"] -= 1
+			if cow["wind"] == 0:
+				_cow_kicks(side)
+			continue
+		cow["rest"] = maxi(0, cow["rest"] - 1)
+		if cow["rest"] > 0 or sim.phase != FightSim.Phase.FIGHT:
+			continue
+		for fighter in sim.f:
+			var pushed: bool = fighter.st in [FighterSim.St.HITSTUN, FighterSim.St.BLOCKSTUN] and _from_end(fighter, side) <= fighter.wall() + 4.0
+			var swung := false
+			if fighter.strike_ready():
+				var b := fighter.strike_box()
+				swung = b.position.x < 50.0 if side == 0 else b.end.x > FightSim.STAGE_W - 50.0
+			if pushed or swung:
+				cow["wind"] = COW_WIND
+				sim.emit("moo", null, {"side": side})
+				break
+
+
+func _from_end(fighter: FighterSim, side: int) -> float:
+	return fighter.x if side == 0 else FightSim.STAGE_W - fighter.x
+
+
+func _cow_kicks(side: int) -> void:
+	var near := sim.f[0] if _from_end(sim.f[0], side) <= _from_end(sim.f[1], side) else sim.f[1]
+	var hit := _from_end(near, side) <= COW_REACH and near.y > -170.0 and near.hittable(true)
+	_kick(side, near if hit else null)
+
+
+func _kick(side: int, victim: FighterSim) -> void:
+	cows[side] = {"wind": 0, "rest": COW_REST, "kick": COW_KICK}
+	sim.emit("cowkick", null, {"side": side, "hit": victim != null})
+	if victim != null:
+		victim.take_hazard({"x": 0.0, "vx": 1.0 if side == 0 else -1.0, "dmg": COW_DMG, "block": false, "level": "mid",
+			"launch": Vector2(9.0, -11.0), "name": "The Cow"})
+
+
+# A fighter knocked flying into the end of the arena: true if a cow was there
+# to send them straight back (instead of the usual wall slam).
+func cow_catches(fighter: FighterSim) -> bool:
+	var side := 0 if fighter.x < FightSim.STAGE_W * 0.5 else 1
+	if cows.is_empty() or cows[side]["rest"] > 0 or fighter.hp <= 0 or sim.phase != FightSim.Phase.FIGHT:
+		return false
+	_kick(side, fighter)
+	return true
 
 
 # Moves on to the next mare still hungry; false if they are all tame.
@@ -310,6 +418,9 @@ func _strikes() -> void:
 		if s["kind"] == "mare":
 			_mare_runs(s)
 			continue
+		if s["kind"] == "pile":
+			_pile_waits(s)
+			continue
 		for k in 2:
 			var fighter := sim.f[k]
 			if not s["hit"][k] and s["life"] > 0 and fighter.hittable(true) and box(s).intersects(fighter.hurtbox()):
@@ -321,7 +432,7 @@ func _strikes() -> void:
 
 
 # What fighter `me` should do about the strikes coming at them ("" = nothing,
-# "jump", "duck", "block", "away"), for the CPU.
+# "jump", "leap" (forward), "duck", "block", "away"), for the CPU.
 func threat(me: FighterSim) -> String:
 	for s in strikes:
 		if s["hit"][me.idx]:
@@ -331,10 +442,15 @@ func threat(me: FighterSim) -> String:
 		# will reach the other fighter first.
 		if s["kind"] == "mare" and (me.idx == 1 or signf(me.opp.x - me.x) == signf(dx) and absf(me.opp.x - me.x) < absf(dx)):
 			continue
+		if s["kind"] == "pile":
+			# In the way of walking forward: hop over it.
+			if s["delay"] == 0 and me.y == 0.0 and dx * me.facing > 30.0 and dx * me.facing < 130.0:
+				return "leap"
+			continue
 		if s["vx"] != 0.0:
 			var coming: bool = signf(s["vx"]) == -signf(dx) and absf(dx) < 420.0 + absf(s["vx"]) * maxi(0, s["delay"])
 			if coming and s["delay"] < 20:
-				return {"discus": "duck", "minotaur": "jump", "mare": "jump"}.get(s["kind"], "block")
+				return {"discus": "duck", "minotaur": "jump", "mare": "jump", "bull": "jump"}.get(s["kind"], "block")
 		elif s["delay"] > 0 and s["delay"] < 40 and absf(dx) < s["w"] * 0.5 + 60.0:
 			return "away"
 	return ""

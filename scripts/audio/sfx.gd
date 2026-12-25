@@ -138,6 +138,8 @@ func recipes() -> Array:
 		["wind", func() -> AudioStreamWAV: return _noise_sweep(0.35, 0.3)],
 		# A crow's harsh caw, twice (the Stymphalian birds).
 		["caw", func() -> AudioStreamWAV: return _mix([_voice_s(0.5, [620.0, 700.0, 430.0, 640.0, 700.0, 420.0], [1300.0, 2500.0], [900.0, 1800.0], 0.5, 0.55)])],
+		# A cow with something to say (the Augean Stables).
+		["moo", func() -> AudioStreamWAV: return _mix([_voice_s(0.95, [118.0, 150.0, 165.0, 158.0, 150.0, 104.0], [300.0, 520.0, 420.0], [800.0, 1050.0, 760.0], 0.55, 0.12)])],
 		# A whinny (the mares of Diomedes).
 		["neigh", func() -> AudioStreamWAV: return _mix([_voice_s(0.85, [640.0, 1100.0, 880.0, 1040.0, 800.0, 940.0, 690.0, 780.0, 460.0], [1100.0, 2600.0], [900.0, 1900.0], 0.5, 0.4)])],
 		# A beast's roar: a growled voice over a rumble (pitched per beast when used as a voice).

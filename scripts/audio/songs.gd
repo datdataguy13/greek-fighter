@@ -205,6 +205,18 @@ const ALL := {
 			{"copy": 0, "drum": "D-sD-s", "arp": "024324"},
 		],
 	},
+	# The Augean stables: a barn dance, with the cattle keeping time.
+	"stables": {
+		"name": "Thirty Years of Muck", "spm": 330, "bar": 8, "root": 55, "scale": MIXOLYDIAN, "lead": "reed",
+		"drum": "D-t-D-tt", "bass": "0---2---", "arp": "--1---2-",
+		"parts": [
+			{"chords": "1 1 4 1 1 7 5 1",
+				"lead": "1 2 3 5 6 5 3:2 | 5 6 5 3 1:2 5,:2 | 4 5 6 1' 6 4 6:2 | 5 3 2 3 1:4 | 1 2 3 5 6 5 3:2 | 2 4 7 4 2:2 4:2 | 5 4 2 7, 2 4 5:2 | 3 2 1 5, 1:4"},
+			{"chords": "4 4 1 1 7 7 1 5", "lead_inst": "square",
+				"lead": "6:2 1' 6 4:2 6:2 | 1':3 6 4:4 | 5:2 6 5 3:2 5:2 | 1':3 5 3:4 | 4:2 5 4 2:2 4:2 | 7:3 4 2:4 | 3:2 4 3 1:2 3:2 | 2 3 4 6 5:4"},
+			{"copy": 0, "drum": "DstsDstt", "arp": "0-2-1-2-", "lead_inst": "lyre"},
+		],
+	},
 	# The end of the journey: lyre alone.
 	"ending": {
 		"name": "Homecoming", "spm": 190, "bar": 8, "root": 55, "scale": MAJOR, "lead": "lyre",

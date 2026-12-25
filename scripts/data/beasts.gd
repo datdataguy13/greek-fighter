@@ -66,6 +66,11 @@ const MARES := [
 		"hoofc": Color("17121c"), "body": Color("34303c"), "belly": Color("4e4858"), "mane": Color("16121a"), "eye": Color("ff3a2a")},
 ]
 
+# The bull that gets loose in the Augean Stables.
+const LOOSE_BULL := {"beast": "quad", "kind": "bull", "len": 66.0, "height": 84.0, "girth": 58.0, "tail_len": 80.0,
+	"body": Color("7a4426"), "belly": Color("a06a40"), "mane": Color("4a2816"), "horn": Color("f0e6d0"),
+	"muzzle": Color("d8a07a"), "eye": Color("ffd23a"), "hoof": true, "hoofc": Color("2a201a")}
+
 # Geryon's dog, Cerberus' brother: an arena hazard, not a fighter (Fx.projectile).
 const ORTHRUS := {"beast": "quad", "kind": "dog", "heads": 2, "len": 60.0, "height": 74.0, "girth": 44.0,
 	"tail_len": 74.0, "body": Color("7a3a22"), "belly": Color("a86a44"), "ridge": Color("3a1a12"),

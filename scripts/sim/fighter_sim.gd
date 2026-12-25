@@ -305,11 +305,13 @@ func _integrate() -> void:
 # Knocked hard enough into the edge of the arena: bounce off it and take a
 # little extra damage (with stage hazards on), once per launch.
 func _wall_splat() -> void:
-	if not sim.walls or wall_hit or st != St.LAUNCH or absf(vx) < WALL_SPLAT_SPEED:
+	if (not sim.walls and sim.arena.cows.is_empty()) or wall_hit or st != St.LAUNCH or absf(vx) < WALL_SPLAT_SPEED:
 		return
 	if not ((vx < 0.0 and x <= wall()) or (vx > 0.0 and x >= FightSim.STAGE_W - wall())):
 		return
 	wall_hit = true
+	if sim.arena.cow_catches(self) or not sim.walls:
+		return
 	var dmg := sim.scale_damage(idx, WALL_SPLAT_DMG, false)
 	hp = maxi(1 if sim.training else 0, hp - dmg)
 	_body_falls()

@@ -2,10 +2,10 @@ class_name StageSelectScreen
 extends Node2D
 
 # The last tile is RANDOM: it picks an arena when it is chosen.
-const COLS := 6
-const TW := 190.0
-const TH := 107.0
-const GAP := 16.0
+const COLS := 7
+const TW := 162.0
+const TH := 91.0
+const GAP := 14.0
 
 # A clipped, scaled-down live view of one stage.
 class Thumb:
@@ -52,7 +52,7 @@ func _ready() -> void:
 
 func _pos(i: int) -> Vector2:
 	var x0 := (UI.W - (COLS * TW + (COLS - 1) * GAP)) * 0.5
-	return Vector2(x0 + (i % COLS) * (TW + GAP), 190.0 + (i / COLS) * (TH + 130.0))
+	return Vector2(x0 + (i % COLS) * (TW + GAP), 200.0 + (i / COLS) * (TH + 130.0))
 
 
 func _physics_process(delta: float) -> void:

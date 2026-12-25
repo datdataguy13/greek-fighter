@@ -153,7 +153,8 @@ now and then a god steps in. Zeus throws bolts, Poseidon floods the floor,
 Hermes speeds everyone up, Ares doubles the damage, Athena heals whoever is
 behind, Apollo fills the super meters and Hades' hands reach up from below.
 Every arena also has a hazard of its own (the Minotaur in the Labyrinth,
-arrows at Troy, a wave on the Argo and so on), always announced a moment
+arrows at Troy, a wave on the Argo, a loose bull and slippery piles in the
+Augean Stables, where the cow at each end kicks, and so on), always announced a moment
 before it hits, so you can jump, crouch or block. A fighter knocked hard into
 the edge of the screen **wall splats** and takes extra damage.
 
@@ -190,7 +191,7 @@ Persephone and Kronos.
 
 Mount Olympus, Walls of Troy, River Styx, the Labyrinth, Deck of the Argo,
 the Acropolis, Oracle of Delphi, Cyclops' Cave, Olympia Stadium, the Forge of
-Hephaestus and the Garden of the Hesperides. Each has its own song.
+Hephaestus, the Garden of the Hesperides and the Augean Stables. Each has its own song.
 
 ## How the code is laid out
 

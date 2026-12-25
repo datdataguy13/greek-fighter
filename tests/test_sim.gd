@@ -626,6 +626,54 @@ func _match_rules() -> void:
 	_expect(tr.f[0].meter == FighterSim.MAX_METER, "training: meter_full keeps the super ready")
 
 
+# The Augean Stables: piles to slip on, a loose bull, a cow at each end.
+func _stables() -> void:
+	var on := {"stage": "stables", "hazards": true}
+	var pile := {"kind": "pile", "x": 500.0, "w": 84.0, "h": 34.0, "life": 600, "dmg": 18, "launch": Vector2(4.5, -8.0), "block": false}
+	var s := _sim("achilles", "jason", 600.0, on)
+	s.f[0].x = 420.0
+	s.f[1].x = 1100.0
+	s.arena.next_hazard = 100000
+	s.arena._add(pile)
+	_run(s, 30, R)
+	_expect(s.f[0].st in [St.LAUNCH, St.DOWN] and s.f[0].hp == s.f[0].max_hp - 18 and s.arena.strikes.is_empty(), "walking into a pile slips you up, once")
+	var j := _sim("achilles", "jason", 600.0, on)
+	j.f[0].x = 420.0
+	j.f[1].x = 1100.0
+	j.arena.next_hazard = 100000
+	j.arena._add(pile)
+	_run(j, 4, U | R)
+	_run(j, 50)
+	_expect(j.f[0].hp == j.f[0].max_hp and j.f[0].x > 550.0, "a pile can be jumped over")
+
+	# Knocked flying into a cow, and swinging at one.
+	for rules in [on, {"stage": "stables"}]:
+		var w := _sim("achilles", "jason", 200.0, rules)
+		w.arena.next_hazard = 100000
+		w.f[1].x = FightSim.WALL + 30.0
+		w.f[0].x = FightSim.WALL + 500.0
+		w.f[1]._launch(-8.0, -10.0, false)
+		var before := w.f[1].hp
+		_run(w, 60)
+		if rules.has("hazards"):
+			_expect(w.f[1].hp == before - Arena.COW_DMG and w.f[1].x > FightSim.WALL + 150.0, "a fighter knocked into a cow is kicked back toward the middle")
+		else:
+			_expect(w.f[1].hp == before, "...only with stage hazards on")
+	var c := _sim("achilles", "jason", 900.0, on)
+	c.arena.next_hazard = 100000
+	c.f[0].x = FightSim.STAGE_W - 500.0
+	c.f[1].x = FightSim.STAGE_W - 90.0
+	_run(c, 40)
+	_expect(c.f[1].hp == c.f[1].max_hp and c.arena.cows[1]["rest"] == 0, "standing by a cow doesn't bother her")
+	c.f[1].facing = 1
+	c.f[1].start(c.f[1].def["normals"]["5H"], "5H")
+	_run(c, 60)
+	_expect(c.f[1].hp == c.f[1].max_hp - Arena.COW_DMG, "swing at a cow and she kicks the nearest fighter, even if it was you")
+	var rest: int = c.arena.cows[1]["rest"]
+	c.arena._cows()
+	_expect(rest > 100 and c.arena.cows[1]["wind"] == 0, "then she needs a rest, so nobody is kicked over and over")
+
+
 # --- gods and arena hazards -------------------------------------------------
 
 func _arena() -> void:
@@ -672,6 +720,8 @@ func _arena() -> void:
 	_run(nw, 30)
 	_expect(nw.f[1].hp == before2, "...only with stage hazards on")
 
+	_stables()
+
 	# The gods' blessings and curses.
 	var rage := _sim("achilles", "jason", 130.0, {"gods": true})
 	rage.arena.rage = 100
@@ -712,4 +762,4 @@ func _arena() -> void:
 			ticks += 1
 		m.dispose()
 	_expect(gods_seen.size() >= 4, "the gods intervene in long matches (%s)" % ", ".join(gods_seen.keys()))
-	_expect(hazards_seen.size() == Arena.HAZARDS.size(), "every arena hazard turns up (%s)" % ", ".join(hazards_seen.keys()))
+	_expect(hazards_seen.has_all(Arena.HAZARDS.values() + ["pile"]), "every arena hazard turns up (%s)" % ", ".join(hazards_seen.keys()))

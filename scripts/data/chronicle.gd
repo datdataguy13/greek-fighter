@@ -21,6 +21,7 @@ const PLACES := {
 	"delphi": "at Delphi, the navel of the world", "cyclops": "in the Cyclops' reeking cave",
 	"olympia": "on the sands of Olympia", "forge": "amid the fires of Hephaestus",
 	"hesperides": "in the garden at the edge of the world",
+	"stables": "ankle-deep in the stables of Augeas",
 }
 const COUNTS := ["", "once", "twice", "three times", "four times", "five times"]
 
