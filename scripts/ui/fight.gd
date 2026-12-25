@@ -22,14 +22,14 @@ const TIEBREAK_LINES := ["READY AGAIN?", "HUNGRY FOR MORE?", "ONCE MORE, WITH FE
 # The sound layered on a special or super hit, by the attacker's element.
 const ELEMENT_SFX := {"lightning": "zap", "water": "splash", "soulfire": "ghost", "divine": "chime",
 	"fire": "crackle", "moon": "chime", "wind": "wind", "bronze": "metal", "earth": "rumble",
-	"stone": "grind", "witchfire": "crackle", "flora": "wind", "time": "chime"}
+	"stone": "grind", "witchfire": "crackle", "flora": "wind", "time": "chime", "ice": "glass"}
 # Projectiles: the sound when thrown, when a delayed one strikes, and when a
 # falling one hits the ground. A delayed strike's throw plays "charge".
 const PROJ_SFX := {"bolt": "thunder_small", "wave": "wave", "bigwave": "wave", "soul": "ghost",
 	"spear": "wind", "arrow": "twang", "megarrow": "twang", "moonbeam": "chime", "caduceus": "spin",
 	"axe": "spin", "apple": "bloop", "boulder": "wind", "venom": "spit", "potion": "bloop",
 	"horse": "rumble", "argo": "wave", "chariot": "fire", "sickle": "spin", "pomegranate": "bloop",
-	"roar": "roar", "mud": "splash", "hellfire": "fire", "trough": "wind"}
+	"roar": "roar", "mud": "splash", "hellfire": "fire", "trough": "wind", "puck": "hit_light", "hamster": "squeak"}
 const STRIKE_SFX := {"skybolt": "thunder", "megabolt": "thunder", "hands": "ghost", "pillar": "fire",
 	"spartoi": "rumble", "flames": "fire", "thorns": "crackle", "bloom": "crackle", "serpent": "spit"}
 const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "venom": "spit", "arrow": "land", "mud": "splash", "trough": "rumble"}

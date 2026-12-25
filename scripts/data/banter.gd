@@ -337,4 +337,4 @@ static func line(id: String, kind: String) -> String:
 
 # A fighter's lines, or a beast's (Beasts.LINES).
 static func _lines(id: String) -> Dictionary:
-	return LINES.get(id, Beasts.LINES.get(id, {}))
+	return LINES.get(id, Beasts.LINES.get(id, Guests.LINES.get(id, {})))

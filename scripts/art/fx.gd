@@ -23,6 +23,7 @@ const ELEMENTS := {
 	"witchfire": [Color("6ad04a"), Color("e8a0ff")],
 	"flora": [Color("f06a9a"), Color("b8f08a")],
 	"time": [Color("e8c878"), Color("fff8e0")],
+	"ice": [Color("9adcff"), Color("ffffff")],
 }
 
 static var _ci: Variant   # a CanvasItem, or a Pen batching for one
@@ -397,6 +398,36 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 				var sx := -24.0 + i * 24.0
 				var rise := fposmod(t * 0.7 + i * 0.37, 1.0)
 				_line(sx + sin(rise * 9.0) * 5.0, -50.0 - rise * 34.0, sx + sin(rise * 9.0 + 1.4) * 5.0, -62.0 - rise * 34.0, Color(0.6, 0.85, 0.3, 0.8 * (1.0 - rise)), 3.5)
+		"puck":
+			for i in 3:
+				_line(-34 - i * 24, -6 + i * 6, -62 - i * 26, -6 + i * 6, Color(0.8, 0.94, 1.0, 0.7), 3.5)
+			_poly([-21, -8, 21, -8, 23, -4, 23, 6, 19, 10, -19, 10, -23, 6, -23, -4], Color("1c1c22"), 3.0)
+			_line(-17, -5, 17, -5, Color("6a6a76"), 3.0)
+		"hamster":
+			# Thunderpaws: very small, very round, extremely fast, own helmet.
+			var hop := -absf(sin(age * 0.55)) * 12.0
+			for i in 5:
+				var zx := -60.0 - i * 30.0
+				var z := sin(t * 40.0 + i * 2.0) * 12.0
+				_line(zx, -26 + z, zx - 26, -38 - z, Color("fff07a"), 5.0)
+				_line(zx - 26, -38 - z, zx - 44, -20 + z, Color.WHITE, 3.0)
+			_circle(0, -34 + hop, 58, Color(1, 0.95, 0.5, 0.22))
+			for k in 4:
+				var sw := sin(age * 1.1 + k * PI * 0.5) * 13.0
+				var lx: float = [-22.0, -12.0, 16.0, 26.0][k]
+				_line(lx, -14 + hop, lx + sw, -3, INK, 9.0)
+				_line(lx, -14 + hop, lx + sw, -4, Color("f0b8a0"), 5.0)
+			_ball(-39, -26 + hop, 5, Color("f0b8a0"))
+			_poly(_oval(-4, -34 + hop, 40, 29), Color("d8924a"), 3.0)
+			_poly(_oval(4, -24 + hop, 28, 16), Color("fbeed8"), 0.0)
+			_ball(28, -44 + hop, 21, Color("d8924a"))
+			_circle(38, -37 + hop, 11, Color("fbeed8"))
+			_circle(35, -48 + hop, 4.6, INK)
+			_circle(36.5, -49.5 + hop, 1.6, Color.WHITE)
+			_circle(48, -41 + hop, 3.4, Color("e87a8a"))
+			_poly([40, -35, 47, -35, 46, -28, 41, -28], Color.WHITE, 1.5)
+			_poly([8, -52 + hop, 11, -65 + hop, 22, -70 + hop, 35, -68 + hop, 43, -57 + hop, 42, -54 + hop], Color("1c1c22"), 2.5)
+			_ball(14, -58 + hop, 6, Color("d8924a"))
 		"trough":
 			# One of the mares' bronze-bound feeding troughs, bones and all.
 			for k in [-18.0, 4.0]:
@@ -503,6 +534,14 @@ static func feast(target: Variant, pos: Vector2, f: int, t: float) -> void:
 		_circle(0, -4, 4, Color("c8201e"))
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	Pen.end(ci)
+
+
+static func _oval(x: float, y: float, rx: float, ry: float) -> Array:
+	var out := []
+	for k in 18:
+		out.append(x + cos(k * TAU / 18.0) * rx)
+		out.append(y + sin(k * TAU / 18.0) * ry)
+	return out
 
 
 static func _crow(x: float, y: float, s: float, flap: float, dir: int, dive := false) -> void:
@@ -616,13 +655,17 @@ static func _element(ci: Variant, pos: Vector2, elem: String, u: float, size: fl
 				ci.draw_polyline(flame, Color(INK, a), 2.5, UI.AA)
 				ci.draw_colored_polygon(PackedVector2Array([base + Vector2(-w * 0.5, 0), base + Vector2(0, -h * 0.55), base + Vector2(w * 0.5, 0)]), Color(hi, a))
 			_circle(0, 0, 26.0 * (1.0 - u), Color(hi, a * 0.6))
-		"divine", "moon":
+		"divine", "moon", "ice":
 			# Rays of light and a halo; the moon adds a crescent.
 			for i in 12:
 				var d := Vector2.RIGHT.rotated(rot * 0.5 + i * TAU / 12.0)
 				ci.draw_line(d * (18.0 + 30.0 * u), d * (60.0 + 90.0 * u), Color(main, a), 5.0 if i % 2 == 0 else 2.5, UI.AA)
 			ci.draw_arc(Vector2.ZERO, 34.0 + 40.0 * u, 0.0, TAU, 28, Color(hi, a), 4.0, UI.AA)
-			if elem == "moon":
+			if elem == "ice":
+				for i in 6:
+					var arm := Vector2.RIGHT.rotated(i * TAU / 6.0) * (16.0 + 20.0 * u)
+					ci.draw_line(-arm, arm, Color(hi, a), 4.0, UI.AA)
+			elif elem == "moon":
 				_circle(0, -6, 26, Color(hi, a))
 				_circle(10, -12, 22, Color(main.darkened(0.6), a))
 			else:

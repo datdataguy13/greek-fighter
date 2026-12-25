@@ -381,6 +381,12 @@ static func _build() -> void:
 	# The labour beasts (Beasts): fightable, never picked.
 	for d: Dictionary in Beasts.defs():
 		_add_beast(d)
+	# Guests: picked like anyone, once they've been invited (Progress.guests).
+	for d: Dictionary in Guests.defs():
+		var look: Dictionary = Guests.LOOKS[d["id"]]
+		d.merge({"look": look, "size": look.get("scale", 1.0), "traits": []})
+		d["super_cmd"] = Moves.super_cmd(d["super_cmd"])
+		_by_id[d["id"]] = d
 
 
 static func _add_beast(d: Dictionary) -> void:

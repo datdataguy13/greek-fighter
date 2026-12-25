@@ -14,6 +14,7 @@ extends Node
 #   GF_BODY_AT=<n>[,<n>]  fell one of Geryon's bodies after n frames
 #   GF_TAME=<k>[,<k>]  those of Diomedes' mares are already tame
 #   GF_COW_AT=<n>    player 1 is thrown at the left-hand cow after n frames (stables)
+#   GF_MOVE_AT=<n>:<key>  player 1 does a special (sn, sf, sd) or "super" after n frames
 #   GF_KO_AT=<n>     player 2 falls after n frames (Diomedes: the mares' dinner)
 #   GF_GOD_AT=<n>:<god>  have that god intervene after n frames
 #   GF_DRAW_AT=<n>   player 1 up a round, then time runs out on an even round (a tiebreak)
@@ -54,6 +55,11 @@ func _process(_delta: float) -> void:
 		cs.f[1].x = 420.0
 		cs.f[0]._launch(-9.0, -8.0, false)
 		cs.arena._add({"kind": "pile", "x": 620.0, "w": 84.0, "h": 34.0, "life": 600, "dmg": 18, "launch": Vector2(4.5, -8.0), "block": false})
+	if OS.has_environment("GF_MOVE_AT"):
+		var mv := OS.get_environment("GF_MOVE_AT").split(":")
+		if frames == int(mv[0]):
+			var me: FighterSim = get_child(0).get("screen").get("sim").f[0]
+			me.start(me.def["super"] if mv[1] == "super" else me.def["specials"][mv[1]], mv[1])
 	if OS.has_environment("GF_KO_AT") and frames == int(OS.get_environment("GF_KO_AT")):
 		var loser: FighterSim = get_child(0).get("screen").get("sim").f[1]
 		loser.hp = 1

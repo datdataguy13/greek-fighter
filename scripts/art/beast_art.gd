@@ -32,7 +32,7 @@ const ACT := {
 static func rest() -> Dictionary:
 	return {"beast": 1.0, "drop": 0.0, "lean": 0.0, "tilt": 0.0, "rot": 0.0, "hx": 0.0, "hy": 0.0, "hr": 0.0, "jaw": 0.0,
 		"fn": Vector2.ZERO, "ff": Vector2.ZERO, "bn": Vector2.ZERO, "bf": Vector2.ZERO,
-		"tail": 0.0, "eye": 0.0, "strike": 0.0, "heads": 5.0, "gallop": 0.0}
+		"tail": 0.0, "eye": 0.0, "strike": 0.0, "heads": 5.0, "gallop": 0.0, "whip": 0.0, "arms": 0.0}
 
 
 # ---------------------------------------------------------------------------
@@ -68,14 +68,21 @@ static func pose(f: FighterSim, sim: FightSim, time: float) -> Dictionary:
 		St.LAND:
 			p["drop"] += 20.0 * (1.0 - float(f.t) / maxf(1.0, f.land_frames))
 		St.DASH:
-			_gallop(p, sim.tick * 0.45)
+			if f.def["look"]["beast"] == "rex":
+				_trot(p, sim.tick * 0.42, 44.0, 34.0)
+				p["lean"] = 16.0
+			else:
+				_gallop(p, sim.tick * 0.45)
 		St.BACKDASH:
 			p["lean"] = -12.0
 			p["hr"] = -0.15
 			p["fn"] = Vector2(-10, -26)
 			p["ff"] = Vector2(-8, -20)
 		St.ATTACK:
-			_attack(p, f, sim)
+			if f.def["look"]["beast"] == "rex":
+				RexArt.attack(p, f)
+			else:
+				_attack(p, f, sim)
 		St.HITSTUN:
 			p["lean"] = -16.0
 			p["hr"] = -0.3
@@ -290,6 +297,8 @@ static func draw(look: Dictionary, pose: Dictionary, t: float) -> void:
 		p["jaw"] = float(pose["mouth"]) * 0.45   # a portrait, talking
 	if look["beast"] == "hydra":
 		_hydra(look, p, t)
+	elif look["beast"] == "rex":
+		RexArt.draw(look, p, t)
 	else:
 		_quad(look, p, t)
 

@@ -7,13 +7,14 @@ extends Node2D
 
 signal closed
 
-const ROWS := ["CPU LEVEL", "MUSIC", "DIVINE MEDDLING", "STAGE HAZARDS", "CONTROLS", "BACK"]
+const ROWS := ["CPU LEVEL", "MUSIC", "DIVINE MEDDLING", "STAGE HAZARDS", "CONTROLS", "CHEAT CODE", "BACK"]
 const NOTES := {
 	"CPU LEVEL": "How hard the computer fights, in every mode.",
 	"MUSIC": "",
 	"DIVINE MEDDLING": "Now and then a god drops in: Zeus throws thunder, Poseidon floods the floor, Ares doubles the damage...",
 	"STAGE HAZARDS": "Each arena fights back: the Minotaur charges, Troy's archers fire, and fighters can be slammed into the walls.",
 	"CONTROLS": "Keyboard keys and controller buttons.",
+	"CHEAT CODE": "Heard a rumour? Tell it to the Oracle.",
 	"BACK": "",
 }
 
@@ -21,6 +22,7 @@ var game: Game
 var sel := 0
 var wait := 3
 var controls: ControlsScreen
+var cheat: CheatScreen
 
 
 func _ready() -> void:
@@ -42,7 +44,7 @@ func _value(row: String) -> String:
 
 func _physics_process(_delta: float) -> void:
 	queue_redraw()
-	if controls != null:
+	if controls != null or cheat != null:
 		return
 	if wait > 0:
 		wait -= 1
@@ -73,9 +75,20 @@ func _physics_process(_delta: float) -> void:
 		controls = ControlsScreen.new()
 		controls.closed.connect(_close_controls)
 		add_child(controls)
+	elif press and row == "CHEAT CODE":
+		Sfx.play("ok")
+		cheat = CheatScreen.new()
+		cheat.closed.connect(_close_cheat)
+		add_child(cheat)
 	elif (press and row == "BACK") or Controls.back():
 		Sfx.play("back")
 		closed.emit()
+
+
+func _close_cheat() -> void:
+	cheat.queue_free()
+	cheat = null
+	wait = 3
 
 
 func _close_controls() -> void:
@@ -84,7 +97,7 @@ func _close_controls() -> void:
 
 
 func _draw() -> void:
-	if controls != null:
+	if controls != null or cheat != null:
 		return
 	draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.03, 0.02, 0.08, 0.9))
 	UI.centered(self, 120, "OPTIONS", 90, UI.GOLD)
@@ -93,7 +106,7 @@ func _draw() -> void:
 		var on := k == sel
 		var v := _value(row)
 		var text := "%s:   < %s >" % [row, v] if v != "" else (("> %s <" % row) if on else row)
-		UI.centered(self, 230 + k * 62.0, text, 44 if on else 36, UI.GOLD if on else UI.CREAM)
+		UI.centered(self, 220 + k * 56.0, text, 44 if on else 36, UI.GOLD if on else UI.CREAM)
 	var note: String = NOTES[ROWS[sel]]
 	var y := 620.0
 	for line in UI.wrap(note, 22, 900.0):

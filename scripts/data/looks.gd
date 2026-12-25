@@ -272,8 +272,19 @@ const _COLOR_KEYS := ["cloth", "skirt_col", "metal", "gear_col", "trim", "cape",
 static var _dressed := {}
 
 
+# How many outfits a fighter has in all, and how many need no earning.
+static func outfits(id: String) -> int:
+	return Guests.COSTUMES[id].size() + 1 if Guests.LOOKS.has(id) else ALL_COSTUMES
+
+
+static func free_outfits(id: String) -> int:
+	return mini(COSTUME_COUNT, outfits(id))
+
+
 # The name of costume `c` (0 is the classic look).
 static func costume_name(id: String, c: int) -> String:
+	if Guests.LOOKS.has(id):
+		return Guests.NAMES[id] if c == 0 else Guests.COSTUMES[id][c - 1]["name"]
 	if c >= COSTUME_COUNT:
 		return EARNED[c - COSTUME_COUNT]
 	return "Classic" if c == 0 else COSTUMES[id][c - 1]["name"]
@@ -281,12 +292,14 @@ static func costume_name(id: String, c: int) -> String:
 
 # Fighter `id` in costume `c`: the classic look with the costume's changes.
 static func dress(id: String, c: int) -> Dictionary:
+	var guest: bool = Guests.LOOKS.has(id)
+	var classic: Dictionary = Guests.LOOKS[id] if guest else L[id]
 	if c <= 0:
-		return L[id]
+		return classic
 	var key := "%s/%d" % [id, c]
 	if not _dressed.has(key):
-		var look: Dictionary = L[id].duplicate()
-		var changes: Dictionary = COSTUMES[id][c - 1] if c < COSTUME_COUNT else _earned(id, c)
+		var look: Dictionary = classic.duplicate()
+		var changes: Dictionary = Guests.COSTUMES[id][c - 1] if guest else COSTUMES[id][c - 1] if c < COSTUME_COUNT else _earned(id, c)
 		for k: String in changes:
 			if k == "name":
 				continue

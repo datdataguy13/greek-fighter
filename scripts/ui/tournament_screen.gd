@@ -38,6 +38,7 @@ func _ready() -> void:
 	for id: String in Looks.ORDER:
 		if Progress.fighter_unlocked(id):
 			choices.append(id)
+	choices.append_array(Progress.guests())
 	var s: Dictionary = game.session
 	if not s.has("tour_setup"):
 		var picks := []
@@ -138,8 +139,8 @@ func _costume(slot: Dictionary, id: String) -> int:
 # The slot's next outfit that's open for its fighter, `step` along.
 func _next_costume(slot: Dictionary, id: String, step: int) -> int:
 	var c := _costume(slot, id)
-	for k in Looks.ALL_COSTUMES:
-		c = posmod(c + step, Looks.ALL_COSTUMES)
+	for k in Looks.outfits(id):
+		c = posmod(c + step, Looks.outfits(id))
 		if Progress.costume_unlocked(id, c):
 			return c
 	return 0
@@ -219,7 +220,7 @@ func _begin() -> void:
 		if id == "random":
 			var c := _choices(slot)
 			id = c[1 + rng.randi() % (c.size() - 1)]
-			costume = 0 if Roster.is_beast(id) else rng.randi() % Looks.COSTUME_COUNT
+			costume = 0 if Roster.is_beast(id) else rng.randi() % Looks.free_outfits(id)
 		var name := ""
 		var pad := -1
 		if not slot["cpu"]:
@@ -616,8 +617,8 @@ func _draw_champion() -> void:
 		var x := fposmod(k * 97.0 + sin(time + k) * 40.0, UI.W)
 		var y := fposmod(time * (60.0 + (k % 5) * 20.0) + k * 53.0, UI.H)
 		draw_rect(Rect2(x, y, 10, 6), [UI.GOLD, Color("7ad05a"), UI.CREAM][k % 3])
-	if Roster.is_beast(e["id"]):
-		_draw_beast_champion(def)
+	if def["look"].has("beast"):
+		_draw_beast_champion(def, _look(e["id"], e["costume"]))
 	else:
 		var look := Looks.dress(e["id"], e["costume"])
 		var s: float = look.get("scale", 1.0) * 1.45
@@ -638,11 +639,11 @@ func _draw_champion() -> void:
 
 # A beast that wins it all, roaring in its victory pose (BeastArt poses come
 # from a fighter, so it stands in a fight that never starts).
-func _draw_beast_champion(def: Dictionary) -> void:
+func _draw_beast_champion(def: Dictionary, look: Dictionary) -> void:
 	if champ_sim == null:
 		champ_sim = FightSim.new(def, Roster.get_def("jason"))
 		champ_sim.f[0].st = FighterSim.St.WIN
 	var s: float = def.get("size", 1.0)
 	var xf := Transform2D(0.0, Vector2(s, s), 0.0, Vector2(280, 640))
 	Rig.draw_shadow(self, xf.origin, 0.0, s * 1.6)
-	Rig.draw(self, xf, def["look"], BeastArt.pose(champ_sim.f[0], champ_sim, time), {"time": time})
+	Rig.draw(self, xf, look, BeastArt.pose(champ_sim.f[0], champ_sim, time), {"time": time})

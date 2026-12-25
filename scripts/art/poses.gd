@@ -53,6 +53,10 @@ const DEFS := {
 
 	"jab_w": ["stand", {"lean": 3.0, "hf": Vector2(34, -180), "hb": Vector2(26, -158)}],
 	"jab_h": ["stand", {"hip": Vector2(8, -121), "lean": 13.0, "hf": Vector2(120, -182), "hb": Vector2(8, -150), "wa": -8.0, "wt": 0.0, "mouth": 1}],
+	# A cross-check: both hands on the stick, shoulder first.
+	"check_h": ["stand", {"hip": Vector2(18, -114), "lean": 26.0, "ff": Vector2(58, G), "hf": Vector2(98, -196), "hb": Vector2(86, -138), "wa": -100.0, "bf": 1.0, "mouth": 1}],
+	"slap_w": ["stand", {"hip": Vector2(-10, -118), "lean": -12.0, "hf": Vector2(-22, -214), "hb": Vector2(-34, -178), "wa": -150.0, "bf": 1.0, "mouth": 1}],
+	"slap_h": ["stand", {"hip": Vector2(16, -110), "lean": 28.0, "ff": Vector2(60, G), "fb": Vector2(-54, G), "hf": Vector2(84, -122), "hb": Vector2(46, -146), "wa": 30.0, "bf": 1.0, "mouth": 1}],
 	"kick_w": ["stand", {"hip": Vector2(-6, -121), "lean": -6.0, "ff": Vector2(36, -74), "hf": Vector2(40, -170), "hb": Vector2(-10, -150)}],
 	"kick_h": ["stand", {"hip": Vector2(-12, -122), "lean": -24.0, "ff": Vector2(126, -132), "fb": Vector2(-28, G), "hf": Vector2(16, -160), "hb": Vector2(-40, -150), "mouth": 1}],
 	"swing_w": ["stand", {"hip": Vector2(-4, -121), "lean": -8.0, "hf": Vector2(-16, -252), "hb": Vector2(30, -160), "wa": -125.0, "mouth": 1}],
@@ -100,6 +104,8 @@ const DEFS := {
 # strike pose that multi-hit moves flicker between.
 const ANIMS := {
 	"jab": {"wind": "jab_w", "hit": "jab_h"},
+	"check": {"wind": "jab_w", "hit": "check_h"},
+	"slap": {"wind": "slap_w", "hit": "slap_h"},
 	"kick": {"wind": "kick_w", "hit": "kick_h"},
 	"swing": {"wind": "swing_w", "hit": "swing_h"},
 	"thrust": {"wind": "thrust_w", "hit": "thrust_h"},

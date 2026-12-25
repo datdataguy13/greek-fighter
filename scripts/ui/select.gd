@@ -7,14 +7,14 @@ extends Node2D
 # three costumes on the big preview, and a second press locks it in. The
 # last tile is RANDOM: it picks a fighter and a costume when it is chosen.
 
-const COLS := 9
 const TILE := 96.0
 const GAP := 12.0
 const GRID_Y := 486.0
 
 var game: Game
 var defs: Array = []
-var cur := [0, COLS - 1]
+var cols := 9        # one more once a guest has been invited (Guests)
+var cur := [0, 8]
 var locked := [false, false]
 var dressing := [false, false]   # choosing a costume for the fighter under the cursor
 var costume := [0, 0]
@@ -38,9 +38,12 @@ var painted_key := ["", ""]
 
 
 func _ready() -> void:
-	defs = Roster.all()
-	rng.randomize()
 	story = game.session["mode"] == "story"
+	defs = Roster.all()
+	if not story:
+		defs = defs + Progress.guests().map(func(id: String) -> Dictionary: return Roster.get_def(id))
+	cols = maxi(9, ceili((defs.size() + 1) / 2.0))
+	rng.randomize()
 	labours = game.session["mode"] == "labours"
 	solo = story or labours
 	Music.play("select")
@@ -69,8 +72,8 @@ func _ready() -> void:
 
 
 func _tile_pos(k: int) -> Vector2:
-	var x0 := (UI.W - (COLS * TILE + (COLS - 1) * GAP)) * 0.5
-	return Vector2(x0 + (k % COLS) * (TILE + GAP), GRID_Y + (k / COLS) * (TILE + GAP))
+	var x0 := (UI.W - (cols * TILE + (cols - 1) * GAP)) * 0.5
+	return Vector2(x0 + (k % cols) * (TILE + GAP), GRID_Y + (k / cols) * (TILE + GAP))
 
 
 # Which controller drives each cursor right now (-1 = nobody yet).
@@ -142,9 +145,9 @@ func _physics_process(delta: float) -> void:
 			continue
 		var d := Controls.menu_dir(pad)
 		if d != Vector2i.ZERO:
-			var col := posmod(cur[i] % COLS + d.x, COLS)
-			var row := posmod(cur[i] / COLS + d.y, 2)
-			cur[i] = mini(row * COLS + col, defs.size())  # defs.size() is RANDOM
+			var col := posmod(cur[i] % cols + d.x, cols)
+			var row := posmod(cur[i] / cols + d.y, 2)
+			cur[i] = mini(row * cols + col, defs.size())  # defs.size() is RANDOM
 			Sfx.play("move")
 		if Controls.confirm(pad):
 			Sfx.play("ok")
@@ -159,7 +162,7 @@ func _physics_process(delta: float) -> void:
 					if Progress.fighter_unlocked(defs[k]["id"]):
 						open.append(k)
 				cur[i] = open[rng.randi() % open.size()]
-				costume[i] = _free_costume(i, rng.randi() % Looks.COSTUME_COUNT, 1)
+				costume[i] = _free_costume(i, rng.randi() % Looks.free_outfits(defs[cur[i]]["id"]), 1)
 				locked[i] = true
 				if game.session["mode"] != "2p":
 					break
@@ -200,8 +203,9 @@ func _draw_level() -> void:
 func _free_costume(i: int, c: int, step: int) -> int:
 	var j := 1 - i
 	var id: String = defs[cur[i]]["id"] if cur[i] < defs.size() else ""
-	for tries in Looks.ALL_COSTUMES:
-		c = posmod(c, Looks.ALL_COSTUMES)
+	var n := Looks.outfits(id) if id != "" else Looks.ALL_COSTUMES
+	for tries in n:
+		c = posmod(c, n)
 		var taken: bool = locked[j] and cur[j] == cur[i] and costume[j] == c
 		if not taken and (id == "" or Progress.costume_unlocked(id, c)):
 			return c
@@ -213,14 +217,17 @@ func _free_costume(i: int, c: int, step: int) -> int:
 # flicks through the roster) and in what, and whether it shows at all yet.
 func _pick(i: int) -> Dictionary:
 	var rnd: bool = cur[i] == defs.size() or not Progress.fighter_unlocked(defs[cur[i]]["id"])
-	var def: Dictionary = defs[int(time * 7.0 + i * 6) % (defs.size() - Progress.SECRET.size())] if rnd else defs[cur[i]]
+	var def: Dictionary = defs[int(time * 7.0 + i * 6) % (Roster.all().size() - Progress.SECRET.size())] if rnd else defs[cur[i]]
 	var c: int = costume[i] if (dressing[i] or locked[i]) and not rnd else 0
 	return {"def": def, "rnd": rnd, "costume": c, "look": Looks.dress(def["id"], c),
 		"active": _driver(i) >= 0 or locked[i] or dressing[i]}
 
 
 func _pick_xf(i: int) -> Transform2D:
-	var s: float = _pick(i)["def"]["look"].get("scale", 1.0) * 1.12
+	var look: Dictionary = _pick(i)["def"]["look"]
+	var s: float = look.get("scale", 1.0) * 1.12
+	if look.has("beast"):
+		s *= 0.68   # a long body, kept clear of the words beside it
 	return Transform2D(0.0, Vector2(s if i == 0 else -s, s), 0.0, Vector2(150.0 if i == 0 else UI.W - 150.0, 440))
 
 
@@ -390,7 +397,7 @@ func _draw_wardrobe(i: int, def: Dictionary, tx: float, yy: float, align: Horizo
 	while fs > 18 and UI.width(name, fs) > 330.0:
 		fs -= 2
 	UI.text(self, Vector2(tx, yy + 50), name, fs, UI.CREAM, align, 330, 4)
-	var n := Looks.ALL_COSTUMES
+	var n := Looks.outfits(def["id"])
 	var x0 := tx if align == HORIZONTAL_ALIGNMENT_LEFT else tx + 330.0 - (n * 22.0 - 8.0)
 	var earned := 0
 	for k in n:

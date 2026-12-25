@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_projectiles()
 	_rounds()
 	_roster_sanity()
+	_guests()
 	_beasts()
 	_geryon()
 	_mares()
@@ -392,6 +393,48 @@ func _roster_sanity() -> void:
 			supers_ok = false
 			printerr("        super missed at close range: ", def["id"])
 	_expect(supers_ok, "every super connects at close range")
+
+
+# Guests (secret fighters): the same checks as the roster, kept off it.
+func _guests() -> void:
+	var bad := []
+	var cmds := Roster.all().map(func(d: Dictionary) -> String: return d["super_cmd"]["text"])
+	for id: String in Guests.IDS:
+		var def := Roster.get_def(id)
+		if def in Roster.all() or Roster.is_beast(id) or id in Looks.ORDER:
+			bad.append("%s isn't hidden" % id)
+		if def["super_cmd"]["text"] in cmds:
+			bad.append("%s shares a super command" % id)
+		cmds.append(def["super_cmd"]["text"])
+		for m: Dictionary in def["normals"].values() + def["specials"].values() + [def["super"]]:
+			for gap in [130.0, 480.0]:
+				var s := _sim(id, "jason", gap)
+				if m["air"] == 1:
+					s.f[0].st = St.JUMP
+					s.f[0].y = -220.0
+				s.f[0].start(m, "test")
+				_run(s, 260)
+				if s.f[0].st != St.IDLE or s.f[0].y != 0.0:
+					bad.append("%s: %s never returned to idle" % [id, m["name"]])
+		var sp := _sim(id, "jason", 150.0)
+		sp.f[0].start(def["super"], "super")
+		_run(sp, 300)
+		if sp.f[1].hp >= sp.f[1].max_hp:
+			bad.append("%s's super missed" % id)
+	_expect(bad.is_empty(), "the guests stay hidden, and all their moves work %s" % str(bad))
+	# Rex: arms that need a hug's distance, a tail that doesn't.
+	for key in ["5P", "sn"]:
+		var s := _sim("rex", "jason", 235.0)
+		s.f[0].start(s.f[0].def["normals"][key] if key == "5P" else s.f[0].def["specials"][key], key)
+		_run(s, 40)
+		_expect((s.f[1].hp < s.f[1].max_hp) == (key == "sn"), "Rex's little arms can't reach that far" if key == "5P" else "...but his tail can")
+	# The low puck hits a croucher; the high one goes over.
+	for key in ["sn", "sf"]:
+		var s := _sim("captain", "jason", 500.0)
+		s.f[0].start(s.f[0].def["specials"][key], key)
+		for k in 90:
+			s.step(0, D)
+		_expect((s.f[1].hp == s.f[1].max_hp) == (key == "sf"), "a puck at the ribs hits a crouching fighter" if key == "sn" else "...and a puck at the head can be ducked")
 
 
 # --- the labour beasts ------------------------------------------------------

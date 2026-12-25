@@ -22,6 +22,7 @@ const DEFAULTS := {
 	"labours": [],      # labour indices completed, by anyone
 	"titan": false,     # labour 13 won
 	"champions": {},    # fighter id -> tournaments won by a human with them
+	"guests": [],       # secret guests invited with a code (Guests, Cheats)
 	"fights": 0,
 	"chronicles": [],   # {"title", "lines", "date"}, newest first
 }
@@ -83,7 +84,11 @@ static func set_option(name: String, on: bool) -> void:
 # --- unlocks ---------------------------------------------------------------
 
 static func fighter_unlocked(id: String) -> bool:
-	if all_unlocked() or id not in SECRET:
+	if all_unlocked():
+		return true
+	if id in Guests.IDS:
+		return id in d()["guests"]
+	if id not in SECRET:
 		return true
 	match id:
 		"persephone":
@@ -103,6 +108,8 @@ static func unlock_hint(id: String) -> String:
 
 
 static func costume_unlocked(id: String, c: int) -> bool:
+	if c >= Looks.outfits(id):
+		return false
 	if c < GILDED or all_unlocked():
 		return true
 	if c == GILDED:
@@ -127,6 +134,17 @@ static func labour_open(idx: int) -> bool:
 
 
 # --- recording what happened -----------------------------------------------
+
+static func invite(id: String) -> void:
+	if id not in d()["guests"]:
+		d()["guests"].append(id)
+		save()
+
+
+# The guests who can be picked, in order.
+static func guests() -> Array:
+	return Guests.IDS.filter(func(id: String) -> bool: return fighter_unlocked(id))
+
 
 static func record_fight() -> void:
 	d()["fights"] += 1

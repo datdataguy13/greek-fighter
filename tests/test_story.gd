@@ -192,7 +192,7 @@ func _initialize() -> void:
 	for item in sfx.recipes():
 		names.append(item[0])
 	var used: Array = FightScreen.ELEMENT_SFX.values() + FightScreen.PROJ_SFX.values() + FightScreen.STRIKE_SFX.values() + FightScreen.SPLASH_SFX.values()
-	used.append_array(["v_hup", "v_hah", "v_yell", "v_hurt", "v_ko", "v_win", "st_round", "st_fight", "st_ko", "st_perfect", "crowd", "charge", "roar", "neigh", "moo"])
+	used.append_array(["v_hup", "v_hah", "v_yell", "v_hurt", "v_ko", "v_win", "st_round", "st_fight", "st_ko", "st_perfect", "crowd", "charge", "roar", "neigh", "moo", "squeak"])
 	var sounds_ok := true
 	for n in used:
 		if n not in names or (sfx.streams[n] as AudioStreamWAV).data.size() < 400:
@@ -200,7 +200,7 @@ func _initialize() -> void:
 			sounds_ok = false
 	_expect(sounds_ok, "every sound the fight screen plays is made")
 	var kinds_ok := true
-	for d in Roster.all() + Beasts.IDS.map(func(id: String) -> Dictionary: return Roster.get_def(id)):
+	for d in Roster.all() + (Beasts.IDS + Guests.IDS).map(func(id: String) -> Dictionary: return Roster.get_def(id)):
 		for key: String in d["specials"]:
 			var m: Dictionary = d["specials"][key]
 			if m.has("proj") and not (FightScreen.PROJ_SFX.has(m["proj"]["kind"]) or FightScreen.STRIKE_SFX.has(m["proj"]["kind"])):
@@ -211,6 +211,7 @@ func _initialize() -> void:
 	sfx.free()
 
 	_unlocks(stages)
+	_guests()
 	_labours(stages)
 	_tournaments()
 	_chronicles()
@@ -317,6 +318,26 @@ func _labours(stages: Array) -> void:
 	_expect(7 in Progress.d()["labours"], "winning it completes the labour")
 	var hind := Labours.opp_def({"labour": {"idx": 2}}, Roster.get_def("artemis"))
 	_expect(hind["walk"] > Roster.get_def("artemis")["walk"], "the golden hind is faster than Artemis usually is")
+	Progress.reset()
+
+
+# Guests appear only once invited, and wrong codes invite nobody.
+func _guests() -> void:
+	Progress.reset()
+	_expect(Progress.guests().is_empty() and Cheats.try_code("zeus") == "" and Cheats.try_code("") == "" and Progress.guests().is_empty(), "guests stay away until a real code is typed")
+	var ok := Cheats.GUEST.values().all(func(id: String) -> bool: return id in Guests.IDS)
+	for id: String in Guests.IDS:
+		Progress.invite(id)
+		ok = ok and Progress.fighter_unlocked(id) and id in Progress.guests()
+		var L: Dictionary = Banter._lines(id)
+		for key in ["intro", "win", "super", "perfect", "comeback"]:
+			ok = ok and L.has(key)
+		for c in Looks.ALL_COSTUMES:
+			ok = ok and Progress.costume_unlocked(id, c) == (c < Looks.outfits(id))
+		for c in Looks.outfits(id):
+			ok = ok and Looks.costume_name(id, c) != "" and Looks.dress(id, c).get("weapon") == Guests.LOOKS[id].get("weapon")
+	Progress.load_data()
+	_expect(ok and Progress.guests() == Guests.IDS, "an invited guest has lines and outfits, and is remembered")
 	Progress.reset()
 
 

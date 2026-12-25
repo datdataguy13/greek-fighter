@@ -450,6 +450,25 @@ static func _leg(j: Dictionary, look: Dictionary, side: String) -> void:
 		"boots":
 			var top2 := k.lerp(a, 0.45)
 			_taper(top2, a, _lower_r(lr, 0.45) + 1.4, lr[4] + 1.6, gear)
+		"skates":
+			# Padded shorts, striped socks and black boots on steel blades.
+			var pants: Color = look["skirt_col"] if side == "f" else look["skirt_col"].darkened(0.15)
+			_taper(h, h.lerp(k, 0.86), lr[0] + 6.0, _lower_r(lr, 0.0) + 8.0, pants)
+			var thigh := (k - h).normalized()
+			var side_on := Vector2(-thigh.y, thigh.x) * (_lower_r(lr, 0.0) + 6.0)
+			_stroke(h.lerp(k, 0.8) - side_on, h.lerp(k, 0.8) + side_on, look["trim"], 4.0)
+			_taper(k, a, _lower_r(lr, 0.0) + 2.5, lr[4] + 3.0, gear)
+			var across := Vector2(-shin_dir.y, shin_dir.x)
+			for band in [[0.34, "stripe", 6.0], [0.48, "trim", 4.0]]:
+				var c: Vector2 = k.lerp(a, band[0])
+				var half := _lower_r(lr, band[0]) + 0.5
+				_stroke(c - across * half, c + across * half, look[band[1]], band[2])
+			var boot := Color("1c1c22")
+			_taper(k.lerp(a, 0.72), a, lr[4] + 5.0, lr[4] + 4.0, boot)
+			_seg(heel, toe, 8.0 + OUT * 0.5, INK)
+			_seg(heel, toe, 8.0 - OUT * 0.5, boot)
+			_stroke(heel + down * 10.0 - toe_dir * 6.0, toe + down * 10.0 + toe_dir * 8.0, INK, 6.5)
+			_stroke(heel + down * 10.0 - toe_dir * 5.0, toe + down * 10.0 + toe_dir * 7.0, Color("dfe6ee"), 3.2)
 		"wings", "sandals":
 			var strap: Color = look.get("leg_col", Color("7a4a2a"))
 			var nrm2 := Vector2(-shin_dir.y, shin_dir.x)
@@ -482,6 +501,22 @@ static func _arm(j: Dictionary, look: Dictionary, side: String) -> void:
 	var gear: Color = look.get("arm_col", look.get("metal", Color("c9973a")))
 	if side == "b":
 		gear = gear.darkened(0.12)
+	if arms == "sleeve":
+		# A loose jersey sleeve down to a big padded glove.
+		var cloth: Color = look["cloth"] if side == "f" else look["cloth"].darkened(0.12)
+		_taper(s, e, ru + 3.5, _lower_r(ar, 0.0) + 5.0, cloth)
+		_taper(e, e.lerp(h, 0.7), _lower_r(ar, 0.0) + 5.0, _lower_r(ar, 0.7) + 5.0, cloth)
+		_ci.draw_circle(e, _lower_r(ar, 0.0) + 3.4, _c(cloth))
+		var dir := (h - e).normalized()
+		var over := Vector2(-dir.y, dir.x)
+		for band in [[0.22, "stripe", 6.0], [0.38, "trim", 4.0]]:
+			var c: Vector2 = e.lerp(h, band[0])
+			var half := _lower_r(ar, band[0]) + 3.4
+			_stroke(c - over * half, c + over * half, look[band[1]], band[2])
+		_taper(e.lerp(h, 0.66), h, _lower_r(ar, 0.66) + 4.0, rf + 5.0, gear)
+		_ball(h, rf + 5.0, gear)
+		_stroke(h - over * 5.0, h + over * 6.0, gear.lightened(0.25), 2.0)
+		return
 	if arms == "bracer" or arms == "wrap":
 		var a := e.lerp(h, 0.36)
 		var b := e.lerp(h, 0.86)
@@ -526,7 +561,7 @@ static func _torso(j: Dictionary, look: Dictionary) -> void:
 	match outfit:
 		"armor":
 			base_col = metal
-		"chiton":
+		"chiton", "jersey":
 			base_col = cloth
 	_poly(outline, base_col)
 	# Back-side shadow strip.
@@ -553,6 +588,13 @@ static func _torso(j: Dictionary, look: Dictionary) -> void:
 			_stroke(_tp(j, 12 * b, 68), _tp(j, 19 * b, 44), metal.lightened(0.45), 3.0)
 			var rim := PackedVector2Array([_tp(j, -16 * b, -6), _tp(j, -15.6 * b, 5), _tp(j, 15.6 * b, 5), _tp(j, 16 * b, -6)])
 			_poly(rim, trim, 2.0)
+		"jersey":
+			# A yoke over the shoulders and two bands round the waist.
+			_poly(PackedVector2Array([_tp(j, -8, 88), _tp(j, 8, 88), _tp(j, 17 * b, 85), _tp(j, 24.4 * b, 75),
+				_tp(j, 9 * b, 71), _tp(j, 2, 76), _tp(j, -9 * b, 71), _tp(j, -24.4 * b, 75), _tp(j, -17 * b, 85)]), look["stripe"], 2.0)
+			for band in [[17.0, 7.0, look["stripe"]], [9.0, 5.0, trim]]:
+				_stroke(_tp(j, -14.4 * b, band[0]), _tp(j, 14.4 * b, band[0]), band[2], band[1])
+			_stroke(_tp(j, 8 * b, 66), _tp(j, 5 * b, 34), INK, 1.4)
 		"chiton":
 			if look.get("one_shoulder", false):
 				var bare := PackedVector2Array([
@@ -566,7 +608,7 @@ static func _torso(j: Dictionary, look: Dictionary) -> void:
 		var sash := PackedVector2Array([
 			_tp(j, 6 * b, 87), _tp(j, 22 * b, 78), _tp(j, -9 * b, 20), _tp(j, -15.5 * b, 30)])
 		_poly(sash, look["sash"], 2.2)
-	if outfit != "armor" or look.has("belt"):
+	if outfit not in ["armor", "jersey"] or look.has("belt"):
 		var bw := 13.0 if fem else 15.3 * b
 		var belt := PackedVector2Array([_tp(j, -bw, 20), _tp(j, bw, 20), _tp(j, bw - 0.4, 29), _tp(j, -bw + 0.4, 29)])
 		_poly(belt, look.get("belt", trim), 2.2)
@@ -574,6 +616,8 @@ static func _torso(j: Dictionary, look: Dictionary) -> void:
 
 
 static func _skirt(j: Dictionary, look: Dictionary) -> void:
+	if look.get("outfit", "") == "jersey":
+		return   # his shorts are drawn with the legs
 	var b: float = j["bulk"]
 	var length: float = look.get("skirt", 0.55)
 	var col: Color = look.get("skirt_col", look.get("cloth", Color.WHITE))
@@ -792,7 +836,7 @@ static func _head(look: Dictionary, pose: Dictionary, sway: float, lift: float, 
 
 	# Hair on top.
 	var style: String = look.get("hair_style", "short")
-	if headgear not in ["helm", "corinthian", "lion", "pilos", "wingcap"]:
+	if headgear not in ["helm", "corinthian", "lion", "pilos", "wingcap", "hockey"]:
 		match style:
 			"short", "long", "ponytail", "braid", "bun":
 				_hair_cap(hair)
@@ -812,6 +856,20 @@ static func _head(look: Dictionary, pose: Dictionary, sway: float, lift: float, 
 			_poly(bowl, gear)
 			_ci.draw_arc(Vector2.ZERO, HEAD_R + 0.5, deg_to_rad(215), deg_to_rad(300), 10, _c(gear.lightened(0.5)), 2.5, UI.AA)
 			_stroke(Vector2(27, -7.5), Vector2(4, -8.8), look.get("trim", gear.darkened(0.3)), 2.2)
+		"hockey":
+			var shell := _arc(0, 0, HEAD_R + 4.5, 140, 334, 14)
+			shell.append_array(_pts([26, -11, 6, -11, 1, -4, 1, 8, -6, 18, -16, 20]))
+			_poly(shell, gear)
+			_ci.draw_arc(Vector2.ZERO, HEAD_R + 0.5, deg_to_rad(222), deg_to_rad(292), 10, _c(gear.lightened(0.4)), 2.5, UI.AA)
+			for v in [-16.0, -6.0, 4.0]:
+				_stroke(Vector2(v, -19), Vector2(v + 6.0, -17), gear.lightened(0.22), 3.0)
+			_line(_pts([-4, 17, 4, 28, 12, 29]), INK, 3.0)
+			# The clear shield: brow to chin, with a glint across it.
+			var shield := _pts([5, -11, 27, -11, 34, 0, 34, 17, 27, 27, 17, 25, 6, 9])
+			_ci.draw_colored_polygon(shield, _c(Color(0.78, 0.93, 1.0, 0.34)))
+			_line(_pts([27, -11, 34, 0, 34, 17, 27, 27, 17, 25, 6, 9, 5, -11]), Color(0.86, 0.95, 1.0, 0.95), 2.0)
+			_stroke(Vector2(29, -3), Vector2(23, 14), Color(1, 1, 1, 0.75), 2.6)
+			_stroke(Vector2(3, -11.5), Vector2(28, -11.5), INK, 3.6)
 		"corinthian":
 			var plate := _arc(0, 0, HEAD_R + 4.0, 152, 340, 12)
 			plate.append_array(_pts([29, -5, 29, 12, 24.5, 14, 24.5, 24, 18, 31, 4, 30, -6, 22, -12, 16, -22, 16]))
@@ -922,7 +980,11 @@ static func weapon_angle(look: Dictionary, pose: Dictionary) -> float:
 		return pose.get("wt", pose.get("wa", -20.0))
 	if weapon == "bow":
 		return pose.get("wb", -90.0)
-	return pose.get("wa", -60.0)
+	var wa: float = pose.get("wa", -60.0)
+	if weapon == "stick":
+		# At rest the blade is down on the ice, not up in the air like a sword.
+		return lerpf(wa, 58.0, clampf(1.6 - absf(wa + 55.0) / 10.0, 0.0, 1.0))
+	return wa
 
 
 static func _weapon(j: Dictionary, look: Dictionary, pose: Dictionary, t: float) -> void:
@@ -960,6 +1022,12 @@ static func _weapon(j: Dictionary, look: Dictionary, pose: Dictionary, t: float)
 			_line(_pts([10, 0, 44, -2, 80, -4]), metal.darkened(0.3), 1.8)
 			_poly(_pts([0, -12, 5, -12, 5, 12, 0, 12]), look.get("trim", Color("3a3038")), 2.0)
 			_seg(Vector2(-13, 0), Vector2(0, 0), 3.4, Color("2a2026"))
+		"stick":
+			_seg(Vector2(-34, 0), Vector2(104, 0), 3.4 + 1.5, INK)
+			_seg(Vector2(-34, 0), Vector2(104, 0), 2.8, metal)
+			_seg(Vector2(-34, 0), Vector2(-22, 0), 3.4, Color("f4f6fa"))
+			_poly(_pts([98, -5, 110, -5, 136, -26, 144, -20, 118, 7, 100, 6]), metal, 2.4)
+			_poly(_pts([116, -9, 136, -26, 144, -20, 124, 0]), Color("1c1c22"), 1.6)
 		"whip":
 			# Coiled in the hand until he strikes; a "thrust" (arm and weapon
 			# angle dead level) sends the lash all the way out.

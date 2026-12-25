@@ -52,7 +52,7 @@ static func field(picked: Array, size: int, pool: Array, rng: RandomNumberGenera
 			id = spare[k % spare.size()]
 			k += 1
 		var beast := Roster.is_beast(id)
-		cpus.append({"name": "", "cpu": true, "id": id, "costume": 0 if beast else rng.randi() % Looks.COSTUME_COUNT, "pad": -1})
+		cpus.append({"name": "", "cpu": true, "id": id, "costume": 0 if beast else rng.randi() % Looks.free_outfits(id), "pad": -1})
 	var count := {}
 	for e: Dictionary in cpus:
 		var name: String = Roster.get_def(e["id"])["name"]
@@ -174,7 +174,7 @@ static func start_match(session: Dictionary, rm: Array) -> void:
 	session["ids"] = [e0["id"], e1["id"]]
 	var c1: int = e1["costume"]
 	if e0["id"] == e1["id"] and e0["costume"] == c1 and not Roster.is_beast(e1["id"]):
-		c1 = (c1 + 1) % Looks.COSTUME_COUNT
+		c1 = (c1 + 1) % Looks.free_outfits(e1["id"])
 	session["costumes"] = [e0["costume"], c1]
 	session["sides_cpu"] = [e0["cpu"], e1["cpu"]]
 	session["seats"] = seats_for(t, sides)
