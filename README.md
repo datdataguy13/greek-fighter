@@ -257,9 +257,12 @@ naming a beast in `BALANCE_ONLY` runs it against the roster.
 ## Building and releasing
 
 Every push to `main` runs the tests on GitHub, builds every version and
-updates the browser version on GitHub Pages, the `web` branch (the same files,
-for hosting https://playgreekfighter.com) and the build that Raspberry Pis with
-[auto-updates](retropie/README.md#automatic-updates) install by themselves
+updates the browser version on GitHub Pages, its copy at
+https://playgreekfighter.com (through the
+[playgreekfighter](https://github.com/datdataguy13/playgreekfighter) repo) and
+the build that Raspberry Pis with
+[auto-updates](retropie/README.md#automatic-updates) install by themselves.
+The run fails if any of the three didn't get the new build
 (see [.github/workflows/build.yml](.github/workflows/build.yml)).
 To publish downloads, tag a version:
 

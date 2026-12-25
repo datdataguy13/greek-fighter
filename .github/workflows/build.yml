@@ -1,6 +1,6 @@
 # Runs the tests and builds every version of the game on each push to main.
-#  - The web build is published to GitHub Pages (the official page) and put
-#    on the "web" branch, for the host that serves https://playgreekfighter.com.
+#  - The web build is published to GitHub Pages (the official page) and copied
+#    to the playgreekfighter repo, which serves https://playgreekfighter.com.
 #  - The Raspberry Pi build replaces the "latest-build" pre-release, which Pis
 #    with auto-updates on install by themselves.
 #  - Pushing a tag like v1.0 also makes a Release with downloads for
@@ -83,34 +83,47 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v4
 
-  web:
+  domain:
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
-    concurrency: web-branch
+    concurrency: playgreekfighter
     env:
       GH_TOKEN: ${{ github.token }}
+      DEPLOY_KEY: ${{ secrets.PLAYGREEKFIGHTER_DEPLOY_KEY }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: greek-fighter
-      - name: Replace the web branch
+      - name: Replace the playgreekfighter repo's contents
         run: |
           # A newer push has its own run; don't put an older build over it.
           if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" -q .sha)" != "$GITHUB_SHA" ]; then
             echo "main has moved on; leaving this one to the newer run"
             exit 0
           fi
+          key="$RUNNER_TEMP/deploy_key"
+          (umask 077; printf '%s\n' "$DEPLOY_KEY" > "$key")
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           unzip -q greek-fighter-web.zip -d site
           cd site
+          # GitHub Pages reads the domain from CNAME; without it the site detaches.
+          echo playgreekfighter.com > CNAME
+          touch .nojekyll
+          {
+            echo "# playgreekfighter.com"
+            echo
+            echo "The built web version of Greek Fighter. The build in"
+            echo "[greek-fighter](https://github.com/$GITHUB_REPOSITORY) replaces everything"
+            echo "here on every push, so make changes there."
+          } > README.md
           # Always a single commit, so old builds don't pile up in the repo.
-          git init -q -b web
+          git init -q -b main
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -qm "Web build of $GITHUB_SHA"
-          gh auth setup-git
-          git push -f "https://github.com/$GITHUB_REPOSITORY.git" web
+          git push -f "git@github.com:$GITHUB_REPOSITORY_OWNER/playgreekfighter.git" main
 
   pi:
     if: github.ref == 'refs/heads/main'
@@ -139,6 +152,42 @@ jobs:
           # Checksum last: until it changes, Pis keep what they have.
           gh release upload latest-build greek-fighter-retropie.zip --clobber
           gh release upload latest-build greek-fighter-retropie.zip.sha256 --clobber
+
+  # Fails the run (and GitHub emails about it) unless this exact build is on
+  # both websites and in the download Raspberry Pis update from.
+  verify:
+    if: github.ref == 'refs/heads/main'
+    needs: [pages, domain, pi]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: greek-fighter
+      - name: Check every destination has this build
+        run: |
+          web=$(unzip -p greek-fighter-web.zip index.pck | sha256sum | cut -d' ' -f1)
+          pi=$(sha256sum greek-fighter-retropie.zip | cut -d' ' -f1)
+          # No -L for the sites: one forwarding to the other counts as missing.
+          site() { curl -fsS --max-time 60 "$1/index.pck" | sha256sum | cut -d' ' -f1; }
+          release() { curl -fsSL --max-time 60 "https://github.com/$GITHUB_REPOSITORY/releases/download/latest-build/greek-fighter-retropie.zip.sha256" | cut -d' ' -f1; }
+          # Caches can hold the old build for 10 minutes, so allow 15.
+          for try in $(seq 1 45); do
+            missing=""
+            [ "$(site https://datdataguy13.github.io/greek-fighter)" = "$web" ] || missing="$missing github.io"
+            [ "$(site https://playgreekfighter.com)" = "$web" ] || missing="$missing playgreekfighter.com"
+            [ "$(release)" = "$pi" ] || missing="$missing raspberry-pi-download"
+            if [ -z "$missing" ]; then echo "All three have this build."; exit 0; fi
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" -q .sha)" != "$GITHUB_SHA" ]; then
+              echo "main has moved on; the newer run checks instead"
+              exit 0
+            fi
+            echo "try $try, still waiting for:$missing"
+            sleep 20
+          done
+          echo "::error::This build is missing from:$missing"
+          exit 1
 
 permissions:
   contents: write
