@@ -37,7 +37,7 @@ const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "
 const CROWDS := ["olympia", "troy"]
 # Arena hazards (Arena): the sound as each one strikes, and a god's arrival.
 const HAZARD_SFX := {"skybolt": "thunder", "hands": "ghost", "flames": "fire", "volley": "twang", "birds": "caw",
-	"minotaur": "rumble", "boulder": "wind", "discus": "spin", "bigwave": "wave"}
+	"minotaur": "rumble", "boulder": "wind", "discus": "spin", "bigwave": "wave", "orthrus": "roar"}
 const GOD_SFX := {"zeus": "thunder", "poseidon": "wave", "hermes": "wind", "ares": "fire",
 	"athena": "chime", "apollo": "charge", "hades": "ghost"}
 
@@ -110,7 +110,7 @@ func _ready() -> void:
 	elif labour:
 		Labours.setup_fight(s)
 	stage_id = s["stage"]
-	Music.play(stage_id)
+	Music.play(StageArt.song(stage_id))
 	rng.randomize()
 	_new_sim()
 	if mode == "cpu" or story or labour:
@@ -417,6 +417,22 @@ func _handle_events() -> void:
 					Sfx.play("v_yell", -6.0, 0.45)
 				elif e["kind"] == "birds":
 					Sfx.play("caw", -6.0)
+			"body":
+				# One of Geryon's bodies is down, and the next takes over.
+				var last: bool = e["left"] == 1
+				_announce("ONE BODY LEFT!" if last else "%d BODIES LEFT!" % e["left"], Color("ff7a4a"), 100, true)
+				_bark(who, Banter.line(sim.f[who].def["id"], "fell_2" if last else "fell_1"), 170)
+				_add_fx("elem", e["x"], -170.0 * sim.f[who].sz, 30, {"elem": "bronze", "size": 1.6})
+				if e["healed"] > 0:
+					var hero := sim.f[1 - who]
+					_add_fx("ring", hero.x, -150.0 * hero.sz, 26, {"col": Color("7fe07f"), "size": 1.4})
+					_add_fx("word", hero.x, -130.0 * hero.sz, 70, {"word": "SECOND WIND!", "col": Color("7fe07f"), "size": 0.6, "rot": 0.0})
+				shake = maxf(shake, 16.0)
+				ko_flash = 0.5
+				Sfx.play("ko", -6.0)
+				voice_cool[who] = 0
+				_voice(who, "v_ko", 1.0, 40, -8.0)
+				portraits[who].set_look(sim.f[who].def["look"])
 			"wall":
 				views[who].hit_flash()
 				_add_fx("spark", e["x"], e["y"], 18, {"size": 1.6})
@@ -834,6 +850,11 @@ func _draw_hud() -> void:
 		else:
 			draw_rect(Rect2(x, BAR_Y, lag_w, BAR_H), Color("f2f2f2"))
 			draw_rect(Rect2(x, BAR_Y, hp_w, BAR_H), col)
+		# A notch between the shares of several bodies.
+		var bodies: int = f.def.get("bodies", []).size()
+		for k in range(1, bodies):
+			var nx := BAR_W * k / bodies
+			draw_rect(Rect2(x + (BAR_W - nx if i == 0 else nx) - 3, BAR_Y - 5, 6, BAR_H + 10), UI.INK)
 		draw_rect(Rect2(x, BAR_Y, BAR_W, 7), Color(1, 1, 1, 0.3))
 		draw_rect(Rect2(x, BAR_Y + BAR_H - 6, BAR_W, 6), Color(0, 0, 0, 0.18))
 		var align := HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
@@ -872,7 +893,7 @@ func _draw_hud() -> void:
 	draw_arc(tc, 44.0, 0.0, TAU, 40, UI.GOLD, 4.0, UI.AA)
 	var secs := sim.seconds_left()
 	var clock := "--" if training else "%02d" % secs
-	UI.text(self, Vector2(tc.x - 60, tc.y + 22), clock, 58, UI.RED if secs <= 10 and not training else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 120)
+	UI.text(self, Vector2(tc.x - 60, tc.y + (22 if secs < 100 else 17)), clock, 58 if secs < 100 else 44, UI.RED if secs <= 10 and not training else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	_draw_blessings(tc + Vector2(0, 74))
 
 

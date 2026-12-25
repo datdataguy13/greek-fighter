@@ -30,6 +30,7 @@ const METER_BLOCK := 0.02  # ...blocked, for both sides
 const SCALING := [1.0, 1.0, 0.85, 0.75, 0.65, 0.55, 0.45, 0.4, 0.35, 0.3]
 const WALL_SPLAT_SPEED := 5.5  # how fast a launched fighter must fly to bounce off a wall
 const WALL_SPLAT_DMG := 35
+const BODY_INV := 110  # frames of safety after a body falls: the fall, getting up, and a breath
 const BTN_NAME := {Inp.P: "P", Inp.K: "K", Inp.H: "H"}
 const BTN_RANK := {Inp.P: 1, Inp.K: 2, Inp.H: 3}
 
@@ -38,6 +39,11 @@ var idx := 0
 var def: Dictionary
 var opp: FighterSim
 var sz := 1.0
+# A fighter with several bodies (Geryon: def "bodies") fights with one at a
+# time. Each has its own moves, laid over the shared def, and an equal share
+# of the health; a clean hit that uses up a share fells it.
+var body := 0
+var _body_defs: Array = []
 var half := BODY_HALF   # half the body's width (beasts are wider: def "body_half")
 
 var x := 0.0
@@ -92,6 +98,12 @@ func setup(p_sim: FightSim, p_idx: int, p_def: Dictionary) -> void:
 	sim = p_sim
 	idx = p_idx
 	def = p_def
+	for o: Dictionary in p_def.get("bodies", []):
+		var d: Dictionary = p_def.duplicate()
+		d.merge(o, true)
+		_body_defs.append(d)
+	if not _body_defs.is_empty():
+		def = _body_defs[0]
 	sz = def["size"]
 	half = def.get("body_half", BODY_HALF)
 	max_hp = def["hp"]
@@ -105,6 +117,9 @@ func reset_round(p_x: float, p_facing: int) -> void:
 	kvx = 0.0
 	facing = p_facing
 	hp = max_hp
+	body = 0
+	if not _body_defs.is_empty():
+		def = _body_defs[0]
 	st = St.IDLE
 	t = 0
 	crouch = false
@@ -297,6 +312,7 @@ func _wall_splat() -> void:
 	wall_hit = true
 	var dmg := sim.scale_damage(idx, WALL_SPLAT_DMG, false)
 	hp = maxi(1 if sim.training else 0, hp - dmg)
+	_body_falls()
 	combo += 1
 	combo_dmg += dmg
 	opp.gain(dmg * METER_HIT)
@@ -592,6 +608,7 @@ func take_throw(att: FighterSim, dmg: int, dir: int) -> void:
 	gain(dmg * METER_HURT)
 	sim.hitstop = maxi(sim.hitstop, 10)
 	sim.emit("hit", self, {"x": x, "y": y - 150.0 * sz, "power": dmg, "throw": true, "dmg": dmg, "move": "throw"})
+	_body_falls()
 	st = St.IDLE  # so _launch starts a fresh juggle count
 	_launch(dir * 7.5, -10.0, false)
 	juggle = MAX_JUGGLE
@@ -653,7 +670,7 @@ func receive(att: FighterSim, m: Dictionary, by_projectile: bool, dir: int) -> i
 		return 0
 	var hit_y := y - (60.0 if m["level"] == "low" else 170.0) * sz
 	if can_block(m["level"]):
-		hp = maxi(1, hp - int(m["chip"]))
+		hp = _chipped(int(m["chip"]))
 		st = St.BLOCKSTUN
 		t = 0
 		stun = m["blockstun"]
@@ -669,6 +686,8 @@ func receive(att: FighterSim, m: Dictionary, by_projectile: bool, dir: int) -> i
 		scale = maxf(scale, 0.5)
 	if m["level"] == "low" and def["traits"].has("heel"):
 		scale *= 1.15
+	if by_projectile:
+		scale *= def.get("proj_in", 1.0)
 	var dmg := sim.scale_damage(idx, maxi(1, int(round(m["dmg"] * scale))), by_projectile or m.get("special", false))
 	combo += 1
 	combo_dmg += dmg
@@ -681,9 +700,12 @@ func receive(att: FighterSim, m: Dictionary, by_projectile: bool, dir: int) -> i
 	sim.hitstop = maxi(sim.hitstop, m["stop"])
 	sim.emit("hit", self, {"x": x - dir * 10.0, "y": hit_y, "power": m["dmg"], "combo": combo, "dmg": dmg, "move": m["name"],
 		"special": m.get("special", true), "super": m["super"]})
-	if hp <= 0:
+	if hp <= 0 and bodies_left() <= 1:
 		hp = 0
 		_launch(dir * 8.0, -13.0, false)
+		return 2
+	if _body_falls():
+		_launch(dir * 7.0, -13.0, false)
 		return 2
 	var airborne := y < 0.0 or st == St.LAUNCH
 	var launch: Vector2 = m["launch"]
@@ -708,7 +730,7 @@ func take_hazard(s: Dictionary) -> int:
 	var dir := int(signf(s["vx"])) if s["vx"] != 0.0 else (1 if x >= s["x"] else -1)
 	var hit_y := y - 150.0 * sz
 	if s["block"] and can_block(s["level"]):
-		hp = maxi(1, hp - 4)
+		hp = _chipped(4)
 		st = St.BLOCKSTUN
 		t = 0
 		stun = 14
@@ -722,6 +744,7 @@ func take_hazard(s: Dictionary) -> int:
 	sim.emit("hit", self, {"x": x, "y": hit_y, "power": s["dmg"], "dmg": dmg, "move": s["name"], "hazard": true,
 		"special": false, "super": false})
 	var launch: Vector2 = s["launch"]
+	_body_falls()
 	if hp <= 0:
 		_launch(dir * 8.0, -13.0, false)
 	else:
@@ -760,6 +783,37 @@ func _push(att: FighterSim, amount: float, dir: int, by_projectile: bool) -> voi
 
 func gain(amount: float) -> void:
 	meter = minf(MAX_METER, meter + amount * sim.meter_gain)
+
+
+# --- Several bodies --------------------------------------------------------
+
+func bodies_left() -> int:
+	return maxi(1, _body_defs.size() - body)
+
+
+# The health at which the body now fighting falls (0 for the last, or only, one).
+func body_floor() -> int:
+	return int(ceil(max_hp * float(bodies_left() - 1) / maxi(1, _body_defs.size())))
+
+
+# Health after chip damage: blocking never fells a body, or a fighter.
+func _chipped(dmg: int) -> int:
+	return maxi(mini(hp, body_floor() + 1), hp - dmg)
+
+
+# After losing health: if that used up this body's share, it slumps and the
+# next one takes over, untouchable until it is back on its feet. No hit
+# reaches past a body into the next. Returns true if a body fell.
+func _body_falls() -> bool:
+	if bodies_left() <= 1 or hp > body_floor():
+		return false
+	hp = body_floor()
+	body += 1
+	def = _body_defs[body]
+	inv = BODY_INV
+	gain(35.0)
+	sim.body_fell(self)
+	return true
 
 
 # --- Strike queries used by FightSim ----------------------------------------

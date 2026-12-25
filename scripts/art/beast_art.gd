@@ -127,6 +127,14 @@ static func pose(f: FighterSim, sim: FightSim, time: float) -> Dictionary:
 	return p
 
 
+# Orthrus running flat out, jaws open (`age` in ticks).
+static func running(age: float) -> Dictionary:
+	var p := rest()
+	_gallop(p, age * 0.42)
+	p["jaw"] = 0.55 + 0.3 * sin(age * 0.5)
+	return p
+
+
 static func _trot(p: Dictionary, ph: float, stride: float, lift: float) -> void:
 	var offs := {"fn": 0.0, "bf": 0.0, "ff": PI, "bn": PI}
 	for leg: String in offs:
@@ -517,11 +525,11 @@ static func _head_bull(look: Dictionary, p: Dictionary, sh: Vector2, G: float, t
 
 
 static func _heads_dog(look: Dictionary, p: Dictionary, sh: Vector2, G: float, t: float, back: bool) -> void:
-	# Three heads: the far one drawn behind the body, the middle and near ones in front.
+	# Three heads (Orthrus has only two): the far one drawn behind the body, the middle and near ones in front.
 	var spots := [[Vector2(0.25, 1.6), -0.25, 0.8], [Vector2(0.95, 0.8), 0.0, 0.0], [Vector2(1.3, -0.1), 0.25, 1.7]]
 	var root := _cur()
 	for i in 3:
-		if back != (i == 0):
+		if back != (i == 0) or i < 3 - int(look.get("heads", 3)):
 			continue
 		var sp: Array = spots[i]
 		var hc := _head_at(sh, G, p, sp[0])

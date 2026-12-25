@@ -39,6 +39,7 @@ const HAZARD_WARN := {
 	"hands": "THE DEAD REACH UP! BLOCK LOW!", "geyser": "THE FORGE ERUPTS!",
 	"boulder": "THE CYCLOPS THROWS A ROCK!", "discus": "STRAY DISCUS! DUCK!", "wave": "ROGUE WAVE! BLOCK!",
 	"birds": "THE STYMPHALIAN BIRDS DIVE! BLOCK!",
+	"orthrus": "ORTHRUS! JUMP OR BLOCK!",
 }
 
 var sim: FightSim
@@ -193,6 +194,12 @@ func _start_hazard() -> void:
 			# at one fighter (a volley in all but looks).
 			_add({"kind": "birds", "x": target.x, "delay": 70, "w": 260.0, "h": 600.0, "life": 18,
 				"dmg": 45, "level": "high", "launch": Vector2(2.0, -9.0), "name": "The Stymphalian Birds"})
+		"orthrus":
+			# Only in Geryon's labour: his two-headed dog tears across the island.
+			# It knows its master, so it only ever bites player 1's side.
+			_add({"kind": "orthrus", "x": -160.0 if side < 0 else FightSim.STAGE_W + 160.0, "vx": 14.0 * -side,
+				"delay": 75, "w": 130.0, "h": 105.0, "life": 220, "dmg": 40, "launch": Vector2(4.0, -11.0),
+				"warn_x": false, "hit": [false, true], "name": "Orthrus"})
 		"hands":
 			for fighter in sim.f:
 				_add({"kind": "hands", "x": fighter.x, "delay": 60, "w": 96.0, "h": 150.0, "life": 10,

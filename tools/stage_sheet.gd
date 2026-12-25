@@ -14,7 +14,7 @@ func _draw() -> void:
 		StageArt.draw(self, OS.get_environment("STAGE"), cam, t)
 		return
 	var i := 0
-	for st in StageArt.LIST:
+	for st in StageArt.all():
 		var cell := Vector2((i % 3) * 427.0, (i / 3) * 240.0)
 		StageArt.draw(self, st["id"], 310.0, t, Transform2D(0.0, Vector2(0.333, 0.333), 0.0, cell))
 		i += 1

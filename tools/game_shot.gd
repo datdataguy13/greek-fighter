@@ -11,6 +11,7 @@ extends Node
 #                    GF_TOUR_SEL row), and with "bracket" draw it;
 #                    "champion" plays it out (beasts win) and crowns
 #   GF_HAZARD_AT=<n> start the arena's hazard after n frames (a fight)
+#   GF_BODY_AT=<n>[,<n>]  fell one of Geryon's bodies after n frames
 #   GF_GOD_AT=<n>:<god>  have that god intervene after n frames
 #   GF_DRAW_AT=<n>   player 1 up a round, then time runs out on an even round (a tiebreak)
 #   GF_CPAGE=<0|1>   CONTROLS page (1 = GAMEPADS); GF_CTYPE=<kind> shows that
@@ -34,6 +35,12 @@ func _process(_delta: float) -> void:
 		fight.set("paused", true)
 	if OS.has_environment("GF_HAZARD_AT") and frames == int(OS.get_environment("GF_HAZARD_AT")):
 		get_child(0).get("screen").get("sim").arena._start_hazard()
+	if OS.has_environment("GF_BODY_AT") and str(frames) in OS.get_environment("GF_BODY_AT").split(","):
+		var g3: FighterSim = get_child(0).get("screen").get("sim").f[1]
+		g3.hp = g3.body_floor()
+		if g3._body_falls():
+			g3._launch(7.0, -13.0, false)
+			get_child(0).get("screen")._handle_events()
 	if OS.has_environment("GF_GOD_AT"):
 		var g := OS.get_environment("GF_GOD_AT").split(":")
 		if frames == int(g[0]):

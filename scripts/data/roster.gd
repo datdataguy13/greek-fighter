@@ -389,7 +389,11 @@ static func _add_beast(d: Dictionary) -> void:
 	d["size"] = look.get("scale", 1.0)
 	d["super_cmd"] = Moves.super_cmd(d["super_cmd"])
 	d["traits"] = []
-	d["beast"] = true
+	d["beast"] = not d.get("speaks", false)   # beasts roar; Geryon has plenty to say
+	for k in d.get("bodies", []).size():
+		var l: Dictionary = look.duplicate()
+		l["body"] = k
+		d["bodies"][k]["look"] = l
 	_by_id[d["id"]] = d
 
 

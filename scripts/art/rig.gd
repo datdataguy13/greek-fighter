@@ -43,22 +43,32 @@ static func draw(target: Variant, base: Transform2D, look: Dictionary, pose: Dic
 		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 		Pen.end(ci)
 		return
+	ci.draw_set_transform_matrix(base)
+	if look.has("trio"):
+		_trio(look, pose, sway, lift, t)
+	else:
+		_body(look, pose, sway, lift, t, true)
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Pen.end(ci)
+
+
+# One body, back to front; without its legs and skirt when it shares another's.
+static func _body(look: Dictionary, pose: Dictionary, sway: float, lift: float, t: float, legs: bool) -> void:
 	var j := solve(pose, look)
 	var two_handed: bool = pose.get("bf", 0.0) > 0.5 or look.has("shield")
-
-	ci.draw_set_transform_matrix(base)
 	if look.has("cape"):
 		_cape(j, look, sway, lift)
 	if look.get("quiver", false):
 		_quiver(j, look)
 	_head_xf(j, look)
 	_head_back(look, sway, lift)
-	ci.draw_set_transform_matrix(base)
+	_ci.draw_set_transform_matrix(_base)
 	if not two_handed:
 		_arm(j, look, "b")
-	_leg(j, look, "b")
-	_leg(j, look, "f")
-	_skirt(j, look)
+	if legs:
+		_leg(j, look, "b")
+		_leg(j, look, "f")
+		_skirt(j, look)
 	_torso(j, look)
 	if two_handed:
 		_arm(j, look, "b")
@@ -68,11 +78,76 @@ static func draw(target: Variant, base: Transform2D, look: Dictionary, pose: Dic
 	_seg(j["neck"] - j["up"] * 6.0, j["head"], 8.5 * j["nb"] - OUT * 0.5, look["skin"])
 	_head_xf(j, look)
 	_head(look, pose, sway, lift, t)
-	ci.draw_set_transform_matrix(base)
+	_ci.draw_set_transform_matrix(_base)
 	_weapon(j, look, pose, t)
 	_arm(j, look, "f")
-	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
-	Pen.end(ci)
+
+
+# Geryon: three warriors joined at the waist. The one fighting (look "body")
+# stands in the middle with the legs; those still waiting fan out behind him,
+# half-following his moves, and the fallen hang limp from the hip, turned grey.
+static func _trio(look: Dictionary, pose: Dictionary, sway: float, lift: float, t: float) -> void:
+	var now: int = look.get("body", 0)
+	var lying: bool = absf(pose.get("rot", 0.0)) > 45.0
+	var mix := _mix
+	var mixc := _mixc
+	for i in 3:
+		if i == now:
+			continue
+		var side := -1.0 if i == 0 or (i == 1 and now == 0) else 1.0
+		var one: Dictionary = look["trio"][i]
+		if i < now:
+			one = one.duplicate()
+			one["weapon"] = "none"
+			one.erase("shield")
+			if mix < 0.5:
+				_mix = 0.5
+				_mixc = Color("5a5464")
+			_body(one, _slumped(pose, side, lying, t + i), sway, lift, t, false)
+			_mix = mix
+			_mixc = mixc
+		else:
+			_body(one, _waiting(pose, side * (14.0 if lying else 50.0), t + i * 1.3), sway, lift, t + i, false)
+	_body(look["trio"][now], pose, sway, lift, t, true)
+
+
+# A body leaning `deg` out from the waist, arms about halfway between a guard
+# and whatever the fighting body is doing.
+static func _waiting(pose: Dictionary, deg: float, t: float) -> Dictionary:
+	var p := pose.duplicate()
+	var st := Poses.pose("stand")
+	var hip: Vector2 = pose["hip"] + Vector2(signf(deg) * 9.0, -4.0)
+	p["hip"] = hip
+	var a := deg_to_rad(deg + sin(t * 2.6) * 3.0)
+	for key in ["hf", "hb"]:
+		var guard: Vector2 = st[key] - st["hip"]
+		var act: Vector2 = pose[key] - pose["hip"]
+		p[key] = hip + guard.lerp(act, 0.5).rotated(a)
+	p["lean"] = float(pose.get("lean", 0.0)) * 0.6 + rad_to_deg(a)
+	p["head"] = -deg * 0.6
+	for key in ["wa", "wt"]:
+		p[key] = float(pose.get(key, 0.0)) + deg
+	return p
+
+
+# A fallen body, hanging head-down from the hip.
+static func _slumped(pose: Dictionary, side: float, lying: bool, t: float) -> Dictionary:
+	var p := pose.duplicate()
+	var hip: Vector2 = pose["hip"] + Vector2(side * 8.0, 4.0)
+	p["hip"] = hip
+	# Straight down when he stands tall, folded out sideways when he is low.
+	var drop := lerpf(104.0, 158.0, smoothstep(60.0, 140.0, -hip.y))
+	p["lean"] = side * ((24.0 if lying else drop) + sin(t * 2.0) * 3.0)
+	p["head"] = side * 10.0
+	p["mouth"] = 4
+	p["bf"] = 0.0
+	var lean := deg_to_rad(p["lean"])
+	var neck := hip + Vector2(sin(lean), -cos(lean)) * TORSO
+	for h in [["hf", 26.0], ["hb", -4.0]]:
+		p[h[0]] = neck + Vector2(side * h[1], 60.0)
+		if not lying:
+			p[h[0]].y = minf(p[h[0]].y, -10.0)
+	return p
 
 
 static func draw_shadow(target: Variant, pos: Vector2, height: float, size: float) -> void:

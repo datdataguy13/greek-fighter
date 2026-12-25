@@ -134,6 +134,10 @@ func _setup(f: FighterSim, time: float) -> Dictionary:
 		if m["super"]:
 			opts["flash"] = 0.25 + 0.2 * sin(time * 30.0)
 			opts["flash_col"] = Color("ffe27a")
+	if f.inv > 0 and f.body > 0:
+		# The next of Geryon's bodies, still untouchable.
+		opts["flash"] = 0.22 + 0.18 * sin(time * 24.0)
+		opts["flash_col"] = Color("ffb04a")
 	if f.petrified:
 		opts["flash"] = 0.7
 		opts["flash_col"] = Color("9a9a9a")

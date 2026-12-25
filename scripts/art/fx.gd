@@ -73,6 +73,9 @@ static func _burst(r_out: float, r_in: float, spikes: int, rot: float) -> Packed
 # --- projectiles -----------------------------------------------------------
 
 static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: float, t: float) -> void:
+	if p["kind"] == "orthrus" and p["delay"] <= 0:
+		Rig.draw(target, Transform2D(0.0, Vector2(0.72 * p["dir"], 0.72), 0.0, pos), Beasts.ORTHRUS, BeastArt.running(p["age"]), {"time": t})
+		return
 	var ci: Variant = Pen.begin(target)
 	_ci = ci
 	var dir: int = p["dir"]

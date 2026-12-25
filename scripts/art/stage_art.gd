@@ -24,10 +24,28 @@ const LIST := [
 	{"id": "hesperides", "name": "Garden of the Hesperides", "sub": "The edge of the world"},
 ]
 
+# Arenas that belong to one labour: drawn like the rest, but not offered for
+# ordinary fights. "song" is whose music plays there (Songs.ALL).
+const LABOUR_ONLY := [
+	{"id": "erytheia", "name": "Isle of Erytheia", "sub": "Where the sun goes down", "song": "cyclops"},
+]
+
 static var _ci: Variant   # a CanvasItem, or a Pen batching for one
 static var _cam := 0.0
 static var _t := 0.0
 static var _xf := Transform2D.IDENTITY
+
+
+static func all() -> Array:
+	return LIST + LABOUR_ONLY
+
+
+# The music for an arena: its own, unless it borrows another's.
+static func song(id: String) -> String:
+	for s: Dictionary in LABOUR_ONLY:
+		if s["id"] == id:
+			return s["song"]
+	return id
 
 
 static func draw(target: Variant, id: String, cam_x: float, time: float, xf: Transform2D = Transform2D.IDENTITY) -> void:
@@ -60,6 +78,8 @@ static func draw(target: Variant, id: String, cam_x: float, time: float, xf: Tra
 			_forge()
 		"hesperides":
 			_hesperides()
+		"erytheia":
+			_erytheia()
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	Pen.end(ci)
 
@@ -843,3 +863,67 @@ static func _hesperides() -> void:
 		_circle(ff.x, ff.y, 3, Color(1, 0.95, 0.6, on))
 	for wx in [140.0, 1760.0]:
 		_column(_x(wx, 1.0), 200, GROUND_TOP + 4, 84, Color("f2ead8"), 4.0)
+
+
+# Geryon's island in the far west, red with the sunset it is named for.
+static func _erytheia() -> void:
+	_grad(Rect2(0, 0, 1280, 440), Color("3a1638"), Color("f2703a"))
+	_stars(18, 110.0, Color(1, 0.9, 0.8, 0.5))
+	var sx := _x(700, 0.05)
+	_circle(sx, 400, 210, Color(1, 0.6, 0.25, 0.22))
+	_circle(sx, 400, 150, Color("ff9a3a"))
+	_circle(sx, 400, 128, Color("ffc85a"))
+	for c in [[180, 150, 1.1], [620, 110, 0.8], [1080, 180, 1.2]]:
+		_cloud(_x(c[0] + fposmod(_t * 5.0, 300.0), 0.08), c[1], c[2], Color(0.75, 0.25, 0.3, 0.55))
+	# The western ocean, and the golden cup of Helios that heroes borrow to cross it.
+	_grad(Rect2(0, 420, 1280, 110), Color("d8553a"), Color("5a1f3a"))
+	for k in 6:
+		var w := 230.0 - k * 26.0
+		_rect(sx - w * 0.5 + sin(_t * 1.8 + k) * 8.0, 428 + k * 13, w, 4, Color(1, 0.85, 0.5, 0.7))
+	var bx := _x(330, 0.12)
+	var by := 446.0 + sin(_t * 1.2) * 3.0
+	_poly([-46, -26, 46, -26, 34, 4, 14, 14, -14, 14, -34, 4], Color("f5c542"), bx, by, 3.0)
+	_line(bx - 40, by - 20, bx + 40, by - 20, Color("fff0a8"), 3.0)
+	# Red crags, then the pasture the herd grazes on.
+	_ridge(0.2, 480.0, 46.0, 0.007, Color("6a2438"), 2.0)
+	_ridge(0.35, 520.0, 28.0, 0.009, Color("7a2e2e"), 7.0)
+	_ridge(0.5, 556.0, 12.0, 0.008, Color("8a4630"), 3.0)
+	for i in 7:
+		var far := i % 2 == 0
+		var par := 0.55 if far else 0.75
+		var wx := 120.0 + i * 235.0 + sin(_t * 0.25 + i * 2.0) * 16.0
+		_cow(_x(wx, par), 552.0 if far else 574.0, 0.62 if far else 0.86, 1.0 if i % 3 != 1 else -1.0, i)
+	_floor(Color("a8583a"), Color("4a1f1c"), Color("7a3a2a"), 170.0)
+	for i in 22:
+		var gx := _x(i * 88.0 + _h(i + 30.0) * 60.0, 1.0)
+		var gy := GROUND_TOP + 12.0 + _h(i + 31.0) * 100.0
+		var bend := sin(_t * 1.8 + i) * 4.0
+		for k in 3:
+			_line(gx + k * 6.0, gy, gx + k * 6.0 + (k - 1) * 5.0 + bend, gy - 16.0, Color("d8884a"), 3.0)
+	# Broken standing stones at the edges of the arena.
+	for wx in [110.0, 1790.0]:
+		_poly([-46, 0, -40, -210, -14, -246, 22, -228, 40, -160, 48, 0], Color("5a2a30"), _x(wx, 1.0), GROUND_TOP + 8, 4.0)
+		_line(_x(wx, 1.0) - 22, GROUND_TOP - 190, _x(wx, 1.0) - 26, GROUND_TOP - 30, Color("8a4a48"), 6.0)
+
+
+# One of Geryon's red cattle, feet at (x, y): grazing, looking up now and then.
+static func _cow(x: float, y: float, s: float, dir: float, n: int) -> void:
+	var red := Color("a82a1e") if n % 2 == 0 else Color("8f2418")
+	var up := smoothstep(0.55, 0.8, sin(_t * 0.5 + n * 2.3))
+	_ci.draw_set_transform_matrix(_xf * Transform2D(0.0, Vector2(s * dir, s), 0.0, Vector2(x, y)))
+	for lx in [-44.0, -30.0, 28.0, 42.0]:
+		_line(lx, -34, lx, 0, INK, 13.0)
+		_line(lx, -34, lx, -5, red.darkened(0.25), 8.0)
+	var swish := sin(_t * 2.4 + n) * 9.0
+	_line(-58, -76, -68 + swish, -32, INK, 5.0)
+	_circle(-68 + swish, -30, 6, INK)
+	_poly([-60, -84, -20, -90, 30, -88, 56, -80, 60, -52, 40, -30, -40, -28, -62, -46], red, 0, 0, 4.0)
+	var hd := Vector2(84, lerpf(-18.0, -96.0, up))
+	_line(50, -68, hd.x - 6, hd.y, INK, 30.0)
+	_line(50, -68, hd.x - 6, hd.y, red, 23.0)
+	_poly([-16, -14, 12, -12, 28, 2, 26, 14, 8, 14, -16, 8], red, hd.x, hd.y, 3.5)
+	_poly([16, -4, 30, 2, 27, 14, 14, 13], Color("d8a07a"), hd.x, hd.y, 2.0)
+	for hx in [-8.0, 6.0]:
+		_poly([hx - 4, -12, hx + 2, -34, hx + 6, -12], Color("f0e6d0"), hd.x, hd.y, 2.5)
+	_circle(hd.x + 6, hd.y - 3, 3, INK)
+	_ci.draw_set_transform_matrix(_xf)

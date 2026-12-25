@@ -30,7 +30,27 @@ const LOOKS := {
 	"hydra": {"beast": "hydra", "scale": 1.08, "body": Color("3f7a4a"), "belly": Color("c8d890"),
 		"frill": Color("b83a3a"), "eye": Color("f5d040"),
 		"head_pt": Vector2(128, -196)},
+	# Not a beast to draw: three warriors on one pair of legs (Rig._trio).
+	# "body" is the one fighting; those before it have fallen.
+	"geryon": {"scale": 1.16, "body": 0, "bulk": 1.25, "skin": Color("c98a5e"), "trio": [
+		{"skin": Color("c98a5e"), "bulk": 1.25, "headgear": "corinthian", "gear_col": Color("b8823a"), "crest": Color("c8201e"),
+			"outfit": "armor", "metal": Color("b8823a"), "skirt_col": Color("8a1f1a"), "trim": Color("e8c878"),
+			"weapon": "sword", "shield": "gorgon", "shield_col": Color("7a1a1a"),
+			"legs": "greaves", "leg_col": Color("8a5a2a"), "arms": "bracer", "arm_col": Color("8a5a2a")},
+		{"skin": Color("c98a5e"), "bulk": 1.2, "hair": Color("d8d2c4"), "hair_style": "long", "beard": "long",
+			"headgear": "headband", "gear_col": Color("c8201e"),
+			"outfit": "armor", "metal": Color("8a4a30"), "skirt_col": Color("8a1f1a"), "trim": Color("e8c878"),
+			"weapon": "spear", "legs": "greaves", "leg_col": Color("8a5a2a"), "arms": "bracer", "arm_col": Color("8a5a2a")},
+		{"skin": Color("c98a5e"), "bulk": 1.35, "hair": Color("a83a1e"), "hair_style": "curly", "beard": "curly",
+			"outfit": "bare", "skirt_col": Color("8a1f1a"), "trim": Color("e8c878"), "belt": Color("5a3020"),
+			"weapon": "axe", "legs": "greaves", "leg_col": Color("8a5a2a"), "arms": "wrap", "arm_col": Color("5a3020")},
+	]},
 }
+
+# Geryon's dog, Cerberus' brother: an arena hazard, not a fighter (Fx.projectile).
+const ORTHRUS := {"beast": "quad", "kind": "dog", "heads": 2, "len": 60.0, "height": 74.0, "girth": 44.0,
+	"tail_len": 74.0, "body": Color("7a3a22"), "belly": Color("a86a44"), "ridge": Color("3a1a12"),
+	"collar": Color("c9973a"), "eye": Color("ffd23a")}
 
 # Beasts don't talk. They do make themselves understood.
 const LINES := {
@@ -59,9 +79,16 @@ const LINES := {
 		"win": ["*three tails wag. Well, one tail. It's a snake.*", "*each head gets a bit of the challenger*"],
 		"super": "AROOOOOOOOOOOOO!",
 		"perfect": "*sits. Good boy. Terrifying boy.*", "comeback": "*the snake-tail rattles*"},
+	"geryon": {
+		"intro": ["Three against one. We checked. It's allowed.", "We took a vote. You lose, three to nothing.",
+			"Touch the cows and we touch you. With six fists."],
+		"win": ["Unanimous decision.", "I did most of that. No, I did. Boys, BOYS.", "The cows never doubted us."],
+		"super": "ALL TOGETHER NOW!",
+		"perfect": "Not one scratch. Three witnesses.", "comeback": "Never count us out. Mostly, you can't count us.",
+		"fell_1": "He was my favourite head! MY TURN!", "fell_2": "...Finally, some ELBOW ROOM!"},
 }
 
-const IDS := ["nemean_lion", "hydra", "erymanthian_boar", "cretan_bull", "cerberus"]
+const IDS := ["nemean_lion", "hydra", "erymanthian_boar", "cretan_bull", "cerberus", "geryon"]
 
 
 # The usual normals, reaching out past a wide body.
@@ -185,4 +212,68 @@ static func defs() -> Array:
 				"dmg": 34, "chip": 4, "dash": [6, 40, 6.0], "box": Rect2(70, -250, 200, 220), "recovery": 26})),
 			"voice": 0.6, "element": "soulfire", "win": "win",
 		},
+		_geryon(),
 	]
+
+
+# Three-bodied Geryon. The shield fights first, slow and hard to shoot; then
+# the spear, who keeps you at arm's length; then the axe, who has nothing left
+# to lose. Each body's moves are laid over the shared def (FighterSim.body).
+static func _geryon() -> Dictionary:
+	var shield := {
+		"walk": 2.7, "dash": 10.5, "proj_in": 0.4,
+		"normals": Moves.normals("swing", 0.9, 1),
+		"specials": {
+			"sn": Moves.lunge("Shield Rush", {"anim": "tackle", "dmg": 76, "startup": 14, "recovery": 26, "dash": [8, 24, 13.0],
+				"box": Rect2(40, -230, 130, 150), "pinv": [4, 24]}),
+			"sf": Moves.flurry("Three Cuts", {"startup": 10, "active": 18, "hits": 3, "gap": 6, "dmg": 34, "chip": 4,
+				"dash": [8, 26, 3.5], "recovery": 20}),
+			"sd": Moves.custom("Shield Toss", {"anim": "upper", "startup": 7, "active": 8, "recovery": 24, "dmg": 88, "chip": 10,
+				"hitstun": 20, "blockstun": 14, "box": Rect2(20, -320, 130, 250), "launch": Vector2(5.0, -16.0),
+				"inv": [1, 6], "stop": 10, "ai": "aa"}),
+		},
+		"super": Moves.super_move(Moves.flurry("Six Fists", {"startup": 8, "active": 36, "hits": 9, "gap": 4, "dmg": 33, "chip": 4,
+			"dash": [8, 42, 5.0], "box": Rect2(20, -270, 200, 200), "recovery": 28})),
+	}
+	var spear := {
+		"walk": 3.5, "dash": 12.0,
+		"normals": Moves.normals("thrust", 0.95, 0),
+		"specials": {
+			"sn": Moves.projectile("Spear Cast", {"startup": 15, "recovery": 27,
+				"proj": {"kind": "spear", "vx": 13.0, "dmg": 58, "w": 90.0, "h": 34.0, "oy": -190.0}}),
+			"sf": Moves.lunge("Red Lunge", {"dmg": 82, "startup": 12, "recovery": 25, "dash": [8, 20, 14.0],
+				"box": Rect2(50, -222, 200, 60)}),
+			"sd": Moves.custom("Skyward Spear", {"anim": "upper", "startup": 6, "active": 9, "recovery": 22, "dmg": 90, "chip": 10,
+				"hitstun": 20, "blockstun": 14, "box": Rect2(10, -390, 120, 320), "launch": Vector2(4.0, -16.0),
+				"inv": [1, 6], "stop": 10, "ai": "aa"}),
+		},
+		"super": Moves.super_move(Moves.projectile("Three Spears", {"startup": 10, "recovery": 26,
+			"proj": {"kind": "spear", "dmg": 105, "chip": 12, "w": 90.0, "h": 44.0, "oy": -170.0, "pierce": true,
+				"spread": [[15.0, -2.2], [16.0, 0.0], [15.0, 1.4]], "kd": true, "launch": Vector2(6.0, -9.0)}})),
+	}
+	var axe := {
+		"walk": 4.4, "dash": 14.0,
+		"normals": Moves.normals("swing", 1.08, 0),
+		"specials": {
+			"sn": Moves.lunge("Herdsman's Charge", {"dmg": 90, "startup": 13, "recovery": 25, "dash": [6, 24, 16.0],
+				"box": Rect2(40, -240, 160, 150)}),
+			"sf": Moves.flurry("Whirling Axe", {"anim": "spin", "startup": 9, "active": 24, "hits": 4, "gap": 6, "dmg": 30, "chip": 4,
+				"box": Rect2(-130, -250, 260, 130), "dash": [8, 32, 5.0], "recovery": 22}),
+			"sd": Moves.custom("Rising Axe", {"anim": "upper", "startup": 6, "active": 9, "recovery": 20, "dmg": 100, "chip": 10,
+				"hitstun": 20, "blockstun": 14, "box": Rect2(10, -350, 140, 290), "launch": Vector2(5.0, -17.0),
+				"inv": [1, 6], "stop": 10, "ai": "aa"}),
+		},
+		"super": Moves.super_move(Moves.flurry("Last of Three", {"anim": "spin", "startup": 6, "active": 40, "hits": 9, "gap": 4,
+			"dmg": 38, "chip": 4, "dash": [6, 46, 6.5], "box": Rect2(-150, -290, 300, 190), "recovery": 26})),
+	}
+	var d := {
+		"id": "geryon", "name": "Geryon", "title": "Three-Bodied Lord of Erytheia", "style": "Beast", "speaks": true,
+		"tagline": "Three warriors. One pair of legs.",
+		"quotes": ["Unanimous decision.", "Three heads really are better than one."],
+		"hp": 600, "jump": 18.0, "jump_x": 5.0, "no_jump": true,
+		"body_half": 46.0, "hurt": Rect2(-50, -276, 100, 276),
+		"super_cmd": "DF H", "voice": 0.62, "element": "bronze", "win": "win_raise",
+		"bodies": [shield, spear, axe],
+	}
+	d.merge(shield)
+	return d

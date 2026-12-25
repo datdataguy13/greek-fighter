@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_rounds()
 	_roster_sanity()
 	_beasts()
+	_geryon()
 	_match_rules()
 	_arena()
 	print("")
@@ -449,6 +450,70 @@ func _beasts() -> void:
 	_run(lion, 120)
 	var lost := lion.f[1].max_hp - lion.f[1].hp
 	_expect(lost > 0 and lost < 30, "the lion's hide shrugs off a spear (%d)" % lost)
+
+
+func _geryon() -> void:
+	var rules: Dictionary = Labours.LIST[9]["rules"].duplicate()
+	rules.erase("hazard")
+	var s := _sim("achilles", "geryon", 0.0, rules)
+	var g := s.f[1]
+	var third := int(ceil(g.max_hp * 2.0 / 3.0))
+	_expect(g.bodies_left() == 3 and g.body_floor() == third and g.max_hp > 1500, "Geryon has three bodies, sharing his health")
+
+	# Chip damage never fells a body; one clean hit does, and goes no further.
+	g.hp = third + 1
+	var chip: Dictionary = s.f[0].def["specials"]["sn"]
+	g.held = Inp.RIGHT if g.facing < 0 else Inp.LEFT
+	_expect(g.receive(s.f[0], chip, false, 1) == 1 and g.hp == third + 1 and g.body == 0, "blocking never costs him a body")
+	g.held = 0
+	g.st = St.IDLE
+	s.f[0].hp = 300
+	var before: Dictionary = g.def["specials"]
+	var big: Dictionary = chip.duplicate()
+	big["dmg"] = 5000
+	s.events.clear()
+	g.receive(s.f[0], big, false, 1)
+	_expect(g.body == 1 and g.hp == third and g.st == St.LAUNCH, "a clean hit fells one body, never two")
+	_expect(g.def["specials"] != before and g.def["look"]["body"] == 1 and g.def["id"] == "geryon", "the next body fights its own way")
+	_expect(s.f[0].hp == 300 + int(s.f[0].max_hp * rules["second_wind"]), "...and the hero gets a second wind")
+	_expect(s.events.any(func(e: Dictionary) -> bool: return e["t"] == "body" and e["left"] == 2), "...and the screen hears about it")
+	_expect(not g.hittable(false) and s.phase == FightSim.Phase.FIGHT, "he can't be hit while he goes down")
+	_run(s, 90)
+	_expect(g.st == St.IDLE and not g.hittable(false), "...nor in the moment he's back up")
+	_run(s, 60)
+	_expect(g.hittable(false), "then the fight is on again")
+	# A throw takes the second; the last one falls for good.
+	g.hp = g.body_floor() + 5
+	g.take_throw(s.f[0], 110, 1)
+	_expect(g.body == 2 and g.hp == g.max_hp - 2 * (g.max_hp - third) or g.body == 2 and g.body_floor() == 0, "a throw can fell a body too")
+	_run(s, 200)
+	g.hp = 5
+	g.receive(s.f[0], big, false, 1)
+	_run(s, 30)
+	_expect(g.hp == 0 and s.phase == FightSim.Phase.KO and s.round_winner == 0, "the third body is the last")
+	g.reset_round(900.0, -1)
+	_expect(g.body == 0 and g.hp == g.max_hp and g.def["look"]["body"] == 0, "a new round stands all three back up")
+
+	# Every body's moves play out, and every super connects.
+	var bad := []
+	for k in 3:
+		for key in ["5P", "5K", "5H", "2P", "2K", "2H", "sn", "sf", "sd", "super"]:
+			var q := _sim("geryon", "jason", 150.0)
+			q.f[0].body = k
+			q.f[0].def = q.f[0]._body_defs[k]
+			var d: Dictionary = q.f[0].def
+			var m: Dictionary = d["super"] if key == "super" else (d["normals"] if d["normals"].has(key) else d["specials"])[key]
+			q.f[0].start(m, "test")
+			_run(q, 260)
+			if q.f[0].st != St.IDLE or (key == "super" and q.f[1].hp == q.f[1].max_hp):
+				bad.append("%d %s" % [k, m["name"]])
+	_expect(bad.is_empty(), "each of his bodies' moves plays out cleanly %s" % str(bad))
+
+	# Orthrus bites the hero, never his master, and can be jumped or blocked.
+	var o := _sim("achilles", "geryon", 300.0, {"hazard": "orthrus"})
+	o.arena._start_hazard()
+	_run(o, 280)
+	_expect(o.f[0].hp < o.f[0].max_hp and o.f[1].hp == o.f[1].max_hp, "Orthrus bites the hero and leaves Geryon alone")
 
 
 # --- match rules (labours, training) ---------------------------------------

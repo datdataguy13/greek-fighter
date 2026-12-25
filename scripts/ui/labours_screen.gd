@@ -18,7 +18,7 @@ var stage_names := {}
 
 func _ready() -> void:
 	Music.play("select")
-	for st in StageArt.LIST:
+	for st in StageArt.all():
 		stage_names[st["id"]] = st["name"]
 	var lb: Dictionary = game.session["labour"]
 	sel = lb["idx"]

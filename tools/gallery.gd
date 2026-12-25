@@ -38,6 +38,9 @@ func _draw() -> void:
 			var bid: String = parts[1]
 			var sim := FightSim.new(Roster.get_def(bid), Roster.get_def("jason"))
 			var f := sim.f[0]
+			f.body = int(parts[2]) if parts.size() > 2 else 0   # beasts:geryon:<0-2>
+			if f.body > 0:
+				f.def = f._body_defs[f.body]
 			var d: Dictionary = f.def
 			var mv := {"bite": d["normals"]["5P"], "claw": d["normals"]["5H"], "low": d["normals"]["2K"],
 				"rear": d["specials"]["sd"], "roar": d["specials"]["sf"], "charge": d["specials"]["sn"], "maul": d["super"]}
@@ -85,7 +88,11 @@ func _draw() -> void:
 						f.st = FighterSim.St.ATTACK
 						f.move = m
 						f.t = int(m["startup"]) + 2
-				var pose := BeastArt.pose(f, sim, 0.3)
+				var pose: Dictionary
+				if d["look"].has("beast"):
+					pose = BeastArt.pose(f, sim, 0.3)
+				else:
+					pose = FighterView.new().pose_for(f, sim, 0.3)
 				var sz: float = d["size"] * 0.62
 				Rig.draw(self, Transform2D(0.0, Vector2(sz, sz), 0.0, Vector2(x, y)), d["look"], pose, {"time": 0.3})
 				draw_string(ThemeDB.fallback_font, Vector2(x - 30, y + 22), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)

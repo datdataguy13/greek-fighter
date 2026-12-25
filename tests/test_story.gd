@@ -279,7 +279,12 @@ func _labours(stages: Array) -> void:
 	var ok := true
 	var fits := true
 	var rule_keys := ["wins", "seconds", "time_loser", "dmg_in", "special_in", "regen", "hp", "meter_gain", "no_jump",
-		"hazard", "hazard_every", "flood", "gods"]
+		"hazard", "hazard_every", "flood", "gods", "second_wind"]
+	stages = stages + StageArt.LABOUR_ONLY.map(func(s: Dictionary) -> String: return s["id"])
+	var songs_ok := true
+	for s: Dictionary in StageArt.all():
+		songs_ok = songs_ok and Songs.ALL.has(StageArt.song(s["id"]))
+	_expect(songs_ok, "every arena has music, the labours' own ones too")
 	_expect(Labours.LIST.size() == 13, "twelve labours and the Titan")
 	for k in Labours.LIST.size():
 		var l: Dictionary = Labours.LIST[k]

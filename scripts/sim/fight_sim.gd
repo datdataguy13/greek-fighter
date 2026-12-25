@@ -54,6 +54,8 @@ var tick := 0
 #   start_hp        [hp or -1, ...] for the first round (a gauntlet)
 #   meter_gain      multiplier on all meter gained
 #   time_loser      the side that loses when time runs out, whatever the health
+#   second_wind     share of their health a fighter gets back each time they
+#                   fell one of an opponent's bodies (Geryon)
 #   training        no timer, no knockouts, health refills after each combo
 var rules := {}
 var rng := RandomNumberGenerator.new()
@@ -272,6 +274,17 @@ func _ko_phase() -> bool:
 	round_no += 1
 	_start_round()
 	return true
+
+
+# One of `who`'s bodies has fallen: the other fighter catches their breath.
+func body_fell(who: FighterSim) -> void:
+	var foe := who.opp
+	var healed := 0
+	if foe.hp > 0:
+		healed = mini(foe.max_hp - foe.hp, int(foe.max_hp * rules.get("second_wind", 0.0)))
+		foe.hp += healed
+	hitstop = maxi(hitstop, 16)
+	emit("body", who, {"left": who.bodies_left(), "healed": healed})
 
 
 func start_super(who: FighterSim) -> void:

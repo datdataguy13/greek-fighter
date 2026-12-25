@@ -118,17 +118,19 @@ down" needs the stick back to neutral in between.
 - **Labours of Heracles:** twelve trials with their own rules, opened one at a
   time: Artemis, furious that you caught her golden hind (45 seconds to beat
   her), Hermes and a flock of diving Stymphalian crows, a flooded stable, arrows from
-  the sky, a three-rider gauntlet, a fight with no jumping and more. Five are
+  the sky, a three-rider gauntlet, a fight with no jumping and more. Six are
   boss fights against the monsters themselves: the Nemean Lion (specials barely
   scratch it), the Lernaean Hydra (it heals, and grows more heads each round),
-  the Erymanthian Boar, the Cretan Bull and three-headed Cerberus. Finish all
+  the Erymanthian Boar, the Cretan Bull, three-bodied Geryon (shield, spear and
+  axe: fell each warrior in turn while his two-headed dog runs at you) and
+  three-headed Cerberus. Finish all
   twelve and a thirteenth appears: Kronos himself.
 - **Tournament:** 3 to 8 entrants of your own, any mix of players and CPU,
   in a seeded knockout bracket with byes. SIZE 16 fills the rest of a
   16-place bracket with CPU fighters nobody picked (numbered, "Zeus II", only
   if there aren't enough to go round), drawn from both sides towards the
-  final. BEASTS ON lets the Nemean Lion, Hydra, Erymanthian Boar, Cretan Bull
-  and Cerberus enter as CPU fighters. Players are the top seeds, so they're
+  final. BEASTS ON lets the Nemean Lion, Hydra, Erymanthian Boar, Cretan Bull,
+  Cerberus and Geryon enter as CPU fighters. Players are the top seeds, so they're
   spread across the bracket. Players' matches are fought; CPU-only matches
   are watched or decided quickly in the background, and SIMULATE ALL runs
   them all until a player's match is next. Setup also picks each entrant's
@@ -251,7 +253,9 @@ GF_LABOUR=<0-12>`, `GF_SCREEN=chronicle`, `GF_HAZARD_AT=<frame>` and
 `GF_GOD_AT=<frame>:<god>`, `GF_DRAW_AT=<frame>`, `GF_MENU=arcade|versus` and
 `GF_SCREEN=tournament GF_TOUR=setup|bracket|champion GF_TOUR_N=<3-8>
 GF_TOUR_SIZE=16 GF_TOUR_BEASTS=1`.
-`GALLERY=beasts:<id>` with tools/gallery.gd draws a beast in every state, and
+`GF_BODY_AT=<frame>` fells one of Geryon's bodies.
+`GALLERY=beasts:<id>` with tools/gallery.gd draws a beast in every state
+(`beasts:geryon:<0-2>` for each of his bodies), and
 naming a beast in `BALANCE_ONLY` runs it against the roster.
 
 ## Building and releasing
