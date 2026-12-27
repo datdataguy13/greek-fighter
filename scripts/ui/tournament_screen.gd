@@ -31,6 +31,7 @@ var sim_cpus: Array = []
 var sim_all := false             # keep simulating CPU matches until a human's is next
 var who_am_i := -1               # the controller asking which player it is
 var who_t := 0
+var reward: Reward                # an outfit the champion just earned
 var champ_sim: FightSim          # a beast champion's pose comes from a fighter
 
 
@@ -384,6 +385,7 @@ func _crown() -> void:
 	var e: Dictionary = t["entrants"][w]
 	if not e["cpu"]:
 		Progress.record_champion(e["id"])
+		reward = Reward.claim(e["id"])
 	var beaten: Array = []
 	for k: int in t["beaten"][w]:
 		beaten.append(t["entrants"][k])
@@ -394,6 +396,10 @@ func _crown() -> void:
 
 
 func _champion_input() -> void:
+	if reward != null:
+		reward.step()
+		if not reward.seen():
+			return
 	var items := ["HEAR THE ODE", "NEW TOURNAMENT", "MAIN MENU"]
 	var hit := Touch.row(440.0, 52.0, items.size(), 540.0)
 	if hit >= 0:
@@ -688,12 +694,16 @@ func _draw_champion() -> void:
 		_draw_beast_champion(def, _look(e["id"], e["costume"]))
 	else:
 		var look := Looks.dress(e["id"], e["costume"])
+		if reward != null:
+			look = reward.look(look)
 		var s: float = look.get("scale", 1.0) * 1.45
 		var xf := Transform2D(0.0, Vector2(s, s), 0.0, Vector2(320, 640))
 		Rig.draw_shadow(self, xf.origin, 0.0, s)
 		var pose: Dictionary = Poses.pose(def.get("win", "win")).duplicate()
 		pose["hip"] = pose["hip"] + Vector2(0, sin(time * 3.0) * 2.0)
-		Rig.draw(self, xf, look, pose, {"time": time})
+		Rig.draw(self, xf, look, pose, reward.opts(time) if reward != null else {"time": time})
+	if reward != null:
+		reward.draw(self, Rect2(560, 584, 620, 106))
 	UI.text(self, Vector2(560, 180), "CHAMPION!", 110, UI.GOLD)
 	UI.text(self, Vector2(560, 250), String(e["name"]).to_upper(), 54, UI.CREAM)
 	UI.text(self, Vector2(560, 290), "%s  -  %s" % [String(def["name"]).to_upper(), String(def["title"]).to_upper()], 26, Color("9ad0ff"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)

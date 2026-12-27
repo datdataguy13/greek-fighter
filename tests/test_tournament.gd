@@ -36,6 +36,10 @@ func _plan() -> void:
 		game.goto("tour_select")
 		return true)
 	_do([], "nobody has joined at first", func() -> bool: return _st() == ["out", "out", "out", "out"])
+	_do([], "secret guests are nowhere to be seen without their code", func() -> bool:
+		var offered: Array = game.screen.defs.map(func(d: Dictionary) -> String: return d["id"]) + TournamentScreen.choice_list()
+		var hidden: Array = Progress.SECRET.filter(func(id: String) -> bool: return id in TournamentScreen.choice_list())
+		return hidden.is_empty() and not Guests.IDS.any(func(id: String) -> bool: return id in offered))
 	_do(["p1_ok", "p3_ok"], "controllers 1 and 3 join as players 1 and 3", func() -> bool: return _st() == ["pick", "out", "pick", "out"])
 	_do(["p1_right"], "each moves only their own cursor", func() -> bool: return game.screen.cur[0] == 1 and game.screen.cur[2] == game.screen.cols)
 	_do([], "", func() -> bool:

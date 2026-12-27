@@ -14,6 +14,7 @@ var lines: Array = []       # wrapped: one PackedStringArray per sentence
 var total := 0
 var stage_id := "olympus"
 var done := false
+var reward: Reward   # an outfit this journey earned, put on at THE END
 
 # The Pi build paints the arena and the page once, onto Layers, and repaints
 # the fighter every other frame (see VersusScreen).
@@ -31,6 +32,7 @@ func _ready() -> void:
 		title = d["ending_title"]
 		stage_id = st["ladder"][Story.FIGHTS - 1]["stage"]
 		Music.play("ending")
+		reward = Reward.claim(me)
 	else:
 		title = "The Journey of " + def["name"]
 		stage_id = d["home"][0]
@@ -53,7 +55,9 @@ func _physics_process(delta: float) -> void:
 	t += 1
 	if Touch.tapped():
 		Touch.pick()
-	if t > 20 and Controls.confirm():
+	if done and reward != null:
+		reward.step()
+	if t > 20 and Controls.confirm() and not (done and reward != null and not reward.seen()):
 		if t * 1.5 < total:
 			t = total  # first press shows the whole page
 		elif kind == "intro":
@@ -100,13 +104,13 @@ func _look() -> Dictionary:
 
 
 func _paint_hero(ci: CanvasItem, xf: Transform2D) -> void:
-	var look := _look()
+	var look := reward.look(_look()) if reward != null else _look()
 	var pose := Poses.idle(time)
 	if kind == "ending":
 		pose = Poses.pose(Roster.get_def(me).get("win", "win")).duplicate()
 		pose["hip"] = pose["hip"] + Vector2(0, sin(time * 3.0) * 2.0)
 	Rig.draw_shadow(ci, xf.origin, 0.0, absf(xf.x.x))
-	Rig.draw(ci, xf, look, pose, {"time": time})
+	Rig.draw(ci, xf, look, pose, reward.opts(time) if reward != null and done else {"time": time})
 
 
 func _draw() -> void:
@@ -124,6 +128,10 @@ func _draw() -> void:
 		var note := "A FLAWLESS JOURNEY: NO CONTINUES!" if c == 0 else "CONTINUES USED:  %d" % c
 		if not st.get("replay", false):
 			UI.text(self, Vector2(470, 400), note, 30, Color("9ad0ff"), HORIZONTAL_ALIGNMENT_CENTER, 760)
+		if reward != null and reward.t >= Reward.CHANGE:
+			reward.draw(self, Rect2(540, 450, 620, 106))
+			UI.centered(self, 690, "%s = CONTINUE" % Controls.ok_label(), 22, Color("9aa4c0"))
+			return
 		UI.text(self, Vector2(470, 470), "THANK YOU FOR PLAYING", 34, UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 760)
 		UI.text(self, Vector2(470, 520), "Every fighter has a journey of their own.", 24, Color("c8d0e8"), HORIZONTAL_ALIGNMENT_CENTER, 760, 3)
 		UI.centered(self, 690, "%s = MAIN MENU" % Controls.ok_label(), 22, Color("9aa4c0"))

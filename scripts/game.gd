@@ -108,6 +108,7 @@ func goto(name: String) -> void:
 		"hall":
 			screen = HallScreen.new()
 		_:
+			Progress.announce_outfit()
 			screen = TitleScreen.new()
 	screen.set("game", self)
 	add_child(screen)
