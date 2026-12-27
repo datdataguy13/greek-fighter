@@ -472,6 +472,33 @@ const DATA := {
 			"Rhea still sends him a rock in a blanket every birthday. He still falls for it."],
 
 	},
+	"perseus": {
+		"home": ["argo", "acropolis"],
+		"taunts": ["Four gods lent me their best gear. What did you bring?",
+			"Stand still and look surprised. It makes for a better statue."],
+		"tip": "His mirror sends your projectiles straight back. Get close and throw him while he hides behind it.",
+		"intro": ["Perseus set out to slay a monster with nothing but a sword and a great deal of nerve.",
+			"The gods felt sorry for him. They lent him a shield, some sandals and a cap that turns you invisible.",
+			"That was years ago. The gods would like their things back."],
+		"rival": "medusa",
+		"rival_talk": [
+			"You. The boy with the mirror. I've had to move house because of you.",
+			"I only came to say sorry. Backwards. With my eyes shut.",
+			"Then why have you brought the sword?",
+			"...Habit."],
+		"boss": "hades",
+		"boss_talk": [
+			"One cap. Black. Makes the wearer invisible. It is VERY overdue.",
+			"I looked for it everywhere, but it's invisible.",
+			"It is on your BELT, Perseus.",
+			"Then come and get it."],
+		"boss_after": "Keep the cap. I'll put it on your bill. You'll be down here one day.",
+		"ending_title": "Finders Keepers",
+		"ending": ["Hades went home without his cap. Mostly because he couldn't find it.",
+			"Perseus gave the shield back to Athena, polished. He gave Hermes one sandal.",
+			"He sailed home to Andromeda, who asked if the monsters were gone. He said they were very nice, actually.",
+			"The gods put him up in the stars, where they can keep an eye on him. He has not returned the other sandal."],
+	},
 }
 
 

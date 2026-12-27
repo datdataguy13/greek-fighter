@@ -16,6 +16,7 @@ const INTRO_FRAMES := 110
 const KO_FRAMES := 200
 const WINS_NEEDED := 2
 const SUPER_FREEZE := 42
+const MIRROR_METER := 10.0  # super meter earned by each reflection
 # A drawn round counts for both fighters, unless that would end the match:
 # a draw never decides a match, so instead nobody scores and they go again.
 # After this many rounds a deciding draw does count (no endless matches).
@@ -334,6 +335,13 @@ func _strikes() -> void:
 	for hit in landed:
 		var att: FighterSim = hit[0]
 		var def: FighterSim = hit[1]
+		# A mirror turns a petrifying gaze back on whoever cast it.
+		if hit[2].get("petrify", false) and not hit[2]["super"] and def.reflects(hit[3]):
+			att.strike_landed()
+			def.gain(MIRROR_METER)
+			emit("reflect", def)
+			att.receive(def, hit[2], true, def.facing)
+			continue
 		if def.receive(att, hit[2], false, hit[3]) > 0 and att.st == FighterSim.St.ATTACK and att.move == hit[2]:
 			att.strike_landed()
 
@@ -365,6 +373,21 @@ func proj_box(p: Dictionary) -> Rect2:
 	return Rect2(p["x"] - p["w"] * 0.5, p["y"] - p["h"] * 0.5, p["w"], p["h"])
 
 
+# A projectile bounces off `by`'s mirror: it's theirs now, a little faster.
+func _reflect(p: Dictionary, by: FighterSim) -> void:
+	f[p["owner"]].proj_live -= 1
+	by.proj_live += 1
+	p["owner"] = by.idx
+	p["vx"] *= -1.15
+	p["dir"] = by.facing
+	p["vy"] = p["m"]["vy"] if p["g"] > 0.0 else p["vy"]
+	p["life"] = p["m"]["life"]
+	p["hits"] = p["m"]["hits"]
+	p["gap"] = 0
+	by.gain(MIRROR_METER)
+	emit("reflect", by, {"kind": p["kind"]})
+
+
 func _projectiles() -> void:
 	for p in projs:
 		if p["delay"] > 0:
@@ -384,6 +407,10 @@ func _projectiles() -> void:
 		if p["x"] < -120.0 or p["x"] > STAGE_W + 120.0:
 			p["life"] = 0
 		var target := f[1 - p["owner"]]
+		if p["life"] > 0 and p["vx"] != 0.0 and not p["m"]["super"] and target.reflects(p["vx"]) \
+				and proj_box(p).intersects(target.hurtbox().grow(45.0)):
+			_reflect(p, target)
+			continue
 		if p["life"] > 0 and p["gap"] == 0 and target.hittable(true) and proj_box(p).intersects(target.hurtbox()):
 			if target.receive(f[p["owner"]], p["m"], true, p["dir"]) > 0:
 				p["hits"] -= 1

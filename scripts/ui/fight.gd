@@ -577,6 +577,15 @@ func _handle_events() -> void:
 			"teleport":
 				_add_fx("ring", e["x"], -140.0, 16, {"col": Color("b86af0")})
 				Sfx.play("proj", -8.0, 0.6)
+			"reflect":
+				_add_fx("block", e["x"] + sim.f[who].facing * 80.0, -190.0, 16, {"size": 1.5})
+				_add_fx("word", e["x"] + sim.f[who].facing * 60.0, -330.0, 40, {"word": "RETURN TO SENDER!", "size": 0.6, "col": Color("a8e4ff"), "rot": 0.0})
+				shake = maxf(shake, 6.0)
+				Sfx.play("metal", -5.0, 1.3)
+				Sfx.play("chime", -8.0, 1.3)
+			"glare":
+				_add_fx("glare", e["x"] + sim.f[who].facing * 105.0 * sim.f[who].sz, -205.0 * sim.f[who].sz, 26, {"dir": sim.f[who].facing})
+				Sfx.play("grind", -5.0)
 			"splash", "clash":
 				_add_fx("ring", e["x"], e["y"], 14, {"col": Color("fff2a8"), "size": 0.7})
 				if e["t"] == "splash" and SPLASH_SFX.has(e.get("kind", "")):

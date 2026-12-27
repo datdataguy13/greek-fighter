@@ -587,6 +587,13 @@ static func effect(target: Variant, e: Dictionary) -> void:
 			for i in 6:
 				var d := Vector2.RIGHT.rotated(i * TAU / 6.0 + e["rot"])
 				ci.draw_line(d * (24.0 + u * 30.0), d * (40.0 + u * 50.0), Color(1, 1, 1, a2), 4.0, UI.AA)
+		"glare":
+			# Light pouring out of the Gorgon's eyes.
+			ci.draw_set_transform(pos, 0.0, Vector2(e["dir"], 1.0))
+			var fade := 1.0 - u
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(0, -8), Vector2(660, -90), Vector2(660, 130), Vector2(0, 10)]), Color(1.0, 0.92, 0.35, 0.38 * fade))
+			for i in 5:
+				ci.draw_line(Vector2(20, 0), Vector2(640, -70.0 + i * 45.0), Color(0.85, 1.0, 0.7, 0.75 * fade), 5.0 * fade + 1.0, UI.AA)
 		"dust":
 			ci.draw_set_transform(pos, 0.0, Vector2.ONE)
 			for i in 4:

@@ -250,6 +250,9 @@ func _unlocks(stages: Array) -> void:
 	_expect(Progress.fighter_unlocked("persephone") and Progress.costume_unlocked("zeus", Progress.GILDED)
 		and not Progress.costume_unlocked("hades", Progress.GILDED), "finishing a journey unlocks Persephone and that fighter's gold outfit")
 	_expect(Progress.news.size() == 2, "...and both are announced")
+	_expect(not Progress.fighter_unlocked("perseus"), "Perseus stays locked until Medusa's journey is done")
+	Progress.record_story("medusa")
+	_expect(Progress.fighter_unlocked("perseus"), "finishing Medusa's journey unlocks Perseus")
 	Progress.record_champion("hades")
 	_expect(Progress.costume_unlocked("hades", Progress.MARBLE), "winning a tournament carves that fighter in marble")
 	var opens := true

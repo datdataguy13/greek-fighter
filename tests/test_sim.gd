@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_specials_and_motions()
 	_throws()
 	_projectiles()
+	_perseus()
 	_rounds()
 	_roster_sanity()
 	_guests()
@@ -247,6 +248,45 @@ func _specials_and_motions() -> void:
 	s.f[0].y = -200.0
 	_play(s, [[Inp.S, 1], [0, 8]])
 	_expect(s.f[0].move_key == "sa" and s.f[0].vy > 0.0, "Hermes dives with Special in the air")
+
+
+func _perseus() -> void:
+	# Player 2's special reaches a raised mirror and comes straight back.
+	var s := _sim("perseus", "poseidon", 500.0)
+	_run(s, 1, 0, Inp.S)
+	var bounced := false
+	for i in 120:
+		var near: bool = s.projs.size() > 0 and s.projs[0]["owner"] == 1 and s.projs[0]["x"] - s.f[0].x < 170.0
+		s.step(Inp.S if near and s.f[0].st == St.IDLE else 0, 0)
+		bounced = bounced or s.events.any(func(e: Dictionary) -> bool: return e["t"] == "reflect")
+	_expect(bounced and s.f[0].hp == s.f[0].max_hp and s.f[1].hp < s.f[1].max_hp, "Perseus' mirror sends a projectile back to its owner")
+	_expect(s.f[0].proj_live == 0 and s.f[1].proj_live == 0, "a returned projectile leaves nobody stuck waiting for it")
+
+	s = _sim("perseus", "poseidon", 500.0)
+	_play(s, [[0, 40]], 0)
+	_run(s, 1, 0, Inp.S)
+	_run(s, 120)
+	_expect(s.f[0].hp < s.f[0].max_hp, "without the mirror up it hits him as usual")
+
+	s = _sim("perseus", "medusa", 300.0)
+	_run(s, 1, 0, Inp.S)
+	_run(s, 6)
+	_run(s, 1, Inp.S)
+	_run(s, 12)
+	_expect(s.f[1].petrified and s.f[0].hp == s.f[0].max_hp, "Medusa's gaze in the mirror petrifies Medusa")
+
+	s = _sim("perseus", "jason", 90.0)
+	_play(s, [[Inp.S, 1], [0, 1]])
+	_run(s, 1, 0, L | Inp.H)
+	_run(s, 3)
+	_expect(s.f[0].st == St.GRABBED, "the mirror doesn't stop a throw")
+
+	s = _sim("perseus", "zeus", 500.0)
+	s.f[0].meter = 100.0
+	_play(s, [[L, 2], [0, 1], [D, 2], [D | Inp.K, 1], [0, 1]])
+	_expect(s.f[0].move_key == "super", "back, down + Kick is Perseus' super")
+	_run(s, FightSim.SUPER_FREEZE + 60)
+	_expect(s.f[1].petrified and s.f[0].st == St.IDLE, "the Gorgon's Head petrifies long enough for a follow-up")
 
 
 func _throws() -> void:

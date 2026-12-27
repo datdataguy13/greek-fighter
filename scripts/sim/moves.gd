@@ -26,8 +26,11 @@ extends RefCounted
 #   proj   {...}                 projectile spawned on the last startup frame
 #   teleport {frame, mode, dist} "behind" the opponent or "dx" forward
 #   grab   {range, dmg}          command grab attempted after startup
+#   reflect  [from, to]          sends projectiles from the front back during these frames,
+#                                and a petrifying gaze (never supers or delayed strikes)
+#   glare                        a flash of light as the move strikes (looks only)
 #   weapon                       weapon to show while the move plays
-#   ai                           hint for the CPU: zone, rush, aa, close, esc, grab
+#   ai                           hint for the CPU: zone, rush, aa, close, esc, grab, reflect
 
 const DEFAULTS := {
 	"name": "", "anim": "jab", "startup": 5, "active": 3, "recovery": 10,

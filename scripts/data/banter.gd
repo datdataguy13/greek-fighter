@@ -186,6 +186,16 @@ const LINES := {
 		"perfect": "Untouched. As it was in the beginning.",
 		"comeback": "I have waited eons. A little pain is nothing.",
 	},
+	"perseus": {
+		"intro": ["Shield from Athena, sandals from Hermes, confidence from me.",
+			"Don't look in the bag. Seriously. Do NOT look in the bag.",
+			"I once saved a princess from a sea monster. You're smaller."],
+		"win": ["Another one for the statue collection.",
+			"Never fight a hero with a full bag."],
+		"super": "Eyes on THIS!",
+		"perfect": "Not a smudge on the shield.",
+		"comeback": "Always read the instructions on borrowed gear.",
+	},
 }
 
 const PAIRS := [
@@ -245,6 +255,19 @@ const PAIRS := [
 		"Atlas sends his regards. He's still holding it, by the way."]],
 	["persephone", "kronos", ["Grandfather. You're looking... ancient.",
 		"Respect your elders, girl. I've eaten better than you."]],
+	["medusa", "perseus", ["Is that supposed to be MY head in your bag?",
+		"It's a replica. The gift shop had a sale.",
+		"My nose is NOT that big."]],
+	["hermes", "perseus", ["Those are my spare sandals. You said ONE weekend.",
+		"Define 'weekend'."]],
+	["hades", "perseus", ["My cap. Hand it over.",
+		"What cap? I don't see a cap. Nobody does."]],
+	["athena", "perseus", ["You've scratched my shield, Perseus.",
+		"That's not a scratch, my lady. That's history."]],
+	["zeus", "perseus", ["That's my boy! Which one are you again?",
+		"Perseus, Father. The shower of gold?"]],
+	["perseus", "heracles", ["Great-grandson! Look how big you got!",
+		"Everyone says that. Mostly while running."]],
 ]
 
 const WIN_VS := {
@@ -284,6 +307,10 @@ const WIN_VS := {
 	"zeus>kronos": "Back to Tartarus, Father. I'll write. I won't.",
 	"kronos>zeus": "Finally. Time to finish my meal.",
 	"kronos>persephone": "Plant all the flowers you like. Winter comes for everything.",
+	"perseus>medusa": "I never even looked. Rude of me, really.",
+	"medusa>perseus": "You looked. They always look.",
+	"hades>perseus": "I'll take that cap now. And the late fee.",
+	"hermes>perseus": "Sandals. Now. And they'd better not smell.",
 }
 
 const MIRROR := [

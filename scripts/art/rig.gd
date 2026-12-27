@@ -711,6 +711,11 @@ static func _shield(j: Dictionary, look: Dictionary) -> void:
 			_dot(Vector2(-4, 0), 2.2, Color("ffe14a"))
 			_dot(Vector2(4, 0), 2.2, Color("ffe14a"))
 			_stroke(Vector2(-4, 7), Vector2(4, 7), INK, 1.8)
+		"mirror":
+			# Polished until it shines: bright glints sliding across the face.
+			_dot(Vector2(-3, -3), 19.0, face.lightened(0.35))
+			_stroke(Vector2(-15, 7), Vector2(7, -15), Color.WHITE, 5.0)
+			_stroke(Vector2(-6, 14), Vector2(14, -6), Color(1, 1, 1, 0.8), 2.6)
 		"lambda":
 			_line(PackedVector2Array([Vector2(-12, 14), Vector2(0, -15), Vector2(12, 14)]), metal.lightened(0.3), 5.0)
 	_ci.draw_set_transform_matrix(_base)
@@ -1022,6 +1027,29 @@ static func _weapon(j: Dictionary, look: Dictionary, pose: Dictionary, t: float)
 			_line(_pts([10, 0, 44, -2, 80, -4]), metal.darkened(0.3), 1.8)
 			_poly(_pts([0, -12, 5, -12, 5, 12, 0, 12]), look.get("trim", Color("3a3038")), 2.0)
 			_seg(Vector2(-13, 0), Vector2(0, 0), 3.4, Color("2a2026"))
+		"harpe":
+			# A short sword with a hook growing from the back of the blade.
+			_poly(_pts([40, -5, 48, -14, 50, -27, 42, -38, 58, -32, 66, -18, 62, -4]), metal, 2.4)
+			_poly(_pts([4, -5.5, 34, -6.5, 66, -5, 86, 0, 66, 6, 34, 6.5, 4, 5.5]), metal, 2.4)
+			_stroke(Vector2(8, 0), Vector2(74, 0), metal.darkened(0.22), 1.6)
+			_poly(_pts([0, -11, 5, -11, 5, 11, 0, 11]), look.get("trim", Color("e2b93b")), 2.0)
+			_seg(Vector2(-12, 0), Vector2(0, 0), 3.2, wood.darkened(0.3))
+		"gorgonhead":
+			# Held up by the snakes. Cartoon: cross, not gory.
+			for k in 7:
+				var a := deg_to_rad(-170.0 + k * 27.0)
+				var root := Vector2(8, 22) + Vector2(cos(a), sin(a)) * 14.0
+				var tip := Vector2(8, 22) + Vector2(cos(a + sin(t * 9.0 + k) * 0.2), sin(a)) * 33.0
+				_seg(root, tip, 4.2 + 1.5, INK)
+				_seg(root, tip, 3.4, Color("3f8a4f"))
+				_dot(tip, 4.6, Color("5aa868"))
+			_ball(Vector2(8, 24), 19.0, Color("9fc7a0"))
+			for ex in [3.0, 17.0]:
+				_dot(Vector2(ex, 21), 5.0, Color("ffe14a"))
+				_dot(Vector2(ex + 1.0, 21), 1.9, INK)
+			_stroke(Vector2(-3, 13), Vector2(7, 17), INK, 2.4)
+			_stroke(Vector2(23, 13), Vector2(14, 17), INK, 2.4)
+			_stroke(Vector2(4, 34), Vector2(17, 34), INK, 2.4)
 		"stick":
 			_seg(Vector2(-34, 0), Vector2(104, 0), 3.4 + 1.5, INK)
 			_seg(Vector2(-34, 0), Vector2(104, 0), 2.8, metal)

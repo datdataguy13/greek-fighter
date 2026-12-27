@@ -7,12 +7,13 @@ extends RefCounted
 # Unlocks:
 #   persephone          finish Story Mode with any fighter
 #   kronos              finish the twelve Labours, then beat the Titan (labour 13)
+#   perseus             finish Story Mode as Medusa
 #   gilded costume      finish Story Mode as that fighter
 #   marble costume      win a Tournament as that fighter
 # GF_UNLOCK_ALL=1 unlocks everything for a session, without saving it.
 
 const PATH := "user://progress.cfg"
-const SECRET := ["persephone", "kronos"]
+const SECRET := ["persephone", "kronos", "perseus"]
 const GILDED := 3   # costume numbers, after the three of Looks.COSTUMES
 const MARBLE := 4
 const MAX_CHRONICLES := 12
@@ -95,6 +96,8 @@ static func fighter_unlocked(id: String) -> bool:
 			return not d()["story"].is_empty()
 		"kronos":
 			return d()["titan"]
+		"perseus":
+			return d()["story"].get("medusa", 0) > 0
 	return false
 
 
@@ -104,6 +107,8 @@ static func unlock_hint(id: String) -> String:
 			return "Finish Story Mode with any fighter"
 		"kronos":
 			return "Finish the Labours of Heracles, then defeat the Titan"
+		"perseus":
+			return "Finish Story Mode as Medusa"
 	return ""
 
 
@@ -153,12 +158,15 @@ static func record_fight() -> void:
 
 static func record_story(id: String) -> void:
 	var had_persephone := fighter_unlocked("persephone")
+	var had_perseus := fighter_unlocked("perseus")
 	var first: bool = d()["story"].get(id, 0) == 0
 	d()["story"][id] = d()["story"].get(id, 0) + 1
 	if first:
 		news.append("NEW OUTFIT:  %s  -  OLYMPIAN GOLD" % Roster.get_def(id)["name"].to_upper())
 	if not had_persephone and fighter_unlocked("persephone"):
 		news.append("NEW FIGHTER:  PERSEPHONE, QUEEN OF THE UNDERWORLD")
+	if not had_perseus and fighter_unlocked("perseus"):
+		news.append("NEW FIGHTER:  PERSEUS, SLAYER OF THE GORGON")
 	save()
 
 

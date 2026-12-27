@@ -13,6 +13,7 @@ const EPITHETS := {
 	"jason": "golden-fleeced Jason", "atalanta": "fleet-footed Atalanta", "heracles": "lion-cloaked Heracles",
 	"hippolyta": "war-belted Hippolyta", "medusa": "snake-haired Medusa", "medea": "spell-weaving Medea",
 	"persephone": "flower-crowned Persephone", "kronos": "Kronos of the crooked counsel",
+	"perseus": "mirror-bearing Perseus",
 }
 const PLACES := {
 	"olympus": "upon the snowy peak of Olympus", "troy": "beneath the high walls of Troy",

@@ -88,7 +88,7 @@ every move, e.g. "D, DF, F + PUNCH (SQUARE)", following any changes you made.
 | Ares      | down, fwd + Heavy      | Hippolyta | down, back + Heavy      |
 | Artemis   | fwd, back + Special    | Medusa    | back, down + Special    |
 | Hermes    | down, fwd + Kick       | Medea     | fwd, down + Special     |
-| Achilles  | down, down + Heavy     |           |                         |
+| Achilles  | down, down + Heavy     | Perseus   | back, down + Kick       |
 
 Enter the two directions quickly (within about a third of a second); "down,
 down" needs the stick back to neutral in between.
@@ -159,7 +159,8 @@ before it hits, so you can jump, crouch or block. A fighter knocked hard into
 the edge of the screen **wall splats** and takes extra damage.
 
 **Unlocks** are saved between runs: Persephone joins after you finish any
-story, and Kronos after you beat him in the thirteenth labour. Finishing a
+story, Kronos after you beat him in the thirteenth labour, and Perseus after
+you finish Medusa's story. Finishing a
 story with a fighter earns their Olympian Gold costume; winning a tournament
 with them earns their Marble Statue.
 
@@ -184,8 +185,8 @@ hazards and the controls page (all remembered between runs).
 ## Fighters
 
 Zeus, Poseidon, Hades, Athena, Ares, Artemis, Hermes, Achilles, Odysseus,
-Jason, Atalanta, Heracles, Hippolyta, Medusa, Medea, and two to unlock:
-Persephone and Kronos.
+Jason, Atalanta, Heracles, Hippolyta, Medusa, Medea, and three to unlock:
+Persephone, Kronos and Perseus.
 
 ## Arenas
 

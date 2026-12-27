@@ -511,6 +511,8 @@ func _attack() -> void:
 			y = -0.5
 	if m.has("proj") and t == su:
 		sim.spawn(self, m)
+	if m.has("glare") and t == su:
+		sim.emit("glare", self)
 	if m.has("teleport") and t == m["teleport"]["frame"]:
 		_teleport(m["teleport"])
 	if m.has("grab") and t == su + 1 and can_throw(m["grab"]["range"]):
@@ -657,6 +659,14 @@ func hittable(by_projectile: bool) -> bool:
 		if by_projectile and move.has("pinv") and t >= move["pinv"][0] and t <= move["pinv"][1]:
 			return false
 	return true
+
+
+# Holding up a mirror (Perseus): is it raised towards something coming from `dir_x`
+# (+1 travelling right, -1 left)?
+func reflects(dir_x: float) -> bool:
+	if st != St.ATTACK or not move.has("reflect") or dir_x * facing >= 0.0:
+		return false
+	return t >= move["reflect"][0] and t <= move["reflect"][1]
 
 
 func can_block(level: String) -> bool:
