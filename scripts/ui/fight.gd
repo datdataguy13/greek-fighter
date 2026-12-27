@@ -78,6 +78,7 @@ var voice_cool := [0, 0]
 var mode := "2p"
 var training := false
 var trainer: Training
+var strip: Array = []    # its on-screen move list: [name, command, colour]
 var labour := false
 var tour := false
 var pause_items: Array = PAUSE_ITEMS.duplicate()
@@ -943,6 +944,8 @@ func _draw() -> void:
 	_draw_hud()
 	if training:
 		trainer.draw(self, sim, cam_x - off.x, FLOOR + off.y)
+		if trainer.moves and not paused:
+			_draw_moves_strip()
 	if talk_i < talk.size():
 		UI.centered(self, 700, "%s: SKIP" % Controls.ok_label(), 20, Color("9aa4c0"))
 	else:
@@ -1162,6 +1165,36 @@ func _draw_menu_items(items: Array, y: float, gap := 50.0) -> void:
 			UI.GOLD if sel else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, UI.W)
 
 
+# Training: player 1's moves and how to do each, between the two super meters.
+# The one being done lights up.
+func _draw_moves_strip() -> void:
+	if strip.is_empty() or Engine.get_physics_frames() % 60 == 0:   # (a controller may have come or gone)
+		var btn := _button_names(0)
+		var d: Dictionary = sim.f[0].def
+		strip = []
+		for r in [["sn", "SPECIAL"], ["sf", "FWD + SPECIAL"], ["sd", "DOWN + SPECIAL"], ["sa", "IN THE AIR: SPECIAL"]]:
+			if d["specials"].has(r[0]):
+				strip.append([d["specials"][r[0]]["name"], _with_buttons(r[1], btn), UI.GOLD])
+		strip.append(["Throw", _with_buttons("UP CLOSE: FWD + HEAVY", btn), Color("7fd8ff")])
+		strip.append([d["super"]["name"], _with_buttons(d["super_cmd"]["label"], btn), Color("ff9a2e")])
+	var box := Rect2(352, 626, 576, 90)
+	draw_rect(box, Color(0.05, 0.04, 0.1, 0.8))
+	draw_rect(box, UI.INK, false, 3.0)
+	var me := sim.f[0]
+	var doing: String = me.move["name"] if me.st == FighterSim.St.ATTACK else ""
+	var w := box.size.x / 3.0
+	for k in strip.size():
+		var at := box.position + Vector2(k % 3 * w, 21 + k / 3 * 43)
+		var row: Array = strip[k]
+		if row[0] == doing:
+			draw_rect(Rect2(at + Vector2(3, -18), Vector2(w - 6, 41)), Color(row[2], 0.35))
+		for line in [[row[0].to_upper(), 20, 0.0, row[2]], [row[1].to_upper(), 17, 18.0, UI.CREAM]]:
+			var size: int = line[1]
+			while size > 11 and UI.width(line[0], size) > w - 14.0:
+				size -= 1
+			UI.text(self, at + Vector2(0, line[2]), line[0], size, line[3], HORIZONTAL_ALIGNMENT_CENTER, w, 2)
+
+
 func _draw_training_menu() -> void:
 	# Player 1's moves on the left, the options on the right.
 	UI.centered(self, 92, "TRAINING", 80, UI.GOLD)
@@ -1169,7 +1202,7 @@ func _draw_training_menu() -> void:
 	for i in Training.ITEMS.size():
 		var on := i == menu_sel
 		var text := trainer.label(i)
-		UI.text(self, Vector2(620, 180 + i * 44.0), ("> %s <" % text) if on and not text.contains("<") else text,
+		UI.text(self, Vector2(620, 174 + i * 42.0), ("> %s <" % text) if on and not text.contains("<") else text,
 			40 if on else 32, UI.GOLD if on else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 620)
 	UI.centered(self, 640, "THE DUMMY'S HEALTH REFILLS AFTER EACH COMBO.  HITBOXES: BLUE = BODY, RED = ATTACK, ORANGE = PROJECTILE.", 18, Color("9aa4c0"))
 	UI.centered(self, 690, "UP / DOWN: CHOOSE     LEFT / RIGHT: CHANGE     %s: SELECT     %s: RESUME" % [Controls.ok_label(), Controls.back_label()], 18, Color("9aa4c0"))

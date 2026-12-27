@@ -141,7 +141,7 @@ down" needs the stick back to neutral in between.
   and 4 (a missing one falls back to the side's controller). With more than
   4 players, controllers 1 and 2 are passed around; the bracket says who
   uses which before each fight.
-- **Training:** fight a dummy that stands, crouches, jumps, blocks or plays as
+- **Training:** your moves stay on screen while you fight a dummy that stands, crouches, jumps, blocks or plays as
   the CPU. Health and meter refill, and the screen shows hitboxes, your recent
   inputs and the frame advantage of each move. Pause for the dummy settings.
 - **Hall of Heroes:** what you've unlocked and how to unlock the rest, story
