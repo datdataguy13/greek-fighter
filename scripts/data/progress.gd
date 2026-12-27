@@ -7,7 +7,9 @@ extends RefCounted
 # Unlocks:
 #   persephone          finish Story Mode with any fighter
 #   kronos              finish the twelve Labours, then beat the Titan (labour 13)
-#   perseus             finish Story Mode as Medusa
+#   perseus             finish Story Mode as Medusa, then beat Perseus when he enters
+#                       the arena (after that, any 1 PLAYER VS CPU win as Medusa
+#                       brings him back, so a lost chance costs no second journey)
 #   hera                beat a CPU Zeus in 1 PLAYER VS CPU, then beat Hera when she
 #                       enters the arena (any level; FightScreen runs the challenge)
 #   gilded costume      finish Story Mode as that fighter
@@ -25,6 +27,7 @@ const DEFAULTS := {
 	"labours": [],      # labour indices completed, by anyone
 	"titan": false,     # labour 13 won
 	"hera": false,      # beaten when she came to avenge Zeus
+	"perseus": false,   # beaten when he came for Medusa
 	"champions": {},    # fighter id -> tournaments won by a human with them
 	"guests": [],       # secret guests invited with a code (Guests, Cheats)
 	"fights": 0,
@@ -100,7 +103,7 @@ static func fighter_unlocked(id: String) -> bool:
 		"kronos":
 			return d()["titan"]
 		"perseus":
-			return d()["story"].get("medusa", 0) > 0
+			return d()["perseus"]
 		"hera":
 			return d()["hera"]
 	return false
@@ -113,7 +116,9 @@ static func unlock_hint(id: String) -> String:
 		"kronos":
 			return "Finish the Labours of Heracles, then defeat the Titan"
 		"perseus":
-			return "Finish Story Mode as Medusa"
+			if d()["story"].get("medusa", 0) > 0:
+				return "He is looking for Medusa. Win a 1 Player vs CPU fight as her"
+			return "Finish Story Mode as Medusa, then face who comes next"
 		"hera":
 			return "Beat Zeus in 1 Player vs CPU, then face who comes next"
 	return ""
@@ -163,30 +168,35 @@ static func record_fight() -> void:
 	save()
 
 
-# Who storms in after a 1 player vs CPU win against `beaten` ("" = nobody):
-# beating up Zeus gets his wife's attention, until she's been beaten too.
-static func challenger(beaten: String) -> String:
-	return "hera" if beaten == "zeus" and not fighter_unlocked("hera") else ""
+# Who storms in after `me` beats a CPU `beaten` ("" = nobody). `finale`: that
+# was the last fight of a journey. Beating up Zeus gets his wife's attention,
+# and Perseus comes for a Medusa who has finished her journey, each until
+# they've been beaten too.
+static func challenger(me: String, beaten: String, finale := false) -> String:
+	if not finale and beaten == "zeus" and not fighter_unlocked("hera"):
+		return "hera"
+	if me == "medusa" and (finale or d()["story"].get("medusa", 0) > 0) and not fighter_unlocked("perseus"):
+		return "perseus"
+	return ""
 
 
-static func record_hera() -> void:
-	if not d()["hera"]:
-		d()["hera"] = true
-		news.append("NEW FIGHTER:  HERA, QUEEN OF OLYMPUS")
+# A challenger ("hera" or "perseus") was beaten, and joins the fighters.
+static func record_challenger(id: String) -> void:
+	if not d()[id]:
+		d()[id] = true
+		var def := Roster.get_def(id)
+		news.append("NEW FIGHTER:  %s, %s" % [def["name"].to_upper(), def["title"].to_upper()])
 		save()
 
 
 static func record_story(id: String) -> void:
 	var had_persephone := fighter_unlocked("persephone")
-	var had_perseus := fighter_unlocked("perseus")
 	var first: bool = d()["story"].get(id, 0) == 0
 	d()["story"][id] = d()["story"].get(id, 0) + 1
 	if first:
 		news.append("NEW OUTFIT:  %s  -  OLYMPIAN GOLD" % Roster.get_def(id)["name"].to_upper())
 	if not had_persephone and fighter_unlocked("persephone"):
 		news.append("NEW FIGHTER:  PERSEPHONE, QUEEN OF THE UNDERWORLD")
-	if not had_perseus and fighter_unlocked("perseus"):
-		news.append("NEW FIGHTER:  PERSEUS, SLAYER OF THE GORGON")
 	save()
 
 

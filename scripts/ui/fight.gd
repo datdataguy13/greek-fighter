@@ -86,11 +86,13 @@ var over_note := ""       # a line under the winner's quote (labours, tournament
 var announce := {}
 var hazard_side := 0      # where a charging hazard will come in from (-1 left, 1 right)
 var feast_t := -1         # frames since Diomedes fell to his own mares (Fx.feast), or -1
-# Hera's challenge (Progress.challenger): who is about to storm in after this
-# match, and whether this match is that fight.
-const CHALLENGE_AT := 130  # frames into the result before she arrives
+# A challenge (Progress.challenger): who is about to storm in after this match,
+# and whether this match is that fight. When it follows a journey's last fight
+# (session["encore"]), the journey's ending comes after it.
+var challenge_at := 130   # frames into the result before they arrive
 var challenger := ""
 var challenged := false
+var encore := false
 var perfects := [0, 0]    # rounds won without being touched, this match
 
 # The Pi build draws the stage, the shadows (and super-move dimming) and each
@@ -117,7 +119,9 @@ func _ready() -> void:
 		Story.setup_fight(s)
 	elif labour:
 		Labours.setup_fight(s)
-	challenged = mode == "cpu" and s["ids"][1] == "hera" and not Progress.fighter_unlocked("hera")
+	challenged = mode == "cpu" and Banter.CHALLENGE.has(s["ids"][1]) and not Progress.fighter_unlocked(s["ids"][1])
+	encore = challenged and s.get("encore", false)
+	s.erase("encore")
 	stage_id = s["stage"]
 	Music.play(StageArt.song(stage_id))
 	rng.randomize()
@@ -161,7 +165,7 @@ func _ready() -> void:
 	if not story and not training and not OS.has_environment("GF_NO_TALK"):
 		talk = Banter.faceoff(sim.f[0].def["id"], sim.f[1].def["id"], rng)
 		if challenged:
-			talk = Banter.CHALLENGE_TALK.duplicate()
+			talk = Banter.CHALLENGE[s["ids"][1]]["talk"].duplicate()
 		var scripted: Array = Labours.LIST[s["labour"]["idx"]].get("talk", []) if labour else []
 		if not scripted.is_empty():
 			talk = scripted[rng.randi() % scripted.size()].duplicate()
@@ -237,12 +241,12 @@ func _step(delta: float) -> void:
 	elif sim.phase == FightSim.Phase.OVER:
 		over_t += 1
 		if challenger != "":
-			if over_t == CHALLENGE_AT:
+			if over_t == challenge_at:
 				shake = 18.0
 				Sfx.play("gong", -3.0)
 				Sfx.play("super", -4.0)
 				Sfx.play("v_yell", -4.0, Roster.get_def(challenger)["voice"])
-			if over_t > CHALLENGE_AT + 40:
+			if over_t > challenge_at + 40:
 				_menu(over_items)
 		elif over_t > 50:
 			_menu(over_items)
@@ -655,15 +659,16 @@ func _match_over(winner: int) -> void:
 	Progress.record_fight()
 	if mode == "cpu" and winner == 0:
 		if challenged:
-			Progress.record_hera()
-			over_note = "HERA IS IMPRESSED. SHE JOINS THE FIGHT!"
+			var them: String = sim.f[1].def["id"]
+			Progress.record_challenger(them)
+			over_note = Banter.CHALLENGE[them]["beaten"]
+			if encore:
+				over_items = ["SEE THE ENDING"]
 		else:
-			challenger = Progress.challenger(sim.f[1].def["id"])
-			if challenger != "":
-				over_items = ["FIGHT HERA", "NOT TODAY"]
+			_expect_challenger(Progress.challenger(sim.f[0].def["id"], sim.f[1].def["id"]))
 	elif challenged:
-		over_note = "HERA IS STILL WAITING."
-		over_items = ["TRY AGAIN", "MAIN MENU"]
+		over_note = Banter.CHALLENGE[sim.f[1].def["id"]]["waiting"]
+		over_items = ["TRY AGAIN", "SEE THE ENDING" if encore else "MAIN MENU"]
 	var s: Dictionary = game.session
 	if story and winner == 0:
 		var st: Dictionary = s["story"]
@@ -674,6 +679,9 @@ func _match_over(winner: int) -> void:
 			"hp": float(sim.f[0].hp) / sim.f[0].max_hp, "perfect": perfects[0], "tries": st["tries"]})
 		var last: bool = st["idx"] == Story.FIGHTS - 1
 		over_items = ["SEE THE ENDING" if last else "NEXT FIGHT", "MAIN MENU"]
+		if last:
+			challenge_at = 210   # the final opponent's last word needs reading first
+			_expect_challenger(Progress.challenger(st["me"], f["opp"], true))
 	elif story:
 		over_items = ["CONTINUE", "GIVE UP"]
 	elif labour:
@@ -695,6 +703,12 @@ func _match_over(winner: int) -> void:
 			over_items = ["REMATCH"]
 
 
+func _expect_challenger(id: String) -> void:
+	challenger = id
+	if id != "":
+		over_items = ["FIGHT " + Roster.get_def(id)["name"].to_upper(), "NOT TODAY"]
+
+
 func _menu(items: Array) -> void:
 	var d := Controls.menu_dir().y
 	if d != 0:
@@ -704,14 +718,26 @@ func _menu(items: Array) -> void:
 		return
 	Sfx.play("ok")
 	if challenged and items[menu_sel] in ["CHANGE FIGHTERS", "QUIT TO MENU", "MAIN MENU"]:
-		game.session["ids"] = [game.session["ids"][0], "zeus"]   # walking away: she'll be back after Zeus
+		# Walking away: a locked fighter can't stay picked, nor a journey's song wait to be sung.
+		game.session["ids"] = [game.session["ids"][0], "zeus" if game.session["ids"][1] == "hera" else "athena"]
+		if encore:
+			game.session.erase("pending_chronicle")
 	match items[menu_sel]:
-		"FIGHT HERA":
+		"FIGHT HERA", "FIGHT PERSEUS":
+			if story:
+				# The journey is won whatever happens now.
+				Story.advance(game.session)
+				_finish_story()
+				game.session["mode"] = "cpu"
+				game.session["encore"] = true
 			game.session["ids"] = [game.session["ids"][0], challenger]
 			game.session["costumes"] = [game.session["costumes"][0], 0]
 			game.goto("fight")
 		"NOT TODAY":
-			game.goto("title")
+			if story:
+				Story.advance(game.session)
+				_finish_story()
+			game.goto("ending" if story else "title")
 		"RESUME":
 			paused = false
 		"CONTROLS":
@@ -719,12 +745,15 @@ func _menu(items: Array) -> void:
 			controls.closed.connect(_close_controls)
 			add_child(controls)
 		"NEXT FIGHT", "SEE THE ENDING":
-			if Story.advance(game.session):
+			if encore:
+				game.goto("ending")
+			elif Story.advance(game.session):
 				_finish_story()
 				game.goto("ending")
 			else:
 				game.goto("versus")
 		"TRY AGAIN":
+			game.session["encore"] = encore
 			game.goto("fight")
 		"LABOURS":
 			game.goto("labours")
@@ -1220,26 +1249,26 @@ func _draw_pause() -> void:
 	UI.centered(self, 710, "%s OR START: CHOOSE     %s OR SELECT: RESUME     SELECT + START: QUIT GAME" % [Controls.ok_label(), Controls.back_label()], 18, Color("9aa4c0"))
 
 
-# HERA ENTERS THE ARENA: she fills the screen, tail and all.
+# HERA (or PERSEUS) ENTERS THE ARENA: they fill the screen, Hera tail and all.
 func _draw_challenge() -> void:
-	var t := over_t - CHALLENGE_AT
+	var t := over_t - challenge_at
 	var u := minf(1.0, t / 20.0)
 	draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.02, 0.10, 0.14, 0.92 * u))
 	UI.halftone(self, Rect2(0, 0, UI.W, UI.H), Color(0.3, 0.9, 0.8, 0.06 * u), 30.0)
 	var def := Roster.get_def(challenger)
 	var x := UI.W * 0.5 + (1.0 - u) * 700.0
-	Rig.draw(self, Transform2D(0.0, Vector2(-1.35, 1.35), 0.0, Vector2(x, 575)), def["look"], Poses.pose("win_hips"),
-		{"time": time, "tail": smoothstep(0.0, 1.0, clampf((t - 14) / 30.0, 0.0, 1.0))})
+	Rig.draw(self, Transform2D(0.0, Vector2(-1.35, 1.35), 0.0, Vector2(x, 575)), def["look"], Poses.pose(def.get("win", "win")),
+		{"time": time, "tail": smoothstep(0.0, 1.0, clampf((t - 14) / 30.0, 0.0, 1.0)) if challenger == "hera" else 0.0})
 	UI.centered(self, 92, "%s ENTERS THE ARENA!" % def["name"].to_upper(), 84, UI.GOLD)
 	if t > 25:
 		draw_rect(Rect2(0, 566, UI.W, 154), Color(0.02, 0.05, 0.08, 0.85))
-		UI.centered(self, 606, "\"%s\"" % Banter.CHALLENGE, 32, Color("ffe9a8"))
+		UI.centered(self, 606, "\"%s\"" % Banter.CHALLENGE[challenger]["arrive"], 32, Color("ffe9a8"))
 	if t > 40:
 		_draw_menu_items(over_items, 654, 42.0)
 
 
 func _draw_over() -> void:
-	if challenger != "" and over_t >= CHALLENGE_AT:
+	if challenger != "" and over_t >= challenge_at:
 		_draw_challenge()
 		return
 	var a := minf(1.0, over_t / 30.0)

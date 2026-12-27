@@ -344,11 +344,24 @@ const WIN_VS := {
 	"hermes>perseus": "Sandals. Now. And they'd better not smell.",
 }
 
-# Hera storming in after Zeus is beaten (Progress.challenger): what she says as
-# she arrives, and the face-off that follows.
-const CHALLENGE := "Nobody beats up my husband. That's MY job."
-const CHALLENGE_TALK := [[1, "So you're the one who flattened Zeus."], [0, "He started it."],
-	[1, "He always does. I always finish it."]]
+# The challengers who storm in after a win (Progress.challenger): what they say
+# as they arrive, the face-off that follows, and the note once it's over.
+const CHALLENGE := {
+	"hera": {
+		"arrive": "Nobody beats up my husband. That's MY job.",
+		"talk": [[1, "So you're the one who flattened Zeus."], [0, "He started it."],
+			[1, "He always does. I always finish it."]],
+		"beaten": "HERA IS IMPRESSED. SHE JOINS THE FIGHT!",
+		"waiting": "HERA IS STILL WAITING.",
+	},
+	"perseus": {
+		"arrive": "A happy ending? For the MONSTER? Not on my watch!",
+		"talk": [[1, "You beat Athena? But she lent me this shield!"], [0, "Then come out and give it back."],
+			[1, "I would, but I'm hiding behind it."]],
+		"beaten": "PERSEUS PUTS HIS SWORD AWAY. HE JOINS THE FIGHT!",
+		"waiting": "PERSEUS IS STILL LOOKING FOR MEDUSA.",
+	},
+}
 
 const MIRROR := [
 	["Nice outfit.", "I was about to say the same thing."],
