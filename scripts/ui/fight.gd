@@ -223,7 +223,10 @@ func _exit_tree() -> void:
 func _label(i: int) -> String:
 	if training and i == 1:
 		return "DUMMY"
-	return "CPU" if cpus[i] != null else "P%d" % (i + 1)
+	if cpus[i] != null:
+		return "CPU"
+	# In a tournament PLAYER 3 is still PLAYER 3 when they fight on the left.
+	return String(Tournament.entrant(game.session, i)["name"]).to_upper() if tour else "P%d" % (i + 1)
 
 
 # Which on-screen buttons a touchscreen needs right now (see Touch).

@@ -9,6 +9,8 @@ const CREAM := Color("fff3d6")
 const RED := Color("e23b2e")
 const BLUE := Color("3b7be2")
 const P_COL := [Color("e23b2e"), Color("3b7be2")]
+# A tournament's players, by controller (the first two match P_COL).
+const PLAYER_COL := [Color("e23b2e"), Color("3b7be2"), Color("3fae5a"), Color("a45be0")]
 const W := 1280.0
 const H := 720.0
 

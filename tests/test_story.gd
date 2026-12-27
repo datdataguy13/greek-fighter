@@ -249,7 +249,8 @@ func _unlocks(stages: Array) -> void:
 	Progress.record_story("zeus")
 	_expect(Progress.fighter_unlocked("persephone") and Progress.costume_unlocked("zeus", Progress.GILDED)
 		and not Progress.costume_unlocked("hades", Progress.GILDED), "finishing a journey unlocks Persephone and that fighter's gold outfit")
-	_expect(Progress.news.size() == 2, "...and both are announced")
+	_expect(Progress.news.size() == 1 and Progress.new_outfit == ["zeus", Progress.GILDED], "...and both are announced")
+	_expect(Reward.claim("hades") == null and Reward.claim("zeus").costume == Progress.GILDED and Reward.claim("zeus") == null, "...the outfit once, on the fighter who earned it")
 	_expect(Progress.challenger("medusa", "hades") == "" and Progress.challenger("medusa", "athena", true) == "perseus",
 		"Perseus storms in at the end of Medusa's journey, not before")
 	_expect(not Progress.fighter_unlocked("perseus"), "Perseus stays locked until Medusa's journey is done")
@@ -266,6 +267,11 @@ func _unlocks(stages: Array) -> void:
 	_expect(Progress.fighter_unlocked("hera") and Progress.challenger("jason", "zeus") == "", "beating Hera unlocks her for good, and she stops barging in")
 	Progress.record_champion("hades")
 	_expect(Progress.costume_unlocked("hades", Progress.MARBLE), "winning a tournament carves that fighter in marble")
+	_expect(Progress.new_outfit == ["hades", Progress.MARBLE], "...and shows it off")
+	Progress.announce_outfit()
+	_expect(Progress.new_outfit.is_empty() and "MARBLE" in Progress.news.back(), "...or a notice does, when nobody saw it")
+	Progress.record_champion("hades")
+	_expect(Progress.new_outfit.is_empty(), "winning again unlocks nothing new")
 	var opens := true
 	for k in 12:
 		if not Progress.labour_open(k) or (k < 11 and Progress.labour_open(k + 1)):
@@ -275,6 +281,8 @@ func _unlocks(stages: Array) -> void:
 	_expect(Progress.labour_open(Labours.TITAN) and not Progress.fighter_unlocked("kronos"), "all twelve labours wake the Titan")
 	Progress.record_labour(Labours.TITAN)
 	_expect(Progress.fighter_unlocked("kronos"), "beating the Titan unlocks Kronos")
+	Progress.record_champion(Guests.IDS[0])
+	_expect(Progress.new_outfit.is_empty(), "a guest champion isn't promised an outfit they don't have")
 	Progress.save()
 	Progress.load_data()
 	_expect(Progress.fighter_unlocked("kronos") and Progress.d()["story"].get("zeus", 0) == 1, "progress is saved and loaded back")
@@ -449,8 +457,13 @@ func _tournaments() -> void:
 	var s3 := {"tournament": t3}
 	Tournament.start_match(s3, [0, 0])
 	_expect(s3["costumes"] == [4, 2], "each entrant's chosen outfit goes into the fight")
-	_expect(Tournament.pad_for(3, 4) == 3 and Tournament.pad_for(0, 5) == -1,
+	var hu := {"cpu": false}
+	var cp := {"cpu": true}
+	_expect(Tournament.assign_pads([hu, cp, hu, hu, hu]) == [0, -1, 1, 2, 3] and Tournament.assign_pads([hu, hu, hu, hu, hu]) == [-1, -1, -1, -1, -1],
 		"up to 4 humans get their own pad; more pass the controllers")
+	var picked := [{"cpu": false, "pad": 2}, hu, cp, {"cpu": false, "pad": 0}]
+	_expect(Tournament.assign_pads(picked) == [2, 1, -1, 0] and Tournament.player_numbers(picked) == [3, 2, 0, 1],
+		"players keep the controller they picked with, and its number")
 
 
 func _chronicles() -> void:

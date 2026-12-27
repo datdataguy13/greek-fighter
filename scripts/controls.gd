@@ -53,6 +53,7 @@ const RESUME_BUTTONS := [JOY_BUTTON_BACK, JOY_BUTTON_GUIDE]
 # gamepad, ok/back are the console's usual buttons (Pads.menu_buttons); on
 # the keyboard, the player's Punch and Kick keys.
 const MENU_ACTIONS := ["start", "ok", "back"]
+const ANYONE := -2   # for the menu helpers: any of the PADS controllers
 const DPAD := {"left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT,
 	"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN}
 const PAD_AXES := {
@@ -83,7 +84,9 @@ static func setup() -> void:
 		return
 	_ready = true
 	load_keys()
-	for i in 2:
+	# Players 3 and 4 (gamepads 3 and 4) only have menus: in a fight, seat()
+	# puts their gamepads on a side.
+	for i in PADS:
 		for name in ACTIONS + MENU_ACTIONS:
 			InputMap.add_action("p%d_%s" % [i + 1, name], 0.5)
 	for device in PADS:
@@ -130,6 +133,8 @@ static func refresh_pad(device: int) -> void:
 	for side in 2:
 		if seats[side] == device:
 			_apply_pad(side)
+	if device >= 2:
+		_bind_pad(device, device)
 
 
 # Puts gamepads on the sides: `devices` [left, right]. A gamepad that isn't
@@ -202,7 +207,10 @@ static func pad_changed(device: int) -> bool:
 
 # Binds side `side`'s actions to the buttons of the gamepad seated there.
 static func _apply_pad(side: int) -> void:
-	var device: int = seats[side]
+	_bind_pad(side, seats[side])
+
+
+static func _bind_pad(side: int, device: int) -> void:
 	var binds := binds_for(device)
 	var menu := Pads.menu_buttons(pad_types[device], binds)
 	for name in ACTIONS + MENU_ACTIONS:
@@ -381,10 +389,15 @@ static func just(player: int, name: String) -> bool:
 	return Input.is_action_just_pressed("p%d_%s" % [player + 1, name])
 
 
-# Menu helpers: either player can drive menus unless a player is given.
+# Menu helpers: either player can drive menus unless a player is given
+# (or ANYONE, in a tournament).
+static func _who(player: int) -> Array:
+	return range(PADS) if player == ANYONE else ([player] if player >= 0 else [0, 1])
+
+
 static func menu_dir(player: int = -1) -> Vector2i:
 	var d := Vector2i.ZERO
-	for i in ([player] if player >= 0 else [0, 1]):
+	for i: int in _who(player):
 		d.x += int(just(i, "right")) - int(just(i, "left"))
 		d.y += int(just(i, "down")) - int(just(i, "up"))
 	return Vector2i(clampi(d.x, -1, 1), clampi(d.y, -1, 1))
@@ -393,7 +406,7 @@ static func menu_dir(player: int = -1) -> Vector2i:
 static func confirm(player: int = -1) -> bool:
 	if player <= 0 and Touch.picked():
 		return true
-	for i in ([player] if player >= 0 else [0, 1]):
+	for i: int in _who(player):
 		if just(i, "ok") or just(i, "start"):
 			return true
 	# Enter counts for player 1 (or "anyone"), as it did when it was P1's Start.
@@ -401,7 +414,7 @@ static func confirm(player: int = -1) -> bool:
 
 
 static func back(player: int = -1) -> bool:
-	for i in ([player] if player >= 0 else [0, 1]):
+	for i: int in _who(player):
 		if just(i, "back"):
 			return true
 	return false
@@ -415,6 +428,26 @@ static func ok_label() -> String:
 
 static func back_label() -> String:
 	return "BACK" if Touch.active else _menu_label(1, "KICK")
+
+
+# The pick button on `player`'s own controller, or their key without one
+# ("" when they have neither).
+static func ok_name(player: int) -> String:
+	if player == 0 and Touch.active:
+		return "OK"
+	if player in Input.get_connected_joypads():
+		var ids: Array = Pads.menu_buttons(pad_types[player], binds_for(player))[0]
+		return "PUNCH" if pad_types[player] == "arcade" or ids.is_empty() else Pads.label(pad_types[player], ids[0])
+	return key_name(keys[player]["p"]) if player < 2 else ""
+
+
+# What `player` is holding: "CONTROLLER 3", "KEYBOARD", ...
+static func device_name(player: int) -> String:
+	if player == 0 and Touch.active:
+		return "TOUCH"
+	if player in Input.get_connected_joypads():
+		return "CONTROLLER %d" % (player + 1)
+	return "KEYBOARD" if player < 2 else "NO CONTROLLER"
 
 
 static func _menu_label(which: int, keyboard: String) -> String:

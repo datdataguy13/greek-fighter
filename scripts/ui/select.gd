@@ -199,14 +199,14 @@ func _vs_cpu() -> bool:
 
 
 # The CPU's difficulty, top right, and which button changes it.
-func _draw_level() -> void:
-	var name: String = Game.LEVELS[game.session["level_idx"]][0]
-	var col: Color = [Color("8ad06a"), UI.GOLD, Color("ff6a4a")][game.session["level_idx"]]
+static func draw_level(ci: CanvasItem, idx: int, flash: float) -> void:
+	var name: String = Game.LEVELS[idx][0]
+	var col: Color = [Color("8ad06a"), UI.GOLD, Color("ff6a4a")][idx]
 	var r := Rect2(UI.W - 214, 14, 196, 58)
-	draw_rect(r, Color(0.06, 0.05, 0.1, 0.75))
-	draw_rect(r, col.lerp(Color.WHITE, level_flash * 0.6), false, 3.0 + level_flash * 3.0)
-	UI.text(self, Vector2(r.position.x, 38), "CPU: " + name, 26, col.lerp(Color.WHITE, level_flash), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 4)
-	UI.text(self, Vector2(r.position.x, 62), "SPECIAL = CHANGE" if Touch.active else "SPECIAL  %s  = CHANGE" % Controls.attack_label(0, "s"), 16, Color("c8d0e8"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
+	ci.draw_rect(r, Color(0.06, 0.05, 0.1, 0.75))
+	ci.draw_rect(r, col.lerp(Color.WHITE, flash * 0.6), false, 3.0 + flash * 3.0)
+	UI.text(ci, Vector2(r.position.x, 38), "CPU: " + name, 26, col.lerp(Color.WHITE, flash), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 4)
+	UI.text(ci, Vector2(r.position.x, 62), "SPECIAL = CHANGE" if Touch.active else "SPECIAL  %s  = CHANGE" % Controls.attack_label(0, "s"), 16, Color("c8d0e8"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
 
 
 func _free_costume(i: int, c: int, step: int) -> int:
@@ -381,7 +381,7 @@ func _draw() -> void:
 		hint = "LEFT / RIGHT = OUTFIT      %s = SELECT      %s = BACK" % [Controls.ok_label(), Controls.back_label()]
 	UI.centered(self, 712, hint, 20, Color("9aa4c0"))
 	if _vs_cpu():
-		_draw_level()
+		draw_level(self, game.session["level_idx"], level_flash)
 
 
 func _draw_stats(i: int, def: Dictionary, tx: float, yy: float, left: bool, align: HorizontalAlignment) -> void:

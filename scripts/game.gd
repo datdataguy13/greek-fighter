@@ -99,6 +99,8 @@ func goto(name: String) -> void:
 			screen.set("kind", "ending" if name == "ending" else "intro")
 		"labours":
 			screen = LaboursScreen.new()
+		"tour_select":
+			screen = TourSelectScreen.new()
 		"tournament":
 			screen = TournamentScreen.new()
 		"chronicle":
@@ -106,6 +108,7 @@ func goto(name: String) -> void:
 		"hall":
 			screen = HallScreen.new()
 		_:
+			Progress.announce_outfit()
 			screen = TitleScreen.new()
 	screen.set("game", self)
 	add_child(screen)

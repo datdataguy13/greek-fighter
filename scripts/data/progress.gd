@@ -39,6 +39,8 @@ static var data := {}
 static var _loaded := false
 # Things just unlocked, for the next screen to announce (see Game's toast).
 static var news: Array = []
+# [fighter id, costume] just earned, until a screen shows it off (Reward).
+static var new_outfit: Array = []
 
 
 static func load_data() -> void:
@@ -73,6 +75,7 @@ static func reset() -> void:
 	_loaded = true
 	data = DEFAULTS.duplicate(true)
 	news.clear()
+	new_outfit = []
 
 
 static func all_unlocked() -> bool:
@@ -194,7 +197,7 @@ static func record_story(id: String) -> void:
 	var first: bool = d()["story"].get(id, 0) == 0
 	d()["story"][id] = d()["story"].get(id, 0) + 1
 	if first:
-		news.append("NEW OUTFIT:  %s  -  OLYMPIAN GOLD" % Roster.get_def(id)["name"].to_upper())
+		new_outfit = [id, GILDED]
 	if not had_persephone and fighter_unlocked("persephone"):
 		news.append("NEW FIGHTER:  PERSEPHONE, QUEEN OF THE UNDERWORLD")
 	save()
@@ -216,9 +219,17 @@ static func record_labour(idx: int) -> void:
 static func record_champion(id: String) -> void:
 	var first: bool = d()["champions"].get(id, 0) == 0
 	d()["champions"][id] = d()["champions"].get(id, 0) + 1
-	if first:
-		news.append("NEW OUTFIT:  %s  -  MARBLE STATUE" % Roster.get_def(id)["name"].to_upper())
+	if first and MARBLE < Looks.outfits(id):   # the guests have no marble
+		new_outfit = [id, MARBLE]
 	save()
+
+
+# Nobody got to show the new outfit off (the player quit first): a notice instead.
+static func announce_outfit() -> void:
+	if not new_outfit.is_empty():
+		news.append("NEW OUTFIT:  %s  -  %s" % [Roster.get_def(new_outfit[0])["name"].to_upper(),
+			Looks.costume_name(new_outfit[0], new_outfit[1]).to_upper()])
+		new_outfit = []
 
 
 static func add_chronicle(title: String, lines: Array) -> void:

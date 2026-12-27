@@ -109,7 +109,7 @@ func _physics_process(delta: float) -> void:
 			game.goto("hall")
 		"tournament":
 			game.session["mode"] = what
-			game.goto("tournament")
+			game.goto("tour_select")
 		_:
 			game.session["mode"] = what
 			game.goto("select")
