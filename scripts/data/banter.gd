@@ -186,6 +186,26 @@ const LINES := {
 		"perfect": "Untouched. As it was in the beginning.",
 		"comeback": "I have waited eons. A little pain is nothing.",
 	},
+	"perseus": {
+		"intro": ["Shield from Athena, sandals from Hermes, confidence from me.",
+			"Don't look in the bag. Seriously. Do NOT look in the bag.",
+			"I once saved a princess from a sea monster. You're smaller."],
+		"win": ["Another one for the statue collection.",
+			"Never fight a hero with a full bag."],
+		"super": "Eyes on THIS!",
+		"perfect": "Not a smudge on the shield.",
+		"comeback": "Always read the instructions on borrowed gear.",
+	},
+	"hera": {
+		"intro": ["I am the Queen of Olympus. You may begin apologizing.",
+			"Do sit down. On the floor. Face first.",
+			"I have a list of people who annoyed me. Guess who's next."],
+		"win": ["I'd say 'no hard feelings', but I have several.",
+			"Clean this up. Not you, dear. You're the mess."],
+		"super": "I SEE EVERYTHING!",
+		"perfect": "Not a feather out of place.",
+		"comeback": "You'll find I hold on. To everything. Forever.",
+	},
 }
 
 const PAIRS := [
@@ -245,6 +265,36 @@ const PAIRS := [
 		"Atlas sends his regards. He's still holding it, by the way."]],
 	["persephone", "kronos", ["Grandfather. You're looking... ancient.",
 		"Respect your elders, girl. I've eaten better than you."]],
+	["medusa", "perseus", ["Is that supposed to be MY head in your bag?",
+		"It's a replica. The gift shop had a sale.",
+		"My nose is NOT that big."]],
+	["hermes", "perseus", ["Those are my spare sandals. You said ONE weekend.",
+		"Define 'weekend'."]],
+	["hades", "perseus", ["My cap. Hand it over.",
+		"What cap? I don't see a cap. Nobody does."]],
+	["athena", "perseus", ["You've scratched my shield, Perseus.",
+		"That's not a scratch, my lady. That's history."]],
+	["zeus", "perseus", ["That's my boy! Which one are you again?",
+		"Perseus, Father. The shower of gold?"]],
+	["perseus", "heracles", ["Great-grandson! Look how big you got!",
+		"Everyone says that. Mostly while running."]],
+	["kronos", "perseus", ["That's MY blade, boy. A smaller one.",
+		"It's not the size of the harpe, Grandfather."]],
+	["hera", "zeus", ["Zeus. Where were you last night?",
+		"Smiting. Alone. In a field.",
+		"As a SWAN?"]],
+	["hera", "heracles", ["You were supposed to lose to the snakes.",
+		"I was EIGHT MONTHS OLD!"]],
+	["hera", "perseus", ["Let me guess. Another son of Zeus.",
+		"Is it the hair? Everyone says it's the hair."]],
+	["hera", "jason", ["Jason, my favourite! I backed your whole voyage.",
+		"And I never even sent a card. Sorry."]],
+	["hera", "ares", ["Stand up straight, Ares.",
+		"MOTHER. Not in front of the enemy."]],
+	["hera", "athena", ["We both lost that beauty contest, Athena.",
+		"I'm over it. You burned down Troy."]],
+	["kronos", "hera", ["Hera. I ate you second. You were bitter.",
+		"I've only got worse, Father."]],
 ]
 
 const WIN_VS := {
@@ -284,6 +334,33 @@ const WIN_VS := {
 	"zeus>kronos": "Back to Tartarus, Father. I'll write. I won't.",
 	"kronos>zeus": "Finally. Time to finish my meal.",
 	"kronos>persephone": "Plant all the flowers you like. Winter comes for everything.",
+	"perseus>medusa": "I never even looked. Rude of me, really.",
+	"medusa>perseus": "You looked. They always look.",
+	"hera>zeus": "You're sleeping on the small cloud.",
+	"zeus>hera": "I won! ...I'm still in trouble, aren't I?",
+	"hera>heracles": "That's for surviving.",
+	"heracles>hera": "Twelve labors, two snakes and one stepmother. Done.",
+	"hades>perseus": "I'll take that cap now. And the late fee.",
+	"hermes>perseus": "Sandals. Now. And they'd better not smell.",
+}
+
+# The challengers who storm in after a win (Progress.challenger): what they say
+# as they arrive, the face-off that follows, and the note once it's over.
+const CHALLENGE := {
+	"hera": {
+		"arrive": "Nobody beats up my husband. That's MY job.",
+		"talk": [[1, "So you're the one who flattened Zeus."], [0, "He started it."],
+			[1, "He always does. I always finish it."]],
+		"beaten": "HERA IS IMPRESSED. SHE JOINS THE FIGHT!",
+		"waiting": "HERA IS STILL WAITING.",
+	},
+	"perseus": {
+		"arrive": "A happy ending? For the MONSTER? Not on my watch!",
+		"talk": [[1, "You beat Athena? But she lent me this shield!"], [0, "Then come out and give it back."],
+			[1, "I would, but I'm hiding behind it."]],
+		"beaten": "PERSEUS PUTS HIS SWORD AWAY. HE JOINS THE FIGHT!",
+		"waiting": "PERSEUS IS STILL LOOKING FOR MEDUSA.",
+	},
 }
 
 const MIRROR := [

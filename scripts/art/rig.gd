@@ -24,6 +24,7 @@ static var _base: Transform2D
 static var _mix := 0.0
 static var _mixc := Color.WHITE
 static var _alpha := 1.0
+static var _tail := 0.0   # how far a peacock's tail has opened behind them
 
 
 static func draw(target: Variant, base: Transform2D, look: Dictionary, pose: Dictionary, opts: Dictionary = {}) -> void:
@@ -33,6 +34,7 @@ static func draw(target: Variant, base: Transform2D, look: Dictionary, pose: Dic
 	_mix = opts.get("flash", 0.0)
 	_mixc = opts.get("flash_col", Color.WHITE)
 	_alpha = opts.get("alpha", 1.0)
+	_tail = opts.get("tail", 0.0)
 	var t: float = opts.get("time", 0.0)
 	var vel: Vector2 = opts.get("vel", Vector2.ZERO)
 	var sway := clampf(-vel.x * 2.2, -34.0, 34.0) + sin(t * 3.1) * 2.5
@@ -56,6 +58,8 @@ static func draw(target: Variant, base: Transform2D, look: Dictionary, pose: Dic
 static func _body(look: Dictionary, pose: Dictionary, sway: float, lift: float, t: float, legs: bool) -> void:
 	var j := solve(pose, look)
 	var two_handed: bool = pose.get("bf", 0.0) > 0.5 or look.has("shield")
+	if _tail > 0.01:
+		_peacock_tail(j, t)
 	if look.has("cape"):
 		_cape(j, look, sway, lift)
 	if look.get("quiver", false):
@@ -632,6 +636,12 @@ static func _skirt(j: Dictionary, look: Dictionary) -> void:
 		var d := (k - h).normalized()
 		var n := Vector2(-d.y, d.x)
 		var q := h + d * THIGH * length
+		if length > 1.0:
+			# A long robe carries on down the shin.
+			var shin: Vector2 = j["ft_" + side] - k
+			q = k + shin * (length - 1.0)
+			n = Vector2(-shin.y, shin.x).normalized()
+			pts.append_array(PackedVector2Array([k + n * (r + 2.0), k - n * (r + 2.0)]))
 		var m := h + d * THIGH * length * 0.5
 		pts.append_array(PackedVector2Array([q + n * r, q - n * r, m + n * r, m - n * r]))
 		hems.append(q + n * r)
@@ -675,6 +685,26 @@ static func _cape(j: Dictionary, look: Dictionary, sway: float, lift: float) -> 
 		_stroke(b1 + Vector2(1, -4), b2 + Vector2(-1, -4), look.get("cape_trim", _shade_of(col)), 4.0)
 
 
+# Hera's super and victory: a peacock's tail fans open, every feather with an eye.
+static func _peacock_tail(j: Dictionary, t: float) -> void:
+	var root := _tp(j, -6, 6)
+	for row in 2:
+		var n := 9 - row
+		for k in n:
+			var u := (k + 0.5) / n * 2.0 - 1.0
+			var a := deg_to_rad(-90.0 + u * 98.0 * _tail + sin(t * 5.0 + k) * 1.2)
+			var d := Vector2(cos(a), sin(a))
+			var tip := root + d * (212.0 - row * 62.0) * lerpf(0.45, 1.0, _tail)
+			_seg(root, tip, 5.0 + OUT * 0.5, INK)
+			_seg(root, tip, 4.0, Color("1f8a5a"))
+			_dot(tip, 23.0, INK)
+			_dot(tip, 20.5, Color("2fa86a"))
+			_dot(tip, 14.5, Color("e8c14a"))
+			_dot(tip, 10.5, Color("1f7fc8"))
+			_dot(tip + d * 1.5, 5.0, INK)
+			_dot(tip + Vector2(-2, -3), 2.0, Color.WHITE)
+
+
 static func _quiver(j: Dictionary, look: Dictionary) -> void:
 	var top: Vector2 = j["neck"] - j["fwd"] * 26.0 + j["up"] * 14.0
 	var bot: Vector2 = j["neck"] - j["fwd"] * 12.0 - j["up"] * 52.0
@@ -711,6 +741,11 @@ static func _shield(j: Dictionary, look: Dictionary) -> void:
 			_dot(Vector2(-4, 0), 2.2, Color("ffe14a"))
 			_dot(Vector2(4, 0), 2.2, Color("ffe14a"))
 			_stroke(Vector2(-4, 7), Vector2(4, 7), INK, 1.8)
+		"mirror":
+			# Polished until it shines: bright glints sliding across the face.
+			_dot(Vector2(-3, -3), 19.0, face.lightened(0.35))
+			_stroke(Vector2(-15, 7), Vector2(7, -15), Color.WHITE, 5.0)
+			_stroke(Vector2(-6, 14), Vector2(14, -6), Color(1, 1, 1, 0.8), 2.6)
 		"lambda":
 			_line(PackedVector2Array([Vector2(-12, 14), Vector2(0, -15), Vector2(12, 14)]), metal.lightened(0.3), 5.0)
 	_ci.draw_set_transform_matrix(_base)
@@ -1022,6 +1057,29 @@ static func _weapon(j: Dictionary, look: Dictionary, pose: Dictionary, t: float)
 			_line(_pts([10, 0, 44, -2, 80, -4]), metal.darkened(0.3), 1.8)
 			_poly(_pts([0, -12, 5, -12, 5, 12, 0, 12]), look.get("trim", Color("3a3038")), 2.0)
 			_seg(Vector2(-13, 0), Vector2(0, 0), 3.4, Color("2a2026"))
+		"harpe":
+			# A short sword with a hook growing from the back of the blade.
+			_poly(_pts([40, -5, 48, -14, 50, -27, 42, -38, 58, -32, 66, -18, 62, -4]), metal, 2.4)
+			_poly(_pts([4, -5.5, 34, -6.5, 66, -5, 86, 0, 66, 6, 34, 6.5, 4, 5.5]), metal, 2.4)
+			_stroke(Vector2(8, 0), Vector2(74, 0), metal.darkened(0.22), 1.6)
+			_poly(_pts([0, -11, 5, -11, 5, 11, 0, 11]), look.get("trim", Color("e2b93b")), 2.0)
+			_seg(Vector2(-12, 0), Vector2(0, 0), 3.2, wood.darkened(0.3))
+		"gorgonhead":
+			# Held up by the snakes. Cartoon: cross, not gory.
+			for k in 7:
+				var a := deg_to_rad(-170.0 + k * 27.0)
+				var root := Vector2(8, 22) + Vector2(cos(a), sin(a)) * 14.0
+				var tip := Vector2(8, 22) + Vector2(cos(a + sin(t * 9.0 + k) * 0.2), sin(a)) * 33.0
+				_seg(root, tip, 4.2 + 1.5, INK)
+				_seg(root, tip, 3.4, Color("3f8a4f"))
+				_dot(tip, 4.6, Color("5aa868"))
+			_ball(Vector2(8, 24), 19.0, Color("9fc7a0"))
+			for ex in [3.0, 17.0]:
+				_dot(Vector2(ex, 21), 5.0, Color("ffe14a"))
+				_dot(Vector2(ex + 1.0, 21), 1.9, INK)
+			_stroke(Vector2(-3, 13), Vector2(7, 17), INK, 2.4)
+			_stroke(Vector2(23, 13), Vector2(14, 17), INK, 2.4)
+			_stroke(Vector2(4, 34), Vector2(17, 34), INK, 2.4)
 		"stick":
 			_seg(Vector2(-34, 0), Vector2(104, 0), 3.4 + 1.5, INK)
 			_seg(Vector2(-34, 0), Vector2(104, 0), 2.8, metal)
@@ -1070,6 +1128,16 @@ static func _weapon(j: Dictionary, look: Dictionary, pose: Dictionary, t: float)
 				_line(snake, Color("4fa06a") if sgn < 0 else Color("3f8a8a"), 2.4)
 				_poly(_pts([62, sgn * 3, 70, sgn * 22, 50, sgn * 26, 56, sgn * 16, 46, sgn * 14, 54, sgn * 5]), Color("f7f7ff"), 2.0)
 			_ball(Vector2(77, 0), 5.0, gold.lightened(0.3))
+		"peacock":
+			# A golden sceptre topped with a peacock feather.
+			_seg(Vector2(-56, 0), Vector2(74, 0), 3.0 + 1.5, INK)
+			_seg(Vector2(-56, 0), Vector2(74, 0), 2.5, metal)
+			_ball(Vector2(-58, 0), 4.5, metal)
+			_poly(_pts([66, 0, 78, -14, 98, -18, 118, -10, 128, 0, 118, 10, 98, 18, 78, 14]), Color("2fa86a"), 2.4)
+			_dot(Vector2(102, 0), 11.0, Color("e8c14a"))
+			_dot(Vector2(102, 0), 8.0, Color("1f7fc8"))
+			_dot(Vector2(103, 0), 4.0, INK)
+			_ball(Vector2(68, 0), 5.0, metal)
 		"staff":
 			# A sorceress's staff: dark wood, a coiled serpent and a glowing orb.
 			var glow: Color = look.get("weapon_col", Color("9cff6a"))

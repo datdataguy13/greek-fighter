@@ -29,7 +29,7 @@ const PROJ_SFX := {"bolt": "thunder_small", "wave": "wave", "bigwave": "wave", "
 	"spear": "wind", "arrow": "twang", "megarrow": "twang", "moonbeam": "chime", "caduceus": "spin",
 	"axe": "spin", "apple": "bloop", "boulder": "wind", "venom": "spit", "potion": "bloop",
 	"horse": "rumble", "argo": "wave", "chariot": "fire", "sickle": "spin", "pomegranate": "bloop",
-	"roar": "roar", "mud": "splash", "hellfire": "fire", "trough": "wind", "puck": "hit_light", "hamster": "squeak"}
+	"roar": "roar", "mud": "splash", "hellfire": "fire", "trough": "wind", "puck": "hit_light", "gadfly": "buzz", "serpents": "spit", "argus": "chime", "hamster": "squeak"}
 const STRIKE_SFX := {"skybolt": "thunder", "megabolt": "thunder", "hands": "ghost", "pillar": "fire",
 	"spartoi": "rumble", "flames": "fire", "thorns": "crackle", "bloom": "crackle", "serpent": "spit"}
 const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "venom": "spit", "arrow": "land", "mud": "splash", "trough": "rumble"}
@@ -78,6 +78,7 @@ var voice_cool := [0, 0]
 var mode := "2p"
 var training := false
 var trainer: Training
+var strip: Array = []    # its on-screen move list: [name, command, colour]
 var labour := false
 var tour := false
 var pause_items: Array = PAUSE_ITEMS.duplicate()
@@ -86,6 +87,18 @@ var over_note := ""       # a line under the winner's quote (labours, tournament
 var announce := {}
 var hazard_side := 0      # where a charging hazard will come in from (-1 left, 1 right)
 var feast_t := -1         # frames since Diomedes fell to his own mares (Fx.feast), or -1
+# A challenge (Progress.challenger): who is about to storm in after this match,
+# and whether this match is that fight. When it follows a journey's last fight
+# (session["encore"]), the journey's ending comes after it.
+var challenge_at := 130   # frames into the result before they arrive
+const CURTAIN := 12       # frames of their entrance until the arena is hidden
+const TOUCHDOWN := 46     # ...until they reach the middle of the screen
+const CHALLENGE_ROWS := [654.0, 42.0]   # its menu: first row's baseline, gap (drawn and tapped)
+const TRAINING_ROWS := [174.0, 42.0]
+const CHALLENGE_READY := 74   # ...until the menu can be used
+var challenger := ""
+var challenged := false
+var encore := false
 var perfects := [0, 0]    # rounds won without being touched, this match
 
 # The Pi build draws the stage, the shadows (and super-move dimming) and each
@@ -112,6 +125,9 @@ func _ready() -> void:
 		Story.setup_fight(s)
 	elif labour:
 		Labours.setup_fight(s)
+	challenged = mode == "cpu" and Banter.CHALLENGE.has(s["ids"][1]) and not Progress.fighter_unlocked(s["ids"][1])
+	encore = challenged and s.get("encore", false)
+	s.erase("encore")
 	stage_id = s["stage"]
 	Music.play(StageArt.song(stage_id))
 	rng.randomize()
@@ -154,6 +170,8 @@ func _ready() -> void:
 		views[i].update(sim.f[i], sim, 0.0)
 	if not story and not training and not OS.has_environment("GF_NO_TALK"):
 		talk = Banter.faceoff(sim.f[0].def["id"], sim.f[1].def["id"], rng)
+		if challenged:
+			talk = Banter.CHALLENGE[s["ids"][1]]["talk"].duplicate()
 		var scripted: Array = Labours.LIST[s["labour"]["idx"]].get("talk", []) if labour else []
 		if not scripted.is_empty():
 			talk = scripted[rng.randi() % scripted.size()].duplicate()
@@ -235,7 +253,11 @@ func _step(delta: float) -> void:
 			return
 	elif sim.phase == FightSim.Phase.OVER:
 		over_t += 1
-		if over_t > 50:
+		if challenger != "":
+			_challenge_step(over_t - challenge_at)
+			if over_t > challenge_at + CHALLENGE_READY:
+				_menu(over_items)
+		elif over_t > 50:
 			_menu(over_items)
 		if _counting() and (over_t - 50) % 60 == 0:
 			if _count_left() <= 0:
@@ -584,6 +606,17 @@ func _handle_events() -> void:
 			"teleport":
 				_add_fx("ring", e["x"], -140.0, 16, {"col": Color("b86af0")})
 				Sfx.play("proj", -8.0, 0.6)
+			"poison":
+				_add_fx("word", e["x"], -290.0 * sim.f[who].sz, 46, {"word": "POISONED!", "size": 0.7, "col": Color("8ae05a"), "rot": -0.08})
+			"reflect":
+				_add_fx("block", e["x"] + sim.f[who].facing * 80.0, -190.0, 16, {"size": 1.5})
+				_add_fx("word", e["x"] + sim.f[who].facing * 60.0, -330.0, 40, {"word": "RETURN TO SENDER!", "size": 0.6, "col": Color("a8e4ff"), "rot": 0.0})
+				shake = maxf(shake, 6.0)
+				Sfx.play("metal", -5.0, 1.3)
+				Sfx.play("chime", -8.0, 1.3)
+			"glare":
+				_add_fx("glare", e["x"] + sim.f[who].facing * 105.0 * sim.f[who].sz, -205.0 * sim.f[who].sz, 26, {"dir": sim.f[who].facing})
+				Sfx.play("grind", -5.0)
 			"splash", "clash":
 				_add_fx("ring", e["x"], e["y"], 14, {"col": Color("fff2a8"), "size": 0.7})
 				if e["t"] == "splash" and SPLASH_SFX.has(e.get("kind", "")):
@@ -633,6 +666,18 @@ func _handle_events() -> void:
 # The end of a match: what's recorded, and what can be done next.
 func _match_over(winner: int) -> void:
 	Progress.record_fight()
+	if mode == "cpu" and winner == 0:
+		if challenged:
+			var them: String = sim.f[1].def["id"]
+			Progress.record_challenger(them)
+			over_note = Banter.CHALLENGE[them]["beaten"]
+			if encore:
+				over_items = ["SEE THE ENDING"]
+		else:
+			_expect_challenger(Progress.challenger(sim.f[0].def["id"], sim.f[1].def["id"]))
+	elif challenged:
+		over_note = Banter.CHALLENGE[sim.f[1].def["id"]]["waiting"]
+		over_items = ["TRY AGAIN", "SEE THE ENDING" if encore else "MAIN MENU"]
 	var s: Dictionary = game.session
 	if story and winner == 0:
 		var st: Dictionary = s["story"]
@@ -643,6 +688,9 @@ func _match_over(winner: int) -> void:
 			"hp": float(sim.f[0].hp) / sim.f[0].max_hp, "perfect": perfects[0], "tries": st["tries"]})
 		var last: bool = st["idx"] == Story.FIGHTS - 1
 		over_items = ["SEE THE ENDING" if last else "NEXT FIGHT", "MAIN MENU"]
+		if last:
+			challenge_at = 210   # the final opponent's last word needs reading first
+			_expect_challenger(Progress.challenger(st["me"], f["opp"], true))
 	elif story:
 		over_items = ["CONTINUE", "GIVE UP"]
 	elif labour:
@@ -664,9 +712,19 @@ func _match_over(winner: int) -> void:
 			over_items = ["REMATCH"]
 
 
+func _expect_challenger(id: String) -> void:
+	challenger = id
+	if id != "":
+		over_items = ["FIGHT " + Roster.get_def(id)["name"].to_upper(), "NOT TODAY"]
+
+
 func _menu(items: Array) -> void:
 	var gap := 40.0 if paused else 50.0
-	var hit := Touch.row(572.0 if paused else (530.0 if story and sim.match_winner != 0 else 470.0), gap, items.size(), 340.0, 940.0)
+	var top := 572.0 if paused else (530.0 if story and sim.match_winner != 0 else 470.0)
+	if _curtained():
+		top = CHALLENGE_ROWS[0]
+		gap = CHALLENGE_ROWS[1]
+	var hit := Touch.row(top, gap, items.size(), 340.0, 940.0)
 	if hit >= 0:
 		menu_sel = hit
 		Touch.pick()
@@ -677,7 +735,27 @@ func _menu(items: Array) -> void:
 	if not Controls.confirm():
 		return
 	Sfx.play("ok")
+	if challenged and items[menu_sel] in ["CHANGE FIGHTERS", "QUIT TO MENU", "MAIN MENU"]:
+		# Walking away: a locked fighter can't stay picked, nor a journey's song wait to be sung.
+		game.session["ids"] = [game.session["ids"][0], "zeus" if game.session["ids"][1] == "hera" else "athena"]
+		if encore:
+			game.session.erase("pending_chronicle")
 	match items[menu_sel]:
+		"FIGHT HERA", "FIGHT PERSEUS":
+			if story:
+				# The journey is won whatever happens now.
+				Story.advance(game.session)
+				_finish_story()
+				game.session["mode"] = "cpu"
+				game.session["encore"] = true
+			game.session["ids"] = [game.session["ids"][0], challenger]
+			game.session["costumes"] = [game.session["costumes"][0], 0]
+			game.goto("fight")
+		"NOT TODAY":
+			if story:
+				Story.advance(game.session)
+				_finish_story()
+			game.goto("ending" if story else "title")
 		"RESUME":
 			paused = false
 		"CONTROLS":
@@ -685,12 +763,15 @@ func _menu(items: Array) -> void:
 			controls.closed.connect(_close_controls)
 			add_child(controls)
 		"NEXT FIGHT", "SEE THE ENDING":
-			if Story.advance(game.session):
+			if encore:
+				game.goto("ending")
+			elif Story.advance(game.session):
 				_finish_story()
 				game.goto("ending")
 			else:
 				game.goto("versus")
 		"TRY AGAIN":
+			game.session["encore"] = encore
 			game.goto("fight")
 		"LABOURS":
 			game.goto("labours")
@@ -732,7 +813,7 @@ func _finish_story() -> void:
 
 
 func _training_menu() -> void:
-	var hit := Touch.row(160.0, 44.0, Training.ITEMS.size(), 240.0, 1040.0)
+	var hit := Touch.row(TRAINING_ROWS[0], TRAINING_ROWS[1], Training.ITEMS.size(), 640.0, 1220.0)
 	if hit >= 0:
 		menu_sel = hit
 		Touch.pick()
@@ -844,6 +925,9 @@ func _paint_shade(ci: CanvasItem) -> void:
 func _draw() -> void:
 	if sim.f.size() < 2:
 		return
+	if _curtained():
+		_draw_challenge()
+		return
 	var t0 := Time.get_ticks_usec()
 	var off := Vector2(sin(time * 71.0), cos(time * 53.0)) * shake
 	if UI.AA:
@@ -882,6 +966,8 @@ func _draw() -> void:
 	_draw_hud()
 	if training:
 		trainer.draw(self, sim, cam_x - off.x, FLOOR + off.y)
+		if trainer.moves and not paused:
+			_draw_moves_strip()
 	if talk_i < talk.size():
 		if Touch.active:
 			UI.centered(self, 650, "TAP TO SKIP", 26, Color("c8d0e8"))
@@ -1106,13 +1192,46 @@ func _draw_menu_items(items: Array, y: float, gap := 50.0) -> void:
 			UI.GOLD if sel else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, UI.W)
 
 
+# Training: player 1's moves and how to do each, between the two super meters.
+# The one being done lights up.
+func _draw_moves_strip() -> void:
+	if strip.is_empty() or Engine.get_physics_frames() % 60 == 0:   # (a controller may have come or gone)
+		var btn := _button_names(0)
+		var d: Dictionary = sim.f[0].def
+		strip = []
+		for r in [["sn", "SPECIAL"], ["sf", "FWD + SPECIAL"], ["sd", "DOWN + SPECIAL"], ["sa", "IN THE AIR: SPECIAL"]]:
+			if d["specials"].has(r[0]):
+				strip.append([d["specials"][r[0]]["name"], _with_buttons(r[1], btn), UI.GOLD])
+		strip.append(["Throw", _with_buttons("UP CLOSE: FWD + HEAVY", btn), Color("7fd8ff")])
+		strip.append([d["super"]["name"], _with_buttons(d["super_cmd"]["label"], btn), Color("ff9a2e")])
+	# On a touchscreen the meters sit there instead, so it goes up under the clock.
+	var box := Rect2(352, 160 if Touch.active else 626, 576, 90)
+	draw_rect(box, Color(0.05, 0.04, 0.1, 0.8))
+	draw_rect(box, UI.INK, false, 3.0)
+	var me := sim.f[0]
+	var doing: String = me.move["name"] if me.st == FighterSim.St.ATTACK else ""
+	var w := box.size.x / 3.0
+	for k in strip.size():
+		var at := box.position + Vector2(k % 3 * w, 21 + k / 3 * 43)
+		var row: Array = strip[k]
+		if row[0] == doing:
+			draw_rect(Rect2(at + Vector2(3, -18), Vector2(w - 6, 41)), Color(row[2], 0.35))
+		for line in [[row[0].to_upper(), 20, 0.0, row[2]], [row[1].to_upper(), 17, 18.0, UI.CREAM]]:
+			var size: int = line[1]
+			while size > 11 and UI.width(line[0], size) > w - 14.0:
+				size -= 1
+			UI.text(self, at + Vector2(0, line[2]), line[0], size, line[3], HORIZONTAL_ALIGNMENT_CENTER, w, 2)
+
+
 func _draw_training_menu() -> void:
+	# Player 1's moves on the left, the options on the right.
 	UI.centered(self, 92, "TRAINING", 80, UI.GOLD)
+	_move_list(0, 60, 180)
 	for i in Training.ITEMS.size():
 		var on := i == menu_sel
 		var text := trainer.label(i)
-		UI.text(self, Vector2(0, 160 + i * 44.0), ("> %s <" % text) if on and not text.contains("<") else text,
-			40 if on else 32, UI.GOLD if on else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, UI.W)
+		UI.text(self, Vector2(620, TRAINING_ROWS[0] + i * TRAINING_ROWS[1]), ("> %s <" % text) if on and not text.contains("<") else text,
+			40 if on else 32, UI.GOLD if on else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 620)
 	UI.centered(self, 640, "THE DUMMY'S HEALTH REFILLS AFTER EACH COMBO.  HITBOXES: BLUE = BODY, RED = ATTACK, ORANGE = PROJECTILE.", 18, Color("9aa4c0"))
 	UI.centered(self, 690, "UP / DOWN: CHOOSE     LEFT / RIGHT: CHANGE     %s: SELECT     %s: RESUME" % [Controls.ok_label(), Controls.back_label()], 18, Color("9aa4c0"))
 
@@ -1197,7 +1316,75 @@ func _draw_pause() -> void:
 	UI.centered(self, 710, "%s OR START: CHOOSE     %s OR SELECT: RESUME     SELECT + START: QUIT GAME" % [Controls.ok_label(), Controls.back_label()], 18, Color("9aa4c0"))
 
 
+# HERA (or PERSEUS) ENTERS THE ARENA. Sounds and the landing's jolt, `t` frames
+# in. Once the curtain has closed nothing behind it is drawn, which keeps the
+# entrance smooth.
+func _challenge_step(t: int) -> void:
+	if t == 0:
+		Sfx.play("gong", -3.0)
+		Sfx.play("super", -4.0)
+	elif t == CURTAIN:
+		for c in get_children():
+			if c is Layer or c is Portrait:
+				c.visible = false
+	elif t == TOUCHDOWN:
+		Sfx.play("v_yell", -4.0, Roster.get_def(challenger)["voice"])
+		if challenger == "perseus":
+			shake = 14.0
+			Sfx.play("hit_heavy", -8.0)
+
+
+func _curtained() -> bool:
+	return challenger != "" and sim.phase == FightSim.Phase.OVER and over_t >= challenge_at + CURTAIN
+
+
+# Perseus swoops down on his winged sandals, lands in a crouch and raises his
+# sword; Hera glides in and opens her tail.
+func _draw_challenge() -> void:
+	var t := float(over_t - challenge_at)
+	var u := minf(1.0, t / CURTAIN)
+	draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.03, 0.12, 0.17, u))
+	# Slow beams of light turning behind them.
+	var mid := Vector2(UI.W * 0.5, 330)
+	for k in 10:
+		var ang := k * TAU / 10.0 + time * 0.12
+		draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(ang) * 900.0, mid + Vector2.from_angle(ang + 0.3) * 900.0]),
+			Color(0.3, 0.9, 0.8, 0.07 * u))
+	var def := Roster.get_def(challenger)
+	var final := Poses.pose(def.get("win", "win"))
+	var at := Vector2(UI.W * 0.5, 575)
+	var go := clampf((t - CURTAIN) / (TOUCHDOWN - CURTAIN), 0.0, 1.0)
+	var pose := final
+	var tail := 0.0
+	if challenger == "perseus":
+		# A curve from the top right corner, steepest at the start.
+		var e := sin(go * PI * 0.5)
+		at += Vector2(820.0 * (1.0 - e), -760.0 * (1.0 - go) * (1.0 - go * 0.35))
+		var crouch := Poses.pose("crouch")
+		pose = Poses.blend(Poses.pose("dive_h"), crouch, smoothstep(TOUCHDOWN - 5.0, TOUCHDOWN + 3.0, t))
+		if t > TOUCHDOWN + 6.0:
+			pose = Poses.blend(crouch, final, smoothstep(TOUCHDOWN + 6.0, TOUCHDOWN + 24.0, t))
+	else:
+		at.x += 760.0 * pow(1.0 - go, 3.0)
+		pose = Poses.blend(Poses.pose("stand"), final, smoothstep(TOUCHDOWN - 14.0, TOUCHDOWN + 8.0, t))
+		tail = smoothstep(TOUCHDOWN - 8.0, TOUCHDOWN + 24.0, t)
+	pose = pose.duplicate()
+	pose["hip"] = pose["hip"] + Vector2(0, sin(time * 3.0) * 2.0 * smoothstep(TOUCHDOWN + 10.0, TOUCHDOWN + 40.0, t))
+	at.y += sin(time * 71.0) * shake
+	Rig.draw(self, Transform2D(0.0, Vector2(-1.35, 1.35), 0.0, at), def["look"], pose, {"time": time, "tail": tail})
+	UI.centered(self, 92 - 130.0 * pow(1.0 - clampf((t - CURTAIN) / 20.0, 0.0, 1.0), 3.0), "%s ENTERS THE ARENA!" % def["name"].to_upper(), 84, UI.GOLD)
+	var low := smoothstep(TOUCHDOWN + 2.0, TOUCHDOWN + 18.0, t)
+	if low > 0.0:
+		draw_rect(Rect2(0, UI.H - 154.0 * low, UI.W, 154), Color(0.02, 0.05, 0.08, 0.85))
+		UI.centered(self, UI.H + 40.0 - 154.0 * low, "\"%s\"" % Banter.CHALLENGE[challenger]["arrive"], 32, Color("ffe9a8"))
+	if t > CHALLENGE_READY:
+		_draw_menu_items(over_items, CHALLENGE_ROWS[0], CHALLENGE_ROWS[1])
+
+
 func _draw_over() -> void:
+	if challenger != "" and over_t >= challenge_at:
+		_draw_challenge()
+		return
 	var a := minf(1.0, over_t / 30.0)
 	draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.03, 0.02, 0.08, 0.7 * a))
 	if gave_up >= 0:
@@ -1229,5 +1416,5 @@ func _draw_over() -> void:
 			UI.centered(self, 410, "FIGHT %d OF %d WON" % [game.session["story"]["idx"] + 1, Story.FIGHTS], 30, Color("9ad0ff"))
 		elif over_note != "":
 			UI.centered(self, 410, over_note, 30, Color("9ad0ff"))
-	if over_t > 50:
+	if over_t > 50 and challenger == "":
 		_draw_menu_items(over_items, 470)

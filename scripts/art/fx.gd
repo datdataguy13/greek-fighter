@@ -164,6 +164,42 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 			_line(-14, -18, 4, -6, INK, 3.0)
 			_line(10, 10, 22, 0, INK, 3.0)
 			_circle(-10, 12, 5, Color("6a625c"))
+		"gadfly":
+			# One very determined fly.
+			var hover := sin(age * 0.5) * 4.0
+			for i in 3:
+				_circle(-34 - i * 16, sin(age * 0.5 - i * 0.9) * 7.0, 3.5 - i, Color(1, 1, 1, 0.55))
+			var beat := 10.0 + absf(sin(age * 1.7)) * 16.0
+			_poly([-4, -8 + hover, -26, -10 - beat + hover, -10, -16 - beat + hover, 6, -10 + hover], Color(0.9, 0.97, 1.0, 0.85), 2.0)
+			_poly([2, -8 + hover, 4, -14 - beat + hover, 18, -8 - beat + hover, 12, -8 + hover], Color(0.9, 0.97, 1.0, 0.85), 2.0)
+			_ball(-9, 1 + hover, 13, Color("3a4a3a"))
+			_line(-14, -8 + hover, -14, 10 + hover, Color("e8c14a"), 3.5)
+			_line(-6, -10 + hover, -6, 12 + hover, Color("e8c14a"), 3.5)
+			_ball(11, hover, 10, Color("4a5a4a"))
+			_ball(15, -4 + hover, 6, Color("d8302a"))
+			_line(19, 4 + hover, 31, 8 + hover, INK, 3.5)
+		"serpents":
+			# The pair she sent to a baby's cradle, side by side along the ground.
+			for s2 in 2:
+				var back := -20.0 * s2
+				var lift2 := -12.0 - 13.0 * s2
+				var body := PackedVector2Array()
+				for i in 9:
+					body.append(Vector2(34.0 + back - i * 12.0, lift2 + sin(age * 0.5 + i * 0.95 + s2 * 2.0) * 7.0))
+				ci.draw_polyline(body, INK, 16.0, UI.AA)
+				ci.draw_polyline(body, Color("4f9a3a") if s2 == 0 else Color("2f7a5a"), 10.0, UI.AA)
+				var hx := 42.0 + back
+				_ball(hx, lift2 - 6.0, 10.0, Color("5fb04a") if s2 == 0 else Color("3f8a6a"))
+				_circle(hx + 3.0, lift2 - 9.0, 3.0, Color("ffe14a"))
+				_line(hx + 9.0, lift2 - 4.0, hx + 20.0, lift2 - 3.0 + sin(age) * 3.0, Color("d8302a"), 2.5)
+		"argus":
+			# One of Argus' hundred eyes, wide awake.
+			_circle(0, 0, 32, Color(0.3, 0.9, 0.8, 0.25))
+			_ball(0, 0, 21, Color("2fa86a"))
+			_circle(0, 0, 15, Color("e8c14a"))
+			_circle(1, 0, 11, Color("1f7fc8"))
+			_circle(4, 0, 5.5, INK)
+			_circle(1, -4, 2.5, Color.WHITE)
 		"venom":
 			_poly([-46, 0, -10, -16, 14, -18, 26, 0, 14, 18, -10, 16], Color("6fd04a"))
 			_circle(8, -5, 5, Color("c8ff9a"))
@@ -587,6 +623,13 @@ static func effect(target: Variant, e: Dictionary) -> void:
 			for i in 6:
 				var d := Vector2.RIGHT.rotated(i * TAU / 6.0 + e["rot"])
 				ci.draw_line(d * (24.0 + u * 30.0), d * (40.0 + u * 50.0), Color(1, 1, 1, a2), 4.0, UI.AA)
+		"glare":
+			# Light pouring out of the Gorgon's eyes.
+			ci.draw_set_transform(pos, 0.0, Vector2(e["dir"], 1.0))
+			var fade := 1.0 - u
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(0, -8), Vector2(660, -90), Vector2(660, 130), Vector2(0, 10)]), Color(1.0, 0.92, 0.35, 0.38 * fade))
+			for i in 5:
+				ci.draw_line(Vector2(20, 0), Vector2(640, -70.0 + i * 45.0), Color(0.85, 1.0, 0.7, 0.75 * fade), 5.0 * fade + 1.0, UI.AA)
 		"dust":
 			ci.draw_set_transform(pos, 0.0, Vector2.ONE)
 			for i in 4:

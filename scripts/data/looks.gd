@@ -133,11 +133,29 @@ const L := {
 		"arms": "bracer", "arm_col": Color("6a5a3a"), "metal": Color("6a5a3a"), "legs": "greaves", "leg_col": Color("6a5a3a"),
 		"bulk": 1.36, "scale": 1.16,
 	},
+	"perseus": {
+		"skin": Color("d8a070"), "hair": Color("2e1c16"), "hair_style": "curly",
+		"headgear": "headband", "crest": Color("e8c14a"),
+		"outfit": "armor", "metal": Color("b8c4d4"), "skirt_col": Color("1f6a72"), "trim": Color("e8c14a"),
+		"cape": Color("b02a2e"), "cape_len": 88.0,
+		"weapon": "harpe", "weapon_col": Color("e4e8f0"), "shield": "mirror", "shield_col": Color("a8d8ec"),
+		"legs": "wings", "leg_col": Color("e8c14a"), "arms": "bracer", "arm_col": Color("e8c14a"),
+		"bulk": 0.98, "scale": 1.0,
+	},
+	"hera": {
+		"female": true, "skin": Color("e8b890"), "hair": Color("4a2418"), "hair_style": "bun",
+		"headgear": "crown", "gear_col": Color("f0c23a"), "crest": Color("1fa8a0"), "eye_col": Color("2a8a9a"),
+		"outfit": "chiton", "cloth": Color("f6f2ea"), "trim": Color("1f7fa8"), "skirt": 1.72,
+		"cape": Color("14607e"), "cape_trim": Color("f0c23a"), "cape_len": 150.0,
+		"weapon": "peacock", "weapon_col": Color("e8c14a"),
+		"arms": "bracer", "arm_col": Color("f0c23a"), "legs": "sandals", "leg_col": Color("f0c23a"),
+		"bulk": 0.92, "scale": 1.03,
+	},
 }
 
 const ORDER := ["zeus", "poseidon", "hades", "athena", "ares", "artemis", "hermes",
 	"achilles", "odysseus", "jason", "atalanta", "heracles", "hippolyta", "medusa", "medea",
-	"persephone", "kronos"]
+	"persephone", "kronos", "perseus", "hera"]
 
 
 # Two alternate costumes per fighter, after their classic look (costume 0).
@@ -259,6 +277,19 @@ const COSTUMES := {
 		{"name": "Lord of Tartarus", "outfit": "armor", "metal": Color("2a2630"), "skirt_col": Color("4a1a1a"), "trim": Color("ff6a2a"),
 			"gear_col": Color("2a2630"), "crest": Color("ff6a2a"), "cape": Color("1a1014"), "cape_trim": Color("ff6a2a"),
 			"pauldron": true, "arm_col": Color("2a2630"), "leg_col": Color("2a2630")},
+	],
+	"perseus": [
+		{"name": "Prince of Argos", "outfit": "chiton", "one_shoulder": true, "cloth": Color("f4f1e6"), "trim": Color("3a6ad0"),
+			"skirt": 0.5, "skirt_col": null, "cape": Color("3a6ad0"), "headgear": "laurel", "gear_col": Color("e8c14a")},
+		{"name": "Cap of Hades", "metal": Color("3a3a4a"), "skirt_col": Color("2c2140"), "trim": Color("8a5ad0"),
+			"cape": Color("1c1528"), "cape_trim": Color("8a5ad0"), "headgear": "helm", "gear_col": Color("3a3a4a"), "crest": Color("8a5ad0"),
+			"leg_col": Color("8a8a9a"), "arm_col": Color("3a3a4a")},
+	],
+	"hera": [
+		{"name": "Peacock Throne", "cloth": Color("14607e"), "trim": Color("f0c23a"), "cape": Color("1f8a5a"), "cape_trim": Color("7fe0d0"),
+			"crest": Color("7fe0d0")},
+		{"name": "Wedding Day", "cloth": Color("fbe4ea"), "trim": Color("c8a04a"), "cape": Color("fffaf4"), "cape_trim": Color("e89ab0"),
+			"headgear": "laurel", "gear_col": Color("e89ab0")},
 	],
 }
 const COSTUME_COUNT := 3  # the classic look and the two above, open to everyone

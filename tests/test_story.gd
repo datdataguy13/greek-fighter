@@ -250,6 +250,20 @@ func _unlocks(stages: Array) -> void:
 	_expect(Progress.fighter_unlocked("persephone") and Progress.costume_unlocked("zeus", Progress.GILDED)
 		and not Progress.costume_unlocked("hades", Progress.GILDED), "finishing a journey unlocks Persephone and that fighter's gold outfit")
 	_expect(Progress.news.size() == 2, "...and both are announced")
+	_expect(Progress.challenger("medusa", "hades") == "" and Progress.challenger("medusa", "athena", true) == "perseus",
+		"Perseus storms in at the end of Medusa's journey, not before")
+	_expect(not Progress.fighter_unlocked("perseus"), "Perseus stays locked until Medusa's journey is done")
+	Progress.record_story("medusa")
+	_expect(not Progress.fighter_unlocked("perseus") and Progress.challenger("medusa", "hades") == "perseus"
+		and Progress.challenger("zeus", "hades", true) == "", "after Medusa's journey Perseus comes looking for her, still locked")
+	Progress.record_challenger("perseus")
+	Progress.load_data()
+	_expect(Progress.fighter_unlocked("perseus") and Progress.challenger("medusa", "athena", true) == "", "beating Perseus unlocks him for good")
+	_expect(Progress.challenger("jason", "hades") == "" and Progress.challenger("jason", "zeus") == "hera" and not Progress.fighter_unlocked("hera"),
+		"beating Zeus brings Hera into the arena, still locked")
+	Progress.record_challenger("hera")
+	Progress.load_data()
+	_expect(Progress.fighter_unlocked("hera") and Progress.challenger("jason", "zeus") == "", "beating Hera unlocks her for good, and she stops barging in")
 	Progress.record_champion("hades")
 	_expect(Progress.costume_unlocked("hades", Progress.MARBLE), "winning a tournament carves that fighter in marble")
 	var opens := true

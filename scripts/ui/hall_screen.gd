@@ -82,9 +82,9 @@ func _tap_row() -> void:
 	var hit := -1
 	if TABS[tab] == "ENDINGS":
 		for c in 2:
-			var r := Touch.row(ROW_Y, 50.0, 9, 170.0 + c * 480.0, 640.0 + c * 480.0)
-			if r >= 0 and r + c * 9 < _rows():
-				hit = r + c * 9
+			var r := Touch.row(ROW_Y, 50.0, 10, 170.0 + c * 480.0, 640.0 + c * 480.0)
+			if r >= 0 and r + c * 10 < _rows():
+				hit = r + c * 10
 	elif TABS[tab] == "CHRONICLES":
 		hit = Touch.row(ROW_Y, 40.0, _rows())
 	if hit == sel and hit >= 0:
@@ -143,7 +143,7 @@ func _unlocks() -> void:
 		var ok := Progress.fighter_unlocked(id)
 		_line(y, "FIGHTER:  " + String(Roster.get_def(id)["name"]).to_upper(), "UNLOCKED" if ok else "LOCKED", ok,
 			"" if ok else Progress.unlock_hint(id) + ".")
-		y += 70.0
+		y += 62.0
 	var n := Looks.ORDER.size()
 	var gold := 0
 	var marble := 0
@@ -151,12 +151,12 @@ func _unlocks() -> void:
 		gold += int(Progress.costume_unlocked(id, Progress.GILDED))
 		marble += int(Progress.costume_unlocked(id, Progress.MARBLE))
 	_line(y, "OUTFITS:  OLYMPIAN GOLD", "%d OF %d" % [gold, n], gold == n, "Finish Story Mode as a fighter to gild them.")
-	y += 70.0
+	y += 62.0
 	_line(y, "OUTFITS:  MARBLE STATUE", "%d OF %d" % [marble, n], marble == n, "Win a Tournament as a fighter to carve them in marble.")
-	y += 70.0
+	y += 62.0
 	var labs := Progress.labours_done()
 	_line(y, "THE LABOURS OF HERACLES", "%d OF 12" % labs, labs >= 12, "Each one opens the next. All twelve wake the Titan.")
-	y += 70.0
+	y += 62.0
 	_line(y, "THE TITAN'S RETURN", "WON" if p["titan"] else ("WAITING" if labs >= 12 else "LOCKED"), p["titan"])
 
 
@@ -164,8 +164,8 @@ func _endings() -> void:
 	var seen: Dictionary = Progress.d()["story"]
 	for k in Looks.ORDER.size():
 		var id: String = Looks.ORDER[k]
-		var col_x := 170.0 + (k / 9) * 480.0
-		var y := ROW_Y + (k % 9) * 50.0
+		var col_x := 170.0 + (k / 10) * 480.0
+		var y := ROW_Y + (k % 10) * 50.0
 		var on := k == sel
 		var ok: bool = seen.get(id, 0) > 0 or Progress.all_unlocked()
 		var name := String(Roster.get_def(id)["name"]).to_upper()

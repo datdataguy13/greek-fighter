@@ -23,6 +23,7 @@ var guard_until := 0
 var reacted_attack := -1
 var reacted_jump := -1
 var reacted_proj := -1
+var mirrored := -1
 var followed_up := -1
 var punished := -1
 var punish_ok := false
@@ -143,6 +144,13 @@ func _decide(sim: FightSim, me: FighterSim, opp: FighterSim) -> int:
 						queue = [[FWD, 2], [0, 2], [FWD, 2]] if gap > 200.0 else [[BACK, 2], [0, 2], [BACK, 2]]
 					return 0
 		elif pd < 230.0 and (p["x"] - me.x) * p["vx"] < 0.0:
+			# One decision per shot: raise the mirror, or deal with it like anyone else.
+			var mirror := _slot(me, "reflect")
+			var shot := sim.tick - int(p["age"])
+			if mirror != "" and not p["m"]["super"] and mirrored != shot:
+				mirrored = shot
+				if _chance(react * 0.8):
+					return SLOT_BITS[mirror]
 			var esc := _slot(me, "esc")
 			if esc != "" and pd > 120.0 and _chance(0.25):
 				return SLOT_BITS[esc]

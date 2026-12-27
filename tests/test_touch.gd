@@ -96,12 +96,32 @@ func _tick() -> void:
 			_finger(0, Vector2.ZERO, false)
 		29:
 			_expect(not game.screen.paused, "tapping RESUME resumes")
+			# Hera has stormed in (see FightScreen._draw_challenge).
+			game.screen.sim.phase = FightSim.Phase.OVER
+			game.screen._expect_challenger("hera")
+			game.screen.over_t = game.screen.challenge_at + 100
+		31:
+			_finger(0, t.offset_xy + Vector2(640, 684), true)   # NOT TODAY
+			_finger(0, Vector2.ZERO, false)
+		34:
+			_expect(game.screen is TitleScreen, "a challenger's menu can be tapped")
+			game.session["mode"] = "training"
+			game.goto("fight")
+		37:
+			game.screen.paused = true
+		39:
+			_finger(0, t.offset_xy + Vector2(930, 288), true)   # MOVE LIST
+			_finger(0, Vector2.ZERO, false)
+		42:
+			_expect(game.screen.paused and not game.screen.trainer.moves, "so can Training's options")
+			game.screen.paused = false
+		45:
 			_finger(0, _at("s"), true)
 			var key := InputEventKey.new()
 			key.physical_keycode = KEY_D
 			key.pressed = true
 			t._input(key)
-		31:
+		47:
 			_expect(not Touch.active and Controls.read(0) == 0, "a key press puts them away and lets go")
 			_expect(root.canvas_transform.origin == Vector2.ZERO, "and the picture goes back to normal")
 			if failures == 0:

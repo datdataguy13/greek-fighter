@@ -95,7 +95,8 @@ every move, e.g. "D, DF, F + PUNCH (SQUARE)", following any changes you made.
 | Ares      | down, fwd + Heavy      | Hippolyta | down, back + Heavy      |
 | Artemis   | fwd, back + Special    | Medusa    | back, down + Special    |
 | Hermes    | down, fwd + Kick       | Medea     | fwd, down + Special     |
-| Achilles  | down, down + Heavy     |           |                         |
+| Achilles  | down, down + Heavy     | Perseus   | back, down + Kick       |
+| Hera      | down, back + Punch     |           |                         |
 
 Enter the two directions quickly (within about a third of a second); "down,
 down" needs the stick back to neutral in between.
@@ -147,7 +148,7 @@ down" needs the stick back to neutral in between.
   and 4 (a missing one falls back to the side's controller). With more than
   4 players, controllers 1 and 2 are passed around; the bracket says who
   uses which before each fight.
-- **Training:** fight a dummy that stands, crouches, jumps, blocks or plays as
+- **Training:** your moves stay on screen while you fight a dummy that stands, crouches, jumps, blocks or plays as
   the CPU. Health and meter refill, and the screen shows hitboxes, your recent
   inputs and the frame advantage of each move. Pause for the dummy settings.
 - **Hall of Heroes:** what you've unlocked and how to unlock the rest, story
@@ -166,7 +167,9 @@ before it hits, so you can jump, crouch or block. A fighter knocked hard into
 the edge of the screen **wall splats** and takes extra damage.
 
 **Unlocks** are saved between runs: Persephone joins after you finish any
-story, and Kronos after you beat him in the thirteenth labour. Finishing a
+story, Kronos after you beat him in the thirteenth labour, Perseus after
+you finish Medusa's story and beat him when he storms in, and Hera after you
+beat Zeus in 1 player vs CPU and then Hera herself, who storms in to avenge him. Finishing a
 story with a fighter earns their Olympian Gold costume; winning a tournament
 with them earns their Marble Statue.
 
@@ -191,8 +194,8 @@ hazards and the controls page (all remembered between runs).
 ## Fighters
 
 Zeus, Poseidon, Hades, Athena, Ares, Artemis, Hermes, Achilles, Odysseus,
-Jason, Atalanta, Heracles, Hippolyta, Medusa, Medea, and two to unlock:
-Persephone and Kronos.
+Jason, Atalanta, Heracles, Hippolyta, Medusa, Medea, and four to unlock:
+Persephone, Kronos, Perseus and Hera.
 
 ## Arenas
 

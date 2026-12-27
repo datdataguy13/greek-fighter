@@ -7,11 +7,12 @@ extends RefCounted
 
 const DUMMY := ["STAND", "CROUCH", "JUMP", "BLOCK", "CPU"]
 const St := FighterSim.St
-const ITEMS := ["RESUME", "DUMMY", "SUPER METER", "HITBOXES", "INPUT DISPLAY", "FRAME DATA",
+const ITEMS := ["RESUME", "DUMMY", "SUPER METER", "MOVE LIST", "HITBOXES", "INPUT DISPLAY", "FRAME DATA",
 	"RESET POSITIONS", "CONTROLS", "CHANGE FIGHTERS", "MAIN MENU"]
 
 var dummy := 0
 var full_meter := true
+var moves := true         # player 1's moves along the bottom (FightScreen draws them)
 var boxes := false
 var inputs := true
 var frames := true
@@ -63,8 +64,8 @@ func label(idx: int) -> String:
 			return "DUMMY:  < %s >" % DUMMY[dummy]
 		"SUPER METER":
 			return "SUPER METER:  < %s >" % ("ALWAYS FULL" if full_meter else "NORMAL")
-		"HITBOXES", "INPUT DISPLAY", "FRAME DATA":
-			var on: bool = {"HITBOXES": boxes, "INPUT DISPLAY": inputs, "FRAME DATA": frames}[item]
+		"MOVE LIST", "HITBOXES", "INPUT DISPLAY", "FRAME DATA":
+			var on: bool = {"MOVE LIST": moves, "HITBOXES": boxes, "INPUT DISPLAY": inputs, "FRAME DATA": frames}[item]
 			return "%s:  < %s >" % [item, "ON" if on else "OFF"]
 	return item
 
@@ -80,6 +81,8 @@ func choose(idx: int, dx: int, sim: FightSim) -> String:
 		"SUPER METER":
 			full_meter = not full_meter
 			sim.rules["meter_full"] = [full_meter, full_meter]
+		"MOVE LIST":
+			moves = not moves
 		"HITBOXES":
 			boxes = not boxes
 		"INPUT DISPLAY":
