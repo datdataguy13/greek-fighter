@@ -90,6 +90,9 @@ var feast_t := -1         # frames since Diomedes fell to his own mares (Fx.feas
 # and whether this match is that fight. When it follows a journey's last fight
 # (session["encore"]), the journey's ending comes after it.
 var challenge_at := 130   # frames into the result before they arrive
+const CURTAIN := 12       # frames of their entrance until the arena is hidden
+const TOUCHDOWN := 46     # ...until they reach the middle of the screen
+const CHALLENGE_READY := 74   # ...until the menu can be used
 var challenger := ""
 var challenged := false
 var encore := false
@@ -241,12 +244,8 @@ func _step(delta: float) -> void:
 	elif sim.phase == FightSim.Phase.OVER:
 		over_t += 1
 		if challenger != "":
-			if over_t == challenge_at:
-				shake = 18.0
-				Sfx.play("gong", -3.0)
-				Sfx.play("super", -4.0)
-				Sfx.play("v_yell", -4.0, Roster.get_def(challenger)["voice"])
-			if over_t > challenge_at + 40:
+			_challenge_step(over_t - challenge_at)
+			if over_t > challenge_at + CHALLENGE_READY:
 				_menu(over_items)
 		elif over_t > 50:
 			_menu(over_items)
@@ -903,6 +902,9 @@ func _paint_shade(ci: CanvasItem) -> void:
 func _draw() -> void:
 	if sim.f.size() < 2:
 		return
+	if _curtained():
+		_draw_challenge()
+		return
 	var t0 := Time.get_ticks_usec()
 	var off := Vector2(sin(time * 71.0), cos(time * 53.0)) * shake
 	if UI.AA:
@@ -1161,12 +1163,14 @@ func _draw_menu_items(items: Array, y: float, gap := 50.0) -> void:
 
 
 func _draw_training_menu() -> void:
+	# Player 1's moves on the left, the options on the right.
 	UI.centered(self, 92, "TRAINING", 80, UI.GOLD)
+	_move_list(0, 60, 180)
 	for i in Training.ITEMS.size():
 		var on := i == menu_sel
 		var text := trainer.label(i)
-		UI.text(self, Vector2(0, 160 + i * 44.0), ("> %s <" % text) if on and not text.contains("<") else text,
-			40 if on else 32, UI.GOLD if on else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, UI.W)
+		UI.text(self, Vector2(620, 180 + i * 44.0), ("> %s <" % text) if on and not text.contains("<") else text,
+			40 if on else 32, UI.GOLD if on else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 620)
 	UI.centered(self, 640, "THE DUMMY'S HEALTH REFILLS AFTER EACH COMBO.  HITBOXES: BLUE = BODY, RED = ATTACK, ORANGE = PROJECTILE.", 18, Color("9aa4c0"))
 	UI.centered(self, 690, "UP / DOWN: CHOOSE     LEFT / RIGHT: CHANGE     %s: SELECT     %s: RESUME" % [Controls.ok_label(), Controls.back_label()], 18, Color("9aa4c0"))
 
@@ -1249,21 +1253,68 @@ func _draw_pause() -> void:
 	UI.centered(self, 710, "%s OR START: CHOOSE     %s OR SELECT: RESUME     SELECT + START: QUIT GAME" % [Controls.ok_label(), Controls.back_label()], 18, Color("9aa4c0"))
 
 
-# HERA (or PERSEUS) ENTERS THE ARENA: they fill the screen, Hera tail and all.
+# HERA (or PERSEUS) ENTERS THE ARENA. Sounds and the landing's jolt, `t` frames
+# in. Once the curtain has closed nothing behind it is drawn, which keeps the
+# entrance smooth.
+func _challenge_step(t: int) -> void:
+	if t == 0:
+		Sfx.play("gong", -3.0)
+		Sfx.play("super", -4.0)
+	elif t == CURTAIN:
+		for c in get_children():
+			if c is Layer or c is Portrait:
+				c.visible = false
+	elif t == TOUCHDOWN:
+		Sfx.play("v_yell", -4.0, Roster.get_def(challenger)["voice"])
+		if challenger == "perseus":
+			shake = 14.0
+			Sfx.play("hit_heavy", -8.0)
+
+
+func _curtained() -> bool:
+	return challenger != "" and sim.phase == FightSim.Phase.OVER and over_t >= challenge_at + CURTAIN
+
+
+# Perseus swoops down on his winged sandals, lands in a crouch and raises his
+# sword; Hera glides in and opens her tail.
 func _draw_challenge() -> void:
-	var t := over_t - challenge_at
-	var u := minf(1.0, t / 20.0)
-	draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.02, 0.10, 0.14, 0.92 * u))
-	UI.halftone(self, Rect2(0, 0, UI.W, UI.H), Color(0.3, 0.9, 0.8, 0.06 * u), 30.0)
+	var t := float(over_t - challenge_at)
+	var u := minf(1.0, t / CURTAIN)
+	draw_rect(Rect2(0, 0, UI.W, UI.H), Color(0.03, 0.12, 0.17, u))
+	# Slow beams of light turning behind them.
+	var mid := Vector2(UI.W * 0.5, 330)
+	for k in 10:
+		var ang := k * TAU / 10.0 + time * 0.12
+		draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(ang) * 900.0, mid + Vector2.from_angle(ang + 0.3) * 900.0]),
+			Color(0.3, 0.9, 0.8, 0.07 * u))
 	var def := Roster.get_def(challenger)
-	var x := UI.W * 0.5 + (1.0 - u) * 700.0
-	Rig.draw(self, Transform2D(0.0, Vector2(-1.35, 1.35), 0.0, Vector2(x, 575)), def["look"], Poses.pose(def.get("win", "win")),
-		{"time": time, "tail": smoothstep(0.0, 1.0, clampf((t - 14) / 30.0, 0.0, 1.0)) if challenger == "hera" else 0.0})
-	UI.centered(self, 92, "%s ENTERS THE ARENA!" % def["name"].to_upper(), 84, UI.GOLD)
-	if t > 25:
-		draw_rect(Rect2(0, 566, UI.W, 154), Color(0.02, 0.05, 0.08, 0.85))
-		UI.centered(self, 606, "\"%s\"" % Banter.CHALLENGE[challenger]["arrive"], 32, Color("ffe9a8"))
-	if t > 40:
+	var final := Poses.pose(def.get("win", "win"))
+	var at := Vector2(UI.W * 0.5, 575)
+	var go := clampf((t - CURTAIN) / (TOUCHDOWN - CURTAIN), 0.0, 1.0)
+	var pose := final
+	var tail := 0.0
+	if challenger == "perseus":
+		# A curve from the top right corner, steepest at the start.
+		var e := sin(go * PI * 0.5)
+		at += Vector2(820.0 * (1.0 - e), -760.0 * (1.0 - go) * (1.0 - go * 0.35))
+		var crouch := Poses.pose("crouch")
+		pose = Poses.blend(Poses.pose("dive_h"), crouch, smoothstep(TOUCHDOWN - 5.0, TOUCHDOWN + 3.0, t))
+		if t > TOUCHDOWN + 6.0:
+			pose = Poses.blend(crouch, final, smoothstep(TOUCHDOWN + 6.0, TOUCHDOWN + 24.0, t))
+	else:
+		at.x += 760.0 * pow(1.0 - go, 3.0)
+		pose = Poses.blend(Poses.pose("stand"), final, smoothstep(TOUCHDOWN - 14.0, TOUCHDOWN + 8.0, t))
+		tail = smoothstep(TOUCHDOWN - 8.0, TOUCHDOWN + 24.0, t)
+	pose = pose.duplicate()
+	pose["hip"] = pose["hip"] + Vector2(0, sin(time * 3.0) * 2.0 * smoothstep(TOUCHDOWN + 10.0, TOUCHDOWN + 40.0, t))
+	at.y += sin(time * 71.0) * shake
+	Rig.draw(self, Transform2D(0.0, Vector2(-1.35, 1.35), 0.0, at), def["look"], pose, {"time": time, "tail": tail})
+	UI.centered(self, 92 - 130.0 * pow(1.0 - clampf((t - CURTAIN) / 20.0, 0.0, 1.0), 3.0), "%s ENTERS THE ARENA!" % def["name"].to_upper(), 84, UI.GOLD)
+	var low := smoothstep(TOUCHDOWN + 2.0, TOUCHDOWN + 18.0, t)
+	if low > 0.0:
+		draw_rect(Rect2(0, UI.H - 154.0 * low, UI.W, 154), Color(0.02, 0.05, 0.08, 0.85))
+		UI.centered(self, UI.H + 40.0 - 154.0 * low, "\"%s\"" % Banter.CHALLENGE[challenger]["arrive"], 32, Color("ffe9a8"))
+	if t > CHALLENGE_READY:
 		_draw_menu_items(over_items, 654, 42.0)
 
 
