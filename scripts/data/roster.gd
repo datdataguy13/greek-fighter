@@ -42,6 +42,7 @@ const FLAVOR := {
 	"medusa": {"voice": 1.65, "element": "stone", "win": "win_hips"},
 	"medea": {"voice": 1.7, "element": "witchfire", "win": "win_point"},
 	"persephone": {"voice": 1.75, "element": "flora", "win": "win_salute"},
+	"hera": {"voice": 1.45, "element": "divine", "win": "win_hips"},
 	"perseus": {"voice": 1.15, "element": "divine", "win": "win_raise"},
 	"kronos": {"voice": 0.6, "element": "time", "win": "win_cross"},
 }
@@ -398,6 +399,29 @@ static func _build() -> void:
 		"super": Moves.super_move(Moves.beam("The Gorgon's Head", {"anim": "behold", "weapon": "gorgonhead", "startup": 12, "active": 8,
 			"recovery": 24, "dmg": 190, "chip": 24, "hitstun": 105, "blockstun": 24, "stop": 14, "glare": true,
 			"box": Rect2(40, -262, 700, 210)})),
+	})
+	var eyes: Array = []   # her super's fan: seven eyes that spread out, then curve in
+	for k in 7:
+		var a := deg_to_rad(-75.0 + k * 20.0)
+		eyes.append([cos(a) * 12.0, sin(a) * 12.0])
+	_add({
+		"id": "hera", "name": "Hera", "title": "Queen of Olympus", "style": "Vengeful summoner",
+		"tagline": "Goddess of marriage. Never forgets. Never forgives.",
+		"quotes": ["I warned Zeus. Now I'm warning you.", "Kneel. Lower. There we are."],
+		"hp": 1050, "walk": 4.0, "dash": 10.0, "jump": 21.0, "jump_x": 5.8,
+		"super_cmd": "DB P",
+		"normals": Moves.normals("swing", 1.07, 0),
+		"specials": {
+			"sn": Moves.projectile("Gadfly", {"startup": 13, "recovery": 20,
+				"proj": {"kind": "gadfly", "vx": 5.6, "home": 0.045, "dmg": 50, "w": 42.0, "h": 38.0, "life": 150, "hitstun": 18}}),
+			"sf": Moves.projectile("Twin Serpents", {"anim": "quake", "startup": 14, "recovery": 24,
+				"proj": {"kind": "serpents", "vx": 9.0, "dmg": 42, "level": "low", "w": 84.0, "h": 46.0, "anchor": "ground",
+					"life": 90, "hitstun": 18, "poison": 240}}),
+			"sd": Moves.command_grab("Cast from Olympus", {"grab": {"range": 76.0, "dmg": 155}}),
+		},
+		"super": Moves.super_move(Moves.projectile("Hundred Eyes of Argus", {"anim": "summon", "startup": 14, "active": 10, "recovery": 34, "tail": true,
+			"proj": {"kind": "argus", "spread": eyes, "home": 0.075, "dmg": 56, "chip": 6, "w": 44.0, "h": 44.0, "ox": 30.0, "oy": -210.0,
+				"life": 110, "hitstun": 22}})),
 	})
 	# The labour beasts (Beasts): fightable, never picked.
 	for d: Dictionary in Beasts.defs():

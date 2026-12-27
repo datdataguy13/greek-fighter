@@ -140,6 +140,8 @@ func recipes() -> Array:
 		["caw", func() -> AudioStreamWAV: return _mix([_voice_s(0.5, [620.0, 700.0, 430.0, 640.0, 700.0, 420.0], [1300.0, 2500.0], [900.0, 1800.0], 0.5, 0.55)])],
 		# A hamster on a mission.
 		["squeak", func() -> AudioStreamWAV: return _mix([_voice_s(0.42, [900.0, 1500.0, 1000.0, 1650.0, 1100.0, 1700.0, 1300.0], [1800.0, 3200.0], [2200.0, 3600.0], 0.45, 0.08)])],
+		# A gadfly with a grudge.
+		["buzz", func() -> AudioStreamWAV: return _mix([_voice_s(0.5, [170.0, 205.0, 180.0, 230.0, 190.0], [900.0, 1300.0], [2200.0, 2600.0], 0.45, 0.25)])],
 		# A cow with something to say (the Augean Stables).
 		["moo", func() -> AudioStreamWAV: return _mix([_voice_s(0.95, [118.0, 150.0, 165.0, 158.0, 150.0, 104.0], [300.0, 520.0, 420.0], [800.0, 1050.0, 760.0], 0.55, 0.12)])],
 		# A whinny (the mares of Diomedes).

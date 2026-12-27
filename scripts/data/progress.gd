@@ -8,12 +8,13 @@ extends RefCounted
 #   persephone          finish Story Mode with any fighter
 #   kronos              finish the twelve Labours, then beat the Titan (labour 13)
 #   perseus             finish Story Mode as Medusa
+#   hera                beat a CPU Zeus in 1 PLAYER VS CPU, at any level
 #   gilded costume      finish Story Mode as that fighter
 #   marble costume      win a Tournament as that fighter
 # GF_UNLOCK_ALL=1 unlocks everything for a session, without saving it.
 
 const PATH := "user://progress.cfg"
-const SECRET := ["persephone", "kronos", "perseus"]
+const SECRET := ["persephone", "kronos", "perseus", "hera"]
 const GILDED := 3   # costume numbers, after the three of Looks.COSTUMES
 const MARBLE := 4
 const MAX_CHRONICLES := 12
@@ -22,6 +23,7 @@ const DEFAULTS := {
 	"story": {},        # fighter id -> times their journey was finished
 	"labours": [],      # labour indices completed, by anyone
 	"titan": false,     # labour 13 won
+	"zeus_beaten": false, # won a 1 player vs CPU match against Zeus
 	"champions": {},    # fighter id -> tournaments won by a human with them
 	"guests": [],       # secret guests invited with a code (Guests, Cheats)
 	"fights": 0,
@@ -98,6 +100,8 @@ static func fighter_unlocked(id: String) -> bool:
 			return d()["titan"]
 		"perseus":
 			return d()["story"].get("medusa", 0) > 0
+		"hera":
+			return d()["zeus_beaten"]
 	return false
 
 
@@ -109,6 +113,8 @@ static func unlock_hint(id: String) -> String:
 			return "Finish the Labours of Heracles, then defeat the Titan"
 		"perseus":
 			return "Finish Story Mode as Medusa"
+		"hera":
+			return "Beat Zeus in 1 Player vs CPU"
 	return ""
 
 
@@ -154,6 +160,14 @@ static func guests() -> Array:
 static func record_fight() -> void:
 	d()["fights"] += 1
 	save()
+
+
+# Won a 1 player vs CPU match against `id`. Beating up her husband gets Hera's attention.
+static func record_cpu_win(id: String) -> void:
+	if id == "zeus" and not d()["zeus_beaten"]:
+		d()["zeus_beaten"] = true
+		news.append("NEW FIGHTER:  HERA, QUEEN OF OLYMPUS")
+		save()
 
 
 static func record_story(id: String) -> void:

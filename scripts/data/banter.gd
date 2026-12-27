@@ -196,6 +196,16 @@ const LINES := {
 		"perfect": "Not a smudge on the shield.",
 		"comeback": "Always read the instructions on borrowed gear.",
 	},
+	"hera": {
+		"intro": ["I am the Queen of Olympus. You may begin apologizing.",
+			"Do sit down. On the floor. Face first.",
+			"I have a list of people who annoyed me. Guess who's next."],
+		"win": ["I'd say 'no hard feelings', but I have several.",
+			"Clean this up. Not you, dear. You're the mess."],
+		"super": "I SEE EVERYTHING!",
+		"perfect": "Not a feather out of place.",
+		"comeback": "You'll find I hold on. To everything. Forever.",
+	},
 }
 
 const PAIRS := [
@@ -268,6 +278,23 @@ const PAIRS := [
 		"Perseus, Father. The shower of gold?"]],
 	["perseus", "heracles", ["Great-grandson! Look how big you got!",
 		"Everyone says that. Mostly while running."]],
+	["kronos", "perseus", ["That's MY blade, boy. A smaller one.",
+		"It's not the size of the harpe, Grandfather."]],
+	["hera", "zeus", ["Zeus. Where were you last night?",
+		"Smiting. Alone. In a field.",
+		"As a SWAN?"]],
+	["hera", "heracles", ["You were supposed to lose to the snakes.",
+		"I was EIGHT MONTHS OLD!"]],
+	["hera", "perseus", ["Let me guess. Another son of Zeus.",
+		"Is it the hair? Everyone says it's the hair."]],
+	["hera", "jason", ["Jason, my favourite! I backed your whole voyage.",
+		"And I never even sent a card. Sorry."]],
+	["hera", "ares", ["Stand up straight, Ares.",
+		"MOTHER. Not in front of the enemy."]],
+	["hera", "athena", ["We both lost that beauty contest, Athena.",
+		"I'm over it. You burned down Troy."]],
+	["kronos", "hera", ["Hera. I ate you second. You were bitter.",
+		"I've only got worse, Father."]],
 ]
 
 const WIN_VS := {
@@ -309,6 +336,10 @@ const WIN_VS := {
 	"kronos>persephone": "Plant all the flowers you like. Winter comes for everything.",
 	"perseus>medusa": "I never even looked. Rude of me, really.",
 	"medusa>perseus": "You looked. They always look.",
+	"hera>zeus": "You're sleeping on the small cloud.",
+	"zeus>hera": "I won! ...I'm still in trouble, aren't I?",
+	"hera>heracles": "That's for surviving.",
+	"heracles>hera": "Twelve labors, two snakes and one stepmother. Done.",
 	"hades>perseus": "I'll take that cap now. And the late fee.",
 	"hermes>perseus": "Sandals. Now. And they'd better not smell.",
 }

@@ -24,6 +24,7 @@ static var _base: Transform2D
 static var _mix := 0.0
 static var _mixc := Color.WHITE
 static var _alpha := 1.0
+static var _tail := 0.0   # how far a peacock's tail has opened behind them
 
 
 static func draw(target: Variant, base: Transform2D, look: Dictionary, pose: Dictionary, opts: Dictionary = {}) -> void:
@@ -33,6 +34,7 @@ static func draw(target: Variant, base: Transform2D, look: Dictionary, pose: Dic
 	_mix = opts.get("flash", 0.0)
 	_mixc = opts.get("flash_col", Color.WHITE)
 	_alpha = opts.get("alpha", 1.0)
+	_tail = opts.get("tail", 0.0)
 	var t: float = opts.get("time", 0.0)
 	var vel: Vector2 = opts.get("vel", Vector2.ZERO)
 	var sway := clampf(-vel.x * 2.2, -34.0, 34.0) + sin(t * 3.1) * 2.5
@@ -56,6 +58,8 @@ static func draw(target: Variant, base: Transform2D, look: Dictionary, pose: Dic
 static func _body(look: Dictionary, pose: Dictionary, sway: float, lift: float, t: float, legs: bool) -> void:
 	var j := solve(pose, look)
 	var two_handed: bool = pose.get("bf", 0.0) > 0.5 or look.has("shield")
+	if _tail > 0.01:
+		_peacock_tail(j, t)
 	if look.has("cape"):
 		_cape(j, look, sway, lift)
 	if look.get("quiver", false):
@@ -632,6 +636,12 @@ static func _skirt(j: Dictionary, look: Dictionary) -> void:
 		var d := (k - h).normalized()
 		var n := Vector2(-d.y, d.x)
 		var q := h + d * THIGH * length
+		if length > 1.0:
+			# A long robe carries on down the shin.
+			var shin: Vector2 = j["ft_" + side] - k
+			q = k + shin * (length - 1.0)
+			n = Vector2(-shin.y, shin.x).normalized()
+			pts.append_array(PackedVector2Array([k + n * (r + 2.0), k - n * (r + 2.0)]))
 		var m := h + d * THIGH * length * 0.5
 		pts.append_array(PackedVector2Array([q + n * r, q - n * r, m + n * r, m - n * r]))
 		hems.append(q + n * r)
@@ -673,6 +683,26 @@ static func _cape(j: Dictionary, look: Dictionary, sway: float, lift: float) -> 
 			_ball(b1.lerp(b2, f), 9.0, col.lightened(0.25))
 	else:
 		_stroke(b1 + Vector2(1, -4), b2 + Vector2(-1, -4), look.get("cape_trim", _shade_of(col)), 4.0)
+
+
+# Hera's super and victory: a peacock's tail fans open, every feather with an eye.
+static func _peacock_tail(j: Dictionary, t: float) -> void:
+	var root := _tp(j, -6, 6)
+	for row in 2:
+		var n := 9 - row
+		for k in n:
+			var u := (k + 0.5) / n * 2.0 - 1.0
+			var a := deg_to_rad(-90.0 + u * 98.0 * _tail + sin(t * 5.0 + k) * 1.2)
+			var d := Vector2(cos(a), sin(a))
+			var tip := root + d * (212.0 - row * 62.0) * lerpf(0.45, 1.0, _tail)
+			_seg(root, tip, 5.0 + OUT * 0.5, INK)
+			_seg(root, tip, 4.0, Color("1f8a5a"))
+			_dot(tip, 23.0, INK)
+			_dot(tip, 20.5, Color("2fa86a"))
+			_dot(tip, 14.5, Color("e8c14a"))
+			_dot(tip, 10.5, Color("1f7fc8"))
+			_dot(tip + d * 1.5, 5.0, INK)
+			_dot(tip + Vector2(-2, -3), 2.0, Color.WHITE)
 
 
 static func _quiver(j: Dictionary, look: Dictionary) -> void:
@@ -1098,6 +1128,16 @@ static func _weapon(j: Dictionary, look: Dictionary, pose: Dictionary, t: float)
 				_line(snake, Color("4fa06a") if sgn < 0 else Color("3f8a8a"), 2.4)
 				_poly(_pts([62, sgn * 3, 70, sgn * 22, 50, sgn * 26, 56, sgn * 16, 46, sgn * 14, 54, sgn * 5]), Color("f7f7ff"), 2.0)
 			_ball(Vector2(77, 0), 5.0, gold.lightened(0.3))
+		"peacock":
+			# A golden sceptre topped with a peacock feather.
+			_seg(Vector2(-56, 0), Vector2(74, 0), 3.0 + 1.5, INK)
+			_seg(Vector2(-56, 0), Vector2(74, 0), 2.5, metal)
+			_ball(Vector2(-58, 0), 4.5, metal)
+			_poly(_pts([66, 0, 78, -14, 98, -18, 118, -10, 128, 0, 118, 10, 98, 18, 78, 14]), Color("2fa86a"), 2.4)
+			_dot(Vector2(102, 0), 11.0, Color("e8c14a"))
+			_dot(Vector2(102, 0), 8.0, Color("1f7fc8"))
+			_dot(Vector2(103, 0), 4.0, INK)
+			_ball(Vector2(68, 0), 5.0, metal)
 		"staff":
 			# A sorceress's staff: dark wood, a coiled serpent and a glowing orb.
 			var glow: Color = look.get("weapon_col", Color("9cff6a"))

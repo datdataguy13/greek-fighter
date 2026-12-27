@@ -195,6 +195,7 @@ func _upkeep() -> void:
 		var fighter := f[i]
 		if fighter.hp <= 0:
 			continue
+		fighter.fester()
 		var per_sec: float = _side("regen", i, 0.0)
 		if per_sec > 0.0 and fighter.combo == 0:
 			_regen[i] += per_sec / 60.0
@@ -209,6 +210,7 @@ func _upkeep() -> void:
 			_calm[i] = 0 if hurt else _calm[i] + 1
 			if _calm[i] == 50 and fighter.hp < fighter.max_hp:
 				fighter.hp = fighter.max_hp
+				fighter.poison = 0
 				emit("refill", fighter)
 
 
@@ -373,6 +375,19 @@ func proj_box(p: Dictionary) -> Rect2:
 	return Rect2(p["x"] - p["w"] * 0.5, p["y"] - p["h"] * 0.5, p["w"], p["h"])
 
 
+# Chasing projectiles (Hera's gadfly) steer towards their target's chest.
+func _home_in(p: Dictionary) -> void:
+	var target := f[1 - p["owner"]]
+	var v := Vector2(p["vx"], p["vy"])
+	var want := Vector2(target.x - p["x"], target.y - 170.0 * target.sz - p["y"])
+	var turn: float = p["m"]["home"]
+	v = v.rotated(clampf(v.angle_to(want), -turn, turn))
+	p["vx"] = v.x
+	p["vy"] = v.y
+	if absf(v.x) > 0.5:
+		p["dir"] = 1 if v.x > 0.0 else -1
+
+
 # A projectile bounces off `by`'s mirror: it's theirs now, a little faster.
 func _reflect(p: Dictionary, by: FighterSim) -> void:
 	f[p["owner"]].proj_live -= 1
@@ -397,6 +412,8 @@ func _projectiles() -> void:
 			continue
 		p["age"] += 1
 		p["vy"] += p["g"]
+		if p["m"].has("home"):
+			_home_in(p)
 		p["x"] += p["vx"]
 		p["y"] += p["vy"]
 		p["life"] -= 1

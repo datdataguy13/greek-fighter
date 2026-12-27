@@ -24,10 +24,13 @@ extends RefCounted
 #   rise   [frame, vx, vy]       take off (uppercuts, dives)
 #   inv / pinv  [from, to]       fully / projectile invulnerable frames
 #   proj   {...}                 projectile spawned on the last startup frame
+#                                (home: how far it turns towards its target each frame, in radians)
 #   teleport {frame, mode, dist} "behind" the opponent or "dx" forward
 #   grab   {range, dmg}          command grab attempted after startup
 #   reflect  [from, to]          sends projectiles from the front back during these frames,
 #                                and a petrifying gaze (never supers or delayed strikes)
+#   poison                       frames of poison on a hit (on the move, or in its proj)
+#   tail                         a peacock's tail opens behind them (looks only)
 #   glare                        a flash of light as the move strikes (looks only)
 #   weapon                       weapon to show while the move plays
 #   ai                           hint for the CPU: zone, rush, aa, close, esc, grab, reflect

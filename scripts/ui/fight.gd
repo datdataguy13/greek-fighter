@@ -29,7 +29,7 @@ const PROJ_SFX := {"bolt": "thunder_small", "wave": "wave", "bigwave": "wave", "
 	"spear": "wind", "arrow": "twang", "megarrow": "twang", "moonbeam": "chime", "caduceus": "spin",
 	"axe": "spin", "apple": "bloop", "boulder": "wind", "venom": "spit", "potion": "bloop",
 	"horse": "rumble", "argo": "wave", "chariot": "fire", "sickle": "spin", "pomegranate": "bloop",
-	"roar": "roar", "mud": "splash", "hellfire": "fire", "trough": "wind", "puck": "hit_light", "hamster": "squeak"}
+	"roar": "roar", "mud": "splash", "hellfire": "fire", "trough": "wind", "puck": "hit_light", "gadfly": "buzz", "serpents": "spit", "argus": "chime", "hamster": "squeak"}
 const STRIKE_SFX := {"skybolt": "thunder", "megabolt": "thunder", "hands": "ghost", "pillar": "fire",
 	"spartoi": "rumble", "flames": "fire", "thorns": "crackle", "bloom": "crackle", "serpent": "spit"}
 const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "venom": "spit", "arrow": "land", "mud": "splash", "trough": "rumble"}
@@ -577,6 +577,8 @@ func _handle_events() -> void:
 			"teleport":
 				_add_fx("ring", e["x"], -140.0, 16, {"col": Color("b86af0")})
 				Sfx.play("proj", -8.0, 0.6)
+			"poison":
+				_add_fx("word", e["x"], -290.0 * sim.f[who].sz, 46, {"word": "POISONED!", "size": 0.7, "col": Color("8ae05a"), "rot": -0.08})
 			"reflect":
 				_add_fx("block", e["x"] + sim.f[who].facing * 80.0, -190.0, 16, {"size": 1.5})
 				_add_fx("word", e["x"] + sim.f[who].facing * 60.0, -330.0, 40, {"word": "RETURN TO SENDER!", "size": 0.6, "col": Color("a8e4ff"), "rot": 0.0})
@@ -635,6 +637,8 @@ func _handle_events() -> void:
 # The end of a match: what's recorded, and what can be done next.
 func _match_over(winner: int) -> void:
 	Progress.record_fight()
+	if mode == "cpu" and winner == 0:
+		Progress.record_cpu_win(sim.f[1].def["id"])
 	var s: Dictionary = game.session
 	if story and winner == 0:
 		var st: Dictionary = s["story"]

@@ -499,6 +499,32 @@ const DATA := {
 			"He sailed home to Andromeda, who asked if the monsters were gone. He said they were very nice, actually.",
 			"The gods put him up in the stars, where they can keep an eye on him. He has not returned the other sandal."],
 	},
+	"hera": {
+		"home": ["hesperides", "olympus"],
+		"taunts": ["I am having a very bad century. You are about to join me.",
+			"You bowed. Barely. I noticed."],
+		"tip": "Her gadfly follows you, so block it or swat it with a projectile. Crouch to block her snakes, or their poison eats your health.",
+		"intro": ["Hera is the queen of the gods, and the goddess of marriage. Her own is a work in progress.",
+			"This morning Zeus came home at dawn with feathers in his beard. He said it was the wind.",
+			"She has cancelled lunch. She has woken the snakes. She is going to get some answers."],
+		"rival": "heracles",
+		"rival_talk": [
+			"Stepmother! You look... rested. Is this about the snakes again?",
+			"I sent two snakes to your cradle. You used them as RATTLES.",
+			"They were great! Do you have any more?"],
+		"boss": "zeus",
+		"boss_talk": [
+			"Hera, my love! My sunrise! You're holding that fly very threateningly.",
+			"Where did the feathers come from, Zeus?",
+			"I can explain! It was a very friendly swan!",
+			"You WERE the swan."],
+		"boss_after": "Flowers? Would flowers help? ...A LOT of flowers?",
+		"ending_title": "Queen of Everything",
+		"ending": ["Zeus surrendered in front of all Olympus, and then apologized in alphabetical order. It took nine days.",
+			"Hera took the big throne. He got the stool.",
+			"The peacocks patrol the palace now. A hundred eyes on every tail, and all of them on Zeus.",
+			"He has not been a swan since. He did ask about being a duck."],
+	},
 }
 
 

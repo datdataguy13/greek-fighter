@@ -27,6 +27,7 @@ const MAX_METER := 100.0
 const METER_HIT := 0.075  # meter per point of damage dealt
 const METER_HURT := 0.045  # ...taken
 const METER_BLOCK := 0.02  # ...blocked, for both sides
+const POISON_EVERY := 5  # frames per point of health lost to poison
 const SCALING := [1.0, 1.0, 0.85, 0.75, 0.65, 0.55, 0.45, 0.4, 0.35, 0.3]
 const WALL_SPLAT_SPEED := 5.5  # how fast a launched fighter must fly to bounce off a wall
 const WALL_SPLAT_DMG := 35
@@ -80,6 +81,7 @@ var grab_dmg := 0
 var grab_back := false
 var hit_low := false
 var petrified := false
+var poison := 0        # frames of poison left
 var proj_live := 0
 var walk_phase := 0.0
 var slide := 0.0       # speed kept sliding on a flooded floor
@@ -134,6 +136,7 @@ func reset_round(p_x: float, p_facing: int) -> void:
 	inv = 0
 	helpless = false
 	petrified = false
+	poison = 0
 	proj_live = 0
 	slide = 0.0
 	wall_hit = false
@@ -709,6 +712,9 @@ func receive(att: FighterSim, m: Dictionary, by_projectile: bool, dir: int) -> i
 	att.gain(dmg * METER_HIT)
 	gain(dmg * METER_HURT)
 	hit_low = m["level"] == "low"
+	if m.has("poison"):
+		poison = m["poison"]
+		sim.emit("poison", self)
 	sim.hitstop = maxi(sim.hitstop, m["stop"])
 	sim.emit("hit", self, {"x": x - dir * 10.0, "y": hit_y, "power": m["dmg"], "combo": combo, "dmg": dmg, "move": m["name"],
 		"special": m.get("special", true), "super": m["super"]})
@@ -791,6 +797,15 @@ func _push(att: FighterSim, amount: float, dir: int, by_projectile: bool) -> voi
 		att.kvx = -dir * amount
 	else:
 		kvx = dir * amount
+
+
+# Poison nibbles away a point of health at a time. It never finishes anyone off.
+func fester() -> void:
+	if poison <= 0:
+		return
+	poison -= 1
+	if poison % POISON_EVERY == 0:
+		hp = _chipped(1)
 
 
 func gain(amount: float) -> void:

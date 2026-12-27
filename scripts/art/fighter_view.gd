@@ -9,6 +9,7 @@ const St := FighterSim.St
 
 var shown := {}
 var flash := 0.0
+var tail := 0.0   # Hera's peacock tail, opening and folding (Rig)
 var last_st := -1
 var _alt_looks := {}
 # The Pi build only: this fighter's Layer (see place()).
@@ -35,6 +36,10 @@ func update(f: FighterSim, sim: FightSim, time: float) -> void:
 	else:
 		shown = Poses.blend(shown, target, 0.75 if f.st == St.ATTACK else 0.55)
 	last_st = f.st
+	var show_tail := false
+	if f.def["look"].get("weapon", "") == "peacock":
+		show_tail = f.st == St.WIN or (f.st == St.ATTACK and f.move.has("tail") and f.t < f.move["startup"] + f.move["active"] + f.move["recovery"] / 2)
+	tail = move_toward(tail, 1.0 if show_tail else 0.0, 0.06)
 	flash = maxf(0.0, flash - 0.14)
 
 
@@ -138,6 +143,11 @@ func _setup(f: FighterSim, time: float) -> Dictionary:
 		# The next of Geryon's bodies, still untouchable.
 		opts["flash"] = 0.22 + 0.18 * sin(time * 24.0)
 		opts["flash_col"] = Color("ffb04a")
+	if tail > 0.0:
+		opts["tail"] = smoothstep(0.0, 1.0, tail)
+	if f.poison > 0:
+		opts["flash"] = 0.28 + 0.14 * sin(time * 9.0)
+		opts["flash_col"] = Color("6fd04a")
 	if f.petrified:
 		opts["flash"] = 0.7
 		opts["flash_col"] = Color("9a9a9a")
