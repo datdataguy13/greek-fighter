@@ -17,6 +17,7 @@ touch build/.gdignore
 "$G" --headless --path . -s res://tools/bake_sfx.gd
 "$G" --headless --path . --import >/dev/null 2>&1 || true
 "$G" --headless --path . --export-release "Web" build/web/index.html
+python3 tools/stamp_web.py build/web
 "$G" --headless --path . --export-release "macOS" "build/mac/Greek Fighter.zip"
 "$G" --headless --path . --export-release "Linux" build/linux/greek-fighter.x86_64
 "$G" --headless --path . --export-release "Raspberry Pi 64-bit" build/pi/greek-fighter.arm64
