@@ -17,7 +17,7 @@ var screen: Node
 func _ready() -> void:
 	Controls.setup()
 	# A controller plugged in (or paired) later gets its own buttons too.
-	Input.joy_connection_changed.connect(func(device: int, _connected: bool) -> void: Controls.refresh_pad(device))
+	Input.joy_connection_changed.connect(_on_pad)
 	add_child(Sfx.new())
 	add_child(Music.new())
 	add_child(Toast.new())
@@ -50,6 +50,12 @@ func _ready() -> void:
 		session["story"]["idx"] = int(OS.get_environment("GF_FIGHT")) if OS.has_environment("GF_FIGHT") else 0
 		Story.setup_fight(session)
 	goto(OS.get_environment("GF_SCREEN") if OS.has_environment("GF_SCREEN") else "title")
+
+
+# A method, not a lambda: Godot's Input outlives the scripts, and letting go
+# of a lambda then crashes the game as it quits.
+func _on_pad(device: int, _connected: bool) -> void:
+	Controls.refresh_pad(device)
 
 
 func _process(_delta: float) -> void:
