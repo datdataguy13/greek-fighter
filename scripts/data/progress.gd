@@ -8,7 +8,8 @@ extends RefCounted
 #   persephone          finish Story Mode with any fighter
 #   kronos              finish the twelve Labours, then beat the Titan (labour 13)
 #   perseus             finish Story Mode as Medusa
-#   hera                beat a CPU Zeus in 1 PLAYER VS CPU, at any level
+#   hera                beat a CPU Zeus in 1 PLAYER VS CPU, then beat Hera when she
+#                       enters the arena (any level; FightScreen runs the challenge)
 #   gilded costume      finish Story Mode as that fighter
 #   marble costume      win a Tournament as that fighter
 # GF_UNLOCK_ALL=1 unlocks everything for a session, without saving it.
@@ -23,7 +24,7 @@ const DEFAULTS := {
 	"story": {},        # fighter id -> times their journey was finished
 	"labours": [],      # labour indices completed, by anyone
 	"titan": false,     # labour 13 won
-	"zeus_beaten": false, # won a 1 player vs CPU match against Zeus
+	"hera": false,      # beaten when she came to avenge Zeus
 	"champions": {},    # fighter id -> tournaments won by a human with them
 	"guests": [],       # secret guests invited with a code (Guests, Cheats)
 	"fights": 0,
@@ -101,7 +102,7 @@ static func fighter_unlocked(id: String) -> bool:
 		"perseus":
 			return d()["story"].get("medusa", 0) > 0
 		"hera":
-			return d()["zeus_beaten"]
+			return d()["hera"]
 	return false
 
 
@@ -114,7 +115,7 @@ static func unlock_hint(id: String) -> String:
 		"perseus":
 			return "Finish Story Mode as Medusa"
 		"hera":
-			return "Beat Zeus in 1 Player vs CPU"
+			return "Beat Zeus in 1 Player vs CPU, then face who comes next"
 	return ""
 
 
@@ -162,10 +163,15 @@ static func record_fight() -> void:
 	save()
 
 
-# Won a 1 player vs CPU match against `id`. Beating up her husband gets Hera's attention.
-static func record_cpu_win(id: String) -> void:
-	if id == "zeus" and not d()["zeus_beaten"]:
-		d()["zeus_beaten"] = true
+# Who storms in after a 1 player vs CPU win against `beaten` ("" = nobody):
+# beating up Zeus gets his wife's attention, until she's been beaten too.
+static func challenger(beaten: String) -> String:
+	return "hera" if beaten == "zeus" and not fighter_unlocked("hera") else ""
+
+
+static func record_hera() -> void:
+	if not d()["hera"]:
+		d()["hera"] = true
 		news.append("NEW FIGHTER:  HERA, QUEEN OF OLYMPUS")
 		save()
 

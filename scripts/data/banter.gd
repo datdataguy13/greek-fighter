@@ -344,6 +344,12 @@ const WIN_VS := {
 	"hermes>perseus": "Sandals. Now. And they'd better not smell.",
 }
 
+# Hera storming in after Zeus is beaten (Progress.challenger): what she says as
+# she arrives, and the face-off that follows.
+const CHALLENGE := "Nobody beats up my husband. That's MY job."
+const CHALLENGE_TALK := [[1, "So you're the one who flattened Zeus."], [0, "He started it."],
+	[1, "He always does. I always finish it."]]
+
 const MIRROR := [
 	["Nice outfit.", "I was about to say the same thing."],
 	["There can only be one {name}.", "Agreed. Goodbye."],

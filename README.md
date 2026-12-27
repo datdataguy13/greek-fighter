@@ -161,7 +161,8 @@ the edge of the screen **wall splats** and takes extra damage.
 
 **Unlocks** are saved between runs: Persephone joins after you finish any
 story, Kronos after you beat him in the thirteenth labour, Perseus after
-you finish Medusa's story, and Hera after you beat Zeus in 1 player vs CPU. Finishing a
+you finish Medusa's story, and Hera after you
+beat Zeus in 1 player vs CPU and then Hera herself, who storms in to avenge him. Finishing a
 story with a fighter earns their Olympian Gold costume; winning a tournament
 with them earns their Marble Statue.
 
