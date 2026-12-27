@@ -6,10 +6,10 @@ extends CanvasLayer
 # the game can't tell them from a keyboard. Menus can also be tapped directly
 # (row, tap_in, pick, tapped).
 #
-# They appear at the first touch (at once on a phone) and go away when a key
-# or a gamepad button is pressed. While they are up, the game no longer has
-# to be 16:9: a wide phone gets room for the thumbs at both sides, and a phone
-# held upright gets the controls below the picture.
+# They appear at the first touch (at once on a phone or tablet, see UI.mobile)
+# and go away when a key or a gamepad button is pressed. While they are up,
+# the game no longer has to be 16:9: a wide phone gets room for the thumbs at
+# both sides, and a phone held upright gets the controls below the picture.
 #
 # GF_TOUCH=1 turns them on with the mouse as the finger, for a computer.
 
@@ -23,8 +23,7 @@ const SLOP := 1.25        # buttons answer a little outside their edge
 const NO_TAP := Vector2(-99999, -99999)
 
 # Is the player using a touchscreen right now?
-static var active := OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile") \
-	or OS.has_environment("GF_TOUCH")
+static var active := UI.mobile() or OS.has_environment("GF_TOUCH")
 # This tick's tap, in the game's own 1280 x 720 coordinates.
 static var tap := NO_TAP
 static var _pick := false

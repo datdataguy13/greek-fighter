@@ -14,12 +14,21 @@ const H := 720.0
 
 # Smooth (antialiased) edges on lines and circles. The Raspberry Pi build
 # (export feature "pi") turns them off: they triple the triangles drawn each
-# frame, more than the Pi's GPU keeps up with. Phone browsers get the same
+# frame, more than the Pi's GPU keeps up with. Phones and tablets get the same
 # lighter drawing. GF_PI=1 previews that look.
-static var AA := not (OS.has_feature("pi") or OS.has_environment("GF_PI")
-	or OS.has_feature("web_android") or OS.has_feature("web_ios"))
+static var AA := not (OS.has_feature("pi") or OS.has_environment("GF_PI") or mobile())
 
 static var _font: Font
+
+
+# Is this a phone or a tablet? In a browser that means touch is the main way
+# to use it. An iPad calls itself a Mac, so its name can't be trusted, and
+# having a touchscreen isn't enough either: some laptops do, but their main
+# pointer is the trackpad.
+static func mobile() -> bool:
+	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
+		return true
+	return OS.has_feature("web") and bool(JavaScriptBridge.eval("window.matchMedia('(pointer: coarse)').matches", true))
 
 
 static func font() -> Font:
