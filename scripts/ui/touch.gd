@@ -163,7 +163,7 @@ func _mode() -> String:
 	var s := game.screen
 	if s is FightScreen:
 		return s.touch_mode()
-	if (s is SelectScreen and s._vs_cpu()) or (s is TournamentScreen and s.phase == "setup"):
+	if (s is SelectScreen and s._vs_cpu()) or (s is TournamentScreen and s.phase == "setup") or s is TourSelectScreen:
 		return "menu+s"
 	return "menu"
 

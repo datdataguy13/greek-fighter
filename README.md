@@ -134,7 +134,11 @@ down" needs the stick back to neutral in between.
   three-headed Cerberus. The giant king Diomedes brings his four man-eating
   mares: trick each into biting him and she is tamed. Finish all
   twelve and a thirteenth appears: Kronos himself.
-- **Tournament:** 3 to 8 entrants of your own, any mix of players and CPU,
+- **Tournament:** up to 4 players join by pressing OK on their own controller
+  (or side of the keyboard) and choose fighters and outfits all at once on the
+  fighter grid; Special sets the CPU level. That controller stays theirs:
+  controller 3 is PLAYER 3 from the grid to the final. The next screen adds the
+  CPU entrants and can still change everything. 3 to 8 entrants of your own, any mix of players and CPU,
   in a seeded knockout bracket with byes. SIZE 16 fills the rest of a
   16-place bracket with CPU fighters nobody picked (numbered, "Zeus II", only
   if there aren't enough to go round), drawn from both sides towards the
@@ -147,7 +151,7 @@ down" needs the stick back to neutral in between.
   fights on the left, player 2 on the right, players 3 and 4 on gamepads 3
   and 4 (a missing one falls back to the side's controller). With more than
   4 players, controllers 1 and 2 are passed around; the bracket says who
-  uses which before each fight.
+  uses which before each fight, and Special there tells you which player you are.
 - **Training:** your moves stay on screen while you fight a dummy that stands, crouches, jumps, blocks or plays as
   the CPU. Health and meter refill, and the screen shows hitboxes, your recent
   inputs and the frame advantage of each move. Pause for the dummy settings.

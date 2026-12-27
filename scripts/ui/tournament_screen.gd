@@ -1,7 +1,8 @@
 class_name TournamentScreen
 extends Node2D
 
-# Tournament mode: set up 3 to 8 entrants (each a human or the CPU, each with
+# Tournament mode. The players pick their fighters on TourSelectScreen first;
+# here they can still be changed. Set up 3 to 8 entrants (each a human or the CPU, each with
 # a fighter and an outfit), the size of the field (a 16 bracket is filled up
 # with CPU fighters), how hard the CPU fights and whether the beasts may
 # enter, then play through the bracket. Up to 4 humans each keep their own controller; past that they pass
@@ -28,27 +29,40 @@ var note_t := 0
 var sim: FightSim
 var sim_cpus: Array = []
 var sim_all := false             # keep simulating CPU matches until a human's is next
+var who_am_i := -1               # the controller asking which player it is
+var who_t := 0
 var champ_sim: FightSim          # a beast champion's pose comes from a fighter
 
 
-func _ready() -> void:
-	rng.randomize()
-	Music.play("select")
-	choices = ["random"]
+static func choice_list() -> Array:
+	var out: Array = ["random"]
 	for id: String in Looks.ORDER:
 		if Progress.fighter_unlocked(id):
-			choices.append(id)
-	choices.append_array(Progress.guests())
-	var s: Dictionary = game.session
+			out.append(id)
+	return out + Progress.guests()
+
+
+# The set-up kept in the session, made the first time it's asked for.
+static func setup_for(s: Dictionary) -> Dictionary:
 	if not s.has("tour_setup"):
 		var picks := []
 		for k in Tournament.MAX:
 			picks.append({"cpu": k >= 2, "pick": 0, "costume": 0})
 		s["tour_setup"] = {"count": 4, "slots": picks}
-	setup = s["tour_setup"]
-	if not setup.has("size"):
-		setup["size"] = Tournament.SIZES[0]
-		setup["beasts"] = false
+		s["tour_setup"]["size"] = Tournament.SIZES[0]
+		s["tour_setup"]["beasts"] = false
+	return s["tour_setup"]
+
+
+func _ready() -> void:
+	rng.randomize()
+	Music.play("select")
+	choices = choice_list()
+	var s: Dictionary = game.session
+	setup = setup_for(s)
+	if s.has("tour_picked"):
+		s.erase("tour_picked")
+		sel = setup["count"] + FIRST   # START: everything else is optional
 	Layer.add(self, -5, _paint_backdrop)
 	if s.has("tournament") and s["mode"] == "tournament":
 		phase = "champion" if Tournament.next_match(s["tournament"]).is_empty() else "bracket"
@@ -91,6 +105,7 @@ func _look(id: String, c: int) -> Dictionary:
 
 
 func _refresh_portraits() -> void:
+	var numbers := Tournament.player_numbers(setup["slots"].slice(0, setup["count"]))
 	for k in slots.size():
 		var show: bool = phase == "setup" and k < setup["count"]
 		slots[k].visible = show
@@ -98,11 +113,16 @@ func _refresh_portraits() -> void:
 			var slot: Dictionary = setup["slots"][k]
 			var id := _pick(slot)
 			slots[k].set_look({} if id == "random" else _look(id, _costume(slot, id)))
-			slots[k].bg = UI.P_COL[1].darkened(0.4) if slot["cpu"] else UI.P_COL[0].darkened(0.35)
+			slots[k].bg = Color("3a4058") if slot["cpu"] else _player_col(numbers[k]).darkened(0.35)
+
+
+func _player_col(number: int) -> Color:
+	return UI.PLAYER_COL[(number - 1) % UI.PLAYER_COL.size()]
 
 
 func _physics_process(delta: float) -> void:
 	time += delta
+	who_t = maxi(0, who_t - 1)
 	note_t = maxi(0, note_t - 1)
 	match phase:
 		"setup":
@@ -152,7 +172,7 @@ func _field_size() -> int:
 
 
 func _setup_input() -> void:
-	var d := Controls.menu_dir()
+	var d := Controls.menu_dir(Controls.ANYONE)
 	var n: int = setup["count"]
 	# A tap highlights a row, a second one is OK.
 	var hit := Touch.row(ROW_Y, ROW_H, _rows())
@@ -185,15 +205,16 @@ func _setup_input() -> void:
 			Sfx.play("move")
 		_refresh_portraits()
 	# Special: the next outfit (any player's Special button or key).
-	if not slot.is_empty() and (Controls.just(0, "s") or Controls.just(1, "s")):
+	if not slot.is_empty() and range(Controls.PADS).any(func(i: int) -> bool: return Controls.just(i, "s")):
 		var id := _pick(slot)
 		if id != "random" and not Roster.is_beast(id):
 			slot["costume"] = _next_costume(slot, id, 1)
 			Sfx.play("move")
 			_refresh_portraits()
-	if Controls.confirm():
+	if Controls.confirm(Controls.ANYONE):
 		if not slot.is_empty():
 			slot["cpu"] = not slot["cpu"]
+			slot.erase("pad")   # a new player gets the first free controller
 			if not slot["cpu"]:
 				slot["pick"] = slot["pick"] % choices.size()   # people don't play the beasts
 			Sfx.play("ok")
@@ -206,11 +227,16 @@ func _setup_input() -> void:
 			Sfx.play("ok")
 			_begin()
 		elif sel == n + FIRST + 1:
-			Sfx.play("back")
-			game.goto("title")
-	elif Controls.back():
-		Sfx.play("back")
-		game.goto("title")
+			_to_select()
+	elif Controls.back(Controls.ANYONE):
+		_to_select()
+
+
+# Back to the fighter grid, with everyone still ready.
+func _to_select() -> void:
+	Sfx.play("back")
+	game.session["tour_back"] = true
+	game.goto("tour_select")
 
 
 # Draws the bracket: random fighters are picked now, a 16 tournament is
@@ -218,8 +244,9 @@ func _setup_input() -> void:
 # the top seeds, spread across the bracket).
 func _begin() -> void:
 	var picked: Array = []
-	var humans := 0
-	var total_humans := _humans()
+	var slots: Array = setup["slots"].slice(0, setup["count"])
+	var pads := Tournament.assign_pads(slots)
+	var numbers := Tournament.player_numbers(slots)
 	for k in setup["count"]:
 		var slot: Dictionary = setup["slots"][k]
 		var id := _pick(slot)
@@ -229,12 +256,9 @@ func _begin() -> void:
 			id = c[1 + rng.randi() % (c.size() - 1)]
 			costume = 0 if Roster.is_beast(id) else rng.randi() % Looks.free_outfits(id)
 		var name := ""
-		var pad := -1
 		if not slot["cpu"]:
-			humans += 1
-			name = "Player %d" % humans
-			pad = Tournament.pad_for(humans - 1, total_humans)
-		picked.append({"name": name, "cpu": slot["cpu"], "id": id, "costume": costume, "pad": pad})
+			name = "Player %d" % numbers[k]
+		picked.append({"name": name, "cpu": slot["cpu"], "id": id, "costume": costume, "pad": pads[k]})
 	var pool: Array = choices.slice(1) + (Beasts.IDS if setup["beasts"] else [])
 	game.session["tournament"] = Tournament.make(Tournament.field(picked, _field_size(), pool, rng))
 	game.session["mode"] = "tournament"
@@ -269,11 +293,17 @@ func _bracket_input() -> void:
 		if Touch.tap_in(Rect2(left + k * step, 646, step, 60)):
 			sel = k
 			Touch.pick()
-	var d := Controls.menu_dir()
+	# Special: which player is this controller?
+	for i in Controls.PADS:
+		if Controls.just(i, "s"):
+			who_am_i = i
+			who_t = 150
+			Sfx.play("move")
+	var d := Controls.menu_dir(Controls.ANYONE)
 	if d.y != 0 or d.x != 0:
 		sel = posmod(sel + d.y + d.x, items.size())
 		Sfx.play("move")
-	if not Controls.confirm():
+	if not Controls.confirm(Controls.ANYONE):
 		return
 	Sfx.play("ok")
 	var s: Dictionary = game.session
@@ -369,11 +399,11 @@ func _champion_input() -> void:
 	if hit >= 0:
 		sel = hit
 		Touch.pick()
-	var d := Controls.menu_dir()
+	var d := Controls.menu_dir(Controls.ANYONE)
 	if d.y != 0:
 		sel = posmod(sel + d.y, items.size())
 		Sfx.play("move")
-	if not Controls.confirm():
+	if not Controls.confirm(Controls.ANYONE):
 		return
 	Sfx.play("ok")
 	match items[sel]:
@@ -385,10 +415,7 @@ func _champion_input() -> void:
 			if champ_sim != null:
 				champ_sim.dispose()
 				champ_sim = null
-			phase = "setup"
-			sel = 0
-			_refresh_portraits()
-			Music.play("select")
+			_to_select()
 		"MAIN MENU":
 			game.session.erase("tournament")
 			game.goto("title")
@@ -429,7 +456,9 @@ func _draw_setup() -> void:
 	_setup_row(2, ROW_Y + ROW_H * 2, "CPU LEVEL:   < %s >" % Game.LEVELS[lvl][0], LEVEL_COLS[lvl])
 	_setup_row(3, ROW_Y + ROW_H * 3, "BEASTS:   < %s >" % ("ON" if setup["beasts"] else "OFF"),
 		Color("ff8a5a") if setup["beasts"] else Color(0, 0, 0, 0))
-	var humans := 0
+	var slots: Array = setup["slots"].slice(0, n)
+	var pads := Tournament.assign_pads(slots)
+	var numbers := Tournament.player_numbers(slots)
 	var cpus := 0
 	for k in n:
 		var slot: Dictionary = setup["slots"][k]
@@ -440,17 +469,15 @@ func _draw_setup() -> void:
 			cpus += 1
 			who = "CPU %d" % cpus
 		else:
-			humans += 1
-			who = "PLAYER %d" % humans
-			var pad := Tournament.pad_for(humans - 1, total)
-			kind = "CONTROLLER %d" % (pad + 1) if pad >= 0 else "PASS PAD"
+			who = "PLAYER %d" % numbers[k]
+			kind = Controls.device_name(pads[k]) if pads[k] >= 0 else "PASS PAD"
 		var fighter := "RANDOM" if id == "random" else String(Roster.get_def(id)["name"]).to_upper()
 		var outfit := "RANDOM OUTFIT"
 		if Roster.is_beast(id):
 			outfit = "BEAST"
 		elif id != "random":
 			outfit = Looks.costume_name(id, _costume(slot, id)).to_upper()
-		_entrant_row(k + FIRST, ROW_Y + (k + FIRST) * ROW_H, who, kind, fighter, outfit, slot["cpu"])
+		_entrant_row(k + FIRST, ROW_Y + (k + FIRST) * ROW_H, who, kind, fighter, outfit, numbers[k])
 	_setup_row(n + FIRST, ROW_Y + (n + FIRST) * ROW_H + 10.0, "START TOURNAMENT")
 	_setup_row(n + FIRST + 1, ROW_Y + (n + FIRST + 1) * ROW_H + 10.0, "BACK")
 	var hint := "LEFT / RIGHT: FIGHTER     SPECIAL: OUTFIT     %s: HUMAN OR CPU" % Controls.ok_label()
@@ -477,13 +504,13 @@ func _setup_row(idx: int, y: float, label: String, col := Color(0, 0, 0, 0)) -> 
 	UI.text(self, Vector2(0, y), ("> %s <" % label) if on and not label.contains("<") else label, 30 if on else 26, c, HORIZONTAL_ALIGNMENT_CENTER, UI.W)
 
 
-func _entrant_row(idx: int, y: float, who: String, kind: String, fighter: String, outfit: String, cpu: bool) -> void:
+func _entrant_row(idx: int, y: float, who: String, kind: String, fighter: String, outfit: String, number: int) -> void:
 	var on := idx == sel
 	var col := UI.GOLD if on else UI.CREAM
 	if on:
 		draw_rect(Rect2(96, y - 28, 970, 34), Color(1, 1, 1, 0.08))
-	UI.text(self, Vector2(112, y), who, 26, UI.P_COL[1 if cpu else 0].lightened(0.35))
-	UI.text(self, Vector2(262, y), kind, 19, Color("9ad0ff") if cpu else Color("ffd0a0"))
+	UI.text(self, Vector2(112, y), who, 26, _player_col(number).lightened(0.4) if number > 0 else Color("b8c0d8"))
+	UI.text(self, Vector2(262, y), kind, 19, Color("ffd0a0") if number > 0 else Color("9ad0ff"))
 	UI.text(self, Vector2(430, y), "< %s >" % fighter, 26, col)
 	UI.text(self, Vector2(720, y - 2), outfit, 19, Color("e8c8ff") if on else Color("b8b0c8"), HORIZONTAL_ALIGNMENT_LEFT, 280)
 
@@ -613,7 +640,9 @@ func _draw_bracket() -> void:
 		for side in 2:
 			var e: Dictionary = t["entrants"][sides[side]]
 			if not e["cpu"]:
-				who.append("%s: CONTROLLER %d (%s)" % [String(e["name"]).to_upper(), pads[side] + 1, ["LEFT", "RIGHT"][side]])
+				var own: bool = e.get("pad", -1) == pads[side]
+				who.append("%s: %s (%s)" % [String(e["name"]).to_upper(),
+					"YOUR OWN CONTROLLER" if own else "USE CONTROLLER %d" % (pads[side] + 1), ["LEFT", "RIGHT"][side]])
 		if not who.is_empty():
 			UI.centered(self, 646, "    ".join(who), 20, Color("ffd0a0"))
 		var items := _bracket_items()
@@ -623,6 +652,27 @@ func _draw_bracket() -> void:
 			var on := k == sel
 			UI.text(self, Vector2(x + k * step - step * 0.5, 680), ("> %s <" % items[k]) if on else items[k], 30 if on else 24,
 				UI.GOLD if on else UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, step)
+		_draw_who_am_i(t)
+
+
+# "Which one am I?": Special on any controller says whose it is.
+func _draw_who_am_i(t: Dictionary) -> void:
+	var people: Array = t["entrants"].filter(func(e: Dictionary) -> bool: return not e["cpu"])
+	if people.size() < 2 or people[0]["pad"] < 0:
+		return
+	if who_t <= 0:
+		if not Touch.active:
+			UI.centered(self, 712, "NOT SURE WHICH PLAYER YOU ARE?  PRESS SPECIAL.", 18, Color("9aa4c0"))
+		return
+	var label := "NOBODY'S PLAYING WITH THIS CONTROLLER"
+	var col := Color("9aa4c0")
+	for e: Dictionary in people:
+		if e["pad"] == who_am_i:
+			label = "YOU ARE %s:  %s" % [String(e["name"]).to_upper(), String(Roster.get_def(e["id"])["name"]).to_upper()]
+			col = UI.PLAYER_COL[who_am_i]
+	var r := Rect2(240, 300, 800, 96)
+	UI.panel(self, r, col.darkened(0.55), col.lightened(0.3), 6.0)
+	UI.text(self, Vector2(r.position.x, 364), label, 46 if UI.width(label, 46) < 760.0 else 32, UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 
 func _draw_champion() -> void:

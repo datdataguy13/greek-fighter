@@ -151,10 +151,37 @@ static func champion(t: Dictionary) -> int:
 	return t["rounds"].back()[0][2]
 
 
-# Each human's gamepad, in the order they were set up: their own one while
-# there are PADS humans or fewer, otherwise -1 (pass the controllers).
-static func pad_for(human: int, humans: int) -> int:
-	return human if humans <= PADS else -1
+# Each set-up slot's gamepad: the one its player picked with (slot["pad"]), or
+# the first free one for a human added later. -1 for the CPU, and for everyone
+# when there are more than PADS humans (they pass the controllers around).
+static func assign_pads(slots: Array) -> Array:
+	var pads: Array = []
+	var free := range(PADS)
+	var humans := 0
+	for slot: Dictionary in slots:
+		var pad: int = -1 if slot["cpu"] else int(slot.get("pad", -1))
+		humans += int(not slot["cpu"])
+		pads.append(pad if pad in free else -1)
+		free.erase(pad)
+	for k in slots.size():
+		if humans > PADS:
+			pads[k] = -1
+		elif not slots[k]["cpu"] and pads[k] < 0:
+			pads[k] = free.pop_front()
+	return pads
+
+
+# Each slot's player number, from 1 (0 for the CPU): their controller's, so
+# it's the same from the first screen to the final, or just a count when the
+# controllers are passed around.
+static func player_numbers(slots: Array) -> Array:
+	var pads := assign_pads(slots)
+	var humans := 0
+	var out: Array = []
+	for k in slots.size():
+		humans += int(not slots[k]["cpu"])
+		out.append(0 if slots[k]["cpu"] else (pads[k] + 1 if pads[k] >= 0 else humans))
+	return out
 
 
 # Sets the session up to fight match [r, m]. Everyone keeps their own

@@ -449,8 +449,13 @@ func _tournaments() -> void:
 	var s3 := {"tournament": t3}
 	Tournament.start_match(s3, [0, 0])
 	_expect(s3["costumes"] == [4, 2], "each entrant's chosen outfit goes into the fight")
-	_expect(Tournament.pad_for(3, 4) == 3 and Tournament.pad_for(0, 5) == -1,
+	var hu := {"cpu": false}
+	var cp := {"cpu": true}
+	_expect(Tournament.assign_pads([hu, cp, hu, hu, hu]) == [0, -1, 1, 2, 3] and Tournament.assign_pads([hu, hu, hu, hu, hu]) == [-1, -1, -1, -1, -1],
 		"up to 4 humans get their own pad; more pass the controllers")
+	var picked := [{"cpu": false, "pad": 2}, hu, cp, {"cpu": false, "pad": 0}]
+	_expect(Tournament.assign_pads(picked) == [2, 1, -1, 0] and Tournament.player_numbers(picked) == [3, 2, 0, 1],
+		"players keep the controller they picked with, and its number")
 
 
 func _chronicles() -> void:
