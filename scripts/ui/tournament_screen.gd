@@ -154,6 +154,13 @@ func _field_size() -> int:
 func _setup_input() -> void:
 	var d := Controls.menu_dir()
 	var n: int = setup["count"]
+	# A tap highlights a row, a second one is OK.
+	var hit := Touch.row(ROW_Y, ROW_H, _rows())
+	if hit == sel and hit >= 0:
+		Touch.pick()
+	elif hit >= 0:
+		sel = hit
+		Sfx.play("move")
 	var slot := _slot_at(sel)
 	if d.y != 0:
 		sel = posmod(sel + d.y, _rows())
@@ -256,6 +263,12 @@ func _bracket_items() -> Array:
 
 func _bracket_input() -> void:
 	var items := _bracket_items()
+	var step := 280.0 if items.size() < 4 else 300.0
+	var left := UI.W * 0.5 - items.size() * step * 0.5
+	for k in items.size():
+		if Touch.tap_in(Rect2(left + k * step, 646, step, 60)):
+			sel = k
+			Touch.pick()
 	var d := Controls.menu_dir()
 	if d.y != 0 or d.x != 0:
 		sel = posmod(sel + d.y + d.x, items.size())
@@ -352,6 +365,10 @@ func _crown() -> void:
 
 func _champion_input() -> void:
 	var items := ["HEAR THE ODE", "NEW TOURNAMENT", "MAIN MENU"]
+	var hit := Touch.row(440.0, 52.0, items.size(), 540.0)
+	if hit >= 0:
+		sel = hit
+		Touch.pick()
 	var d := Controls.menu_dir()
 	if d.y != 0:
 		sel = posmod(sel + d.y, items.size())

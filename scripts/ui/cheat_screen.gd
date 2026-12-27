@@ -63,6 +63,11 @@ func _physics_process(delta: float) -> void:
 			if _press(k):
 				return
 		return
+	var x0 := (UI.W - (COLS * KW + (COLS - 1) * GAP)) * 0.5
+	for k in KEYS.size():
+		if Touch.tap_in(Rect2(x0 + (k % COLS) * (KW + GAP), 306 + (k / COLS) * (KH + GAP), KW + GAP, KH + GAP)):
+			sel = k
+			Touch.pick()
 	var d := Controls.menu_dir()
 	if d != Vector2i.ZERO:
 		var rows := KEYS.size() / COLS

@@ -68,6 +68,10 @@ func _physics_process(delta: float) -> void:
 		wait -= 1
 		return
 	if capturing:
+		# A phone may have no key to press: BACK gives up waiting for one.
+		if Touch.active and Controls.back():
+			capturing = false
+			Sfx.play("back")
 		return
 	if page == 1:
 		_pad_page()

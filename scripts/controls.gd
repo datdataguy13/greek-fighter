@@ -391,6 +391,8 @@ static func menu_dir(player: int = -1) -> Vector2i:
 
 
 static func confirm(player: int = -1) -> bool:
+	if player <= 0 and Touch.picked():
+		return true
 	for i in ([player] if player >= 0 else [0, 1]):
 		if just(i, "ok") or just(i, "start"):
 			return true
@@ -408,11 +410,11 @@ static func back(player: int = -1) -> bool:
 # What to call the pick and back buttons in on-screen hints: a plugged-in
 # gamepad's own button ("A", "CROSS"), otherwise the keyboard's Punch / Kick.
 static func ok_label() -> String:
-	return _menu_label(0, "PUNCH")
+	return "OK" if Touch.active else _menu_label(0, "PUNCH")
 
 
 static func back_label() -> String:
-	return _menu_label(1, "KICK")
+	return "BACK" if Touch.active else _menu_label(1, "KICK")
 
 
 static func _menu_label(which: int, keyboard: String) -> String:

@@ -57,6 +57,14 @@ func _pos(i: int) -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	time += delta
+	# A tap shows an arena, a second one picks it.
+	for i in StageArt.LIST.size() + 1:
+		if Touch.tap_in(Rect2(_pos(i), Vector2(TW, TH + 60.0))):
+			if i == sel:
+				Touch.pick()
+			else:
+				sel = i
+				Sfx.play("move")
 	var d := Controls.menu_dir()
 	if d != Vector2i.ZERO:
 		var n := StageArt.LIST.size() + 1  # + RANDOM

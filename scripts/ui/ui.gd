@@ -14,8 +14,10 @@ const H := 720.0
 
 # Smooth (antialiased) edges on lines and circles. The Raspberry Pi build
 # (export feature "pi") turns them off: they triple the triangles drawn each
-# frame, more than the Pi's GPU keeps up with. GF_PI=1 previews that look.
-static var AA := not (OS.has_feature("pi") or OS.has_environment("GF_PI"))
+# frame, more than the Pi's GPU keeps up with. Phone browsers get the same
+# lighter drawing. GF_PI=1 previews that look.
+static var AA := not (OS.has_feature("pi") or OS.has_environment("GF_PI")
+	or OS.has_feature("web_android") or OS.has_feature("web_ios"))
 
 static var _font: Font
 

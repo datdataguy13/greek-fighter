@@ -208,6 +208,13 @@ func _label(i: int) -> String:
 	return "CPU" if cpus[i] != null else "P%d" % (i + 1)
 
 
+# Which on-screen buttons a touchscreen needs right now (see Touch).
+func touch_mode() -> String:
+	if controls != null or paused or sim.phase == FightSim.Phase.OVER or talk_i < talk.size():
+		return "menu"
+	return "watch" if cpus[0] != null else "fight"
+
+
 # --- update ----------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
@@ -348,7 +355,7 @@ func _faceoff() -> void:
 	if talk_t == 1:
 		var who: int = talk[talk_i][0]
 		_say(who, "v_hup", -14.0)
-	if talk_t > _talk_frames(text) or (talk_t > 12 and Controls.confirm()):
+	if talk_t > _talk_frames(text) or (talk_t > 12 and (Controls.confirm() or Touch.tapped())):
 		talk_i += 1
 		talk_t = 0
 	if not UI.AA:
@@ -658,6 +665,11 @@ func _match_over(winner: int) -> void:
 
 
 func _menu(items: Array) -> void:
+	var gap := 40.0 if paused else 50.0
+	var hit := Touch.row(572.0 if paused else (530.0 if story and sim.match_winner != 0 else 470.0), gap, items.size(), 340.0, 940.0)
+	if hit >= 0:
+		menu_sel = hit
+		Touch.pick()
 	var d := Controls.menu_dir().y
 	if d != 0:
 		menu_sel = posmod(menu_sel + d, items.size())
@@ -720,6 +732,10 @@ func _finish_story() -> void:
 
 
 func _training_menu() -> void:
+	var hit := Touch.row(160.0, 44.0, Training.ITEMS.size(), 240.0, 1040.0)
+	if hit >= 0:
+		menu_sel = hit
+		Touch.pick()
 	var d := Controls.menu_dir()
 	if d.y != 0:
 		menu_sel = posmod(menu_sel + d.y, Training.ITEMS.size())
@@ -867,7 +883,10 @@ func _draw() -> void:
 	if training:
 		trainer.draw(self, sim, cam_x - off.x, FLOOR + off.y)
 	if talk_i < talk.size():
-		UI.centered(self, 700, "%s: SKIP" % Controls.ok_label(), 20, Color("9aa4c0"))
+		if Touch.active:
+			UI.centered(self, 650, "TAP TO SKIP", 26, Color("c8d0e8"))
+		else:
+			UI.centered(self, 700, "%s: SKIP" % Controls.ok_label(), 20, Color("9aa4c0"))
 	else:
 		_draw_banner()
 	if paused and controls == null:
@@ -945,7 +964,9 @@ func _draw_hud() -> void:
 
 		# Super meter.
 		var mw := 280.0
-		var mx := 60.0 if i == 0 else UI.W - 60.0 - mw
+		# On a touchscreen, in from the corners, where the thumbs are.
+		var inset := 345.0 if Touch.active else 60.0
+		var mx := inset if i == 0 else UI.W - inset - mw
 		var full := f.meter >= FighterSim.MAX_METER
 		draw_rect(Rect2(mx - 4, 672, mw + 8, 26), UI.INK)
 		draw_rect(Rect2(mx, 676, mw, 18), Color("23283c"))
@@ -1033,7 +1054,7 @@ func _move_list(i: int, x: float, y: float) -> void:
 	# The super last, under everything it builds from.
 	UI.text(self, Vector2(x, yy + 28), "SUPER: " + d["super"]["name"].to_upper(), 26, Color("ff9a2e"), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 	UI.text(self, Vector2(x + 20, yy + 50), _with_buttons(d["super_cmd"]["label"], btn) + "   with a full meter", 18, UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
-	if cpus[i] != null:
+	if cpus[i] != null or Touch.active:
 		return
 	var dev := Controls.pad_of(i)
 	var pad_type: String = Controls.pad_types[dev] if dev in Input.get_connected_joypads() else ""
@@ -1053,7 +1074,7 @@ func _move_list(i: int, x: float, y: float) -> void:
 # arcade pad's buttons have no names, so it keeps the plain words.
 func _button_names(i: int) -> Dictionary:
 	var out := {}
-	if cpus[i] != null:
+	if cpus[i] != null or Touch.active:
 		return out
 	var dev := Controls.pad_of(i)
 	var pad := dev in Input.get_connected_joypads()
@@ -1171,6 +1192,8 @@ func _draw_pause() -> void:
 	_move_list(1, 690, 170)
 	UI.centered(self, 530, "PUNCH > KICK > HEAVY CHAINS INTO A COMBO.  HOLD BACK TO BLOCK.  THROWS BEAT BLOCKING.", 20, Color("9aa4c0"))
 	_draw_menu_items(pause_items, 572, 40.0)
+	if Touch.active:
+		return
 	UI.centered(self, 710, "%s OR START: CHOOSE     %s OR SELECT: RESUME     SELECT + START: QUIT GAME" % [Controls.ok_label(), Controls.back_label()], 18, Color("9aa4c0"))
 
 

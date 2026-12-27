@@ -49,6 +49,10 @@ func _physics_process(_delta: float) -> void:
 	if wait > 0:
 		wait -= 1
 		return
+	var hit := Touch.row(220.0, 56.0, ROWS.size(), 200.0, 1080.0)
+	if hit >= 0:
+		sel = hit
+		Touch.pick()
 	var d := Controls.menu_dir()
 	if d.y != 0:
 		sel = posmod(sel + d.y, ROWS.size())

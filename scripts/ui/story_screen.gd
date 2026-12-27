@@ -51,6 +51,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	time += delta
 	t += 1
+	if Touch.tapped():
+		Touch.pick()
 	if t > 20 and Controls.confirm():
 		if t * 1.5 < total:
 			t = total  # first press shows the whole page

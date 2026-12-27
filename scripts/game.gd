@@ -21,6 +21,9 @@ func _ready() -> void:
 	add_child(Sfx.new())
 	add_child(Music.new())
 	add_child(Toast.new())
+	var touch := Touch.new()
+	touch.game = self
+	add_child(touch)
 	if OS.has_environment("GF_PROFILE"):
 		add_child(PerfLog.new())
 	if OS.has_environment("GF_PADLOG"):

@@ -55,6 +55,8 @@ func _paint_backdrop(ci: CanvasItem) -> void:
 func _physics_process(delta: float) -> void:
 	time += delta
 	t += 1
+	if Touch.tapped():
+		Touch.pick()
 	var shown := t * 2
 	var done := shown >= total
 	# Keep the line being written in view; up and down scroll once it's done.

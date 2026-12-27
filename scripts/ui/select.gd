@@ -128,6 +128,15 @@ func _physics_process(delta: float) -> void:
 				locked[i] = false
 				Sfx.play("back")
 			continue
+		# A tap shows a fighter, the next picks them, and one more their outfit.
+		if i == 0 or game.session["mode"] != "2p":
+			for k in defs.size() + 1:
+				if Touch.tap_in(Rect2(_tile_pos(k), Vector2(TILE + GAP, TILE + GAP))):
+					if k == cur[i]:
+						Touch.pick()
+					elif not dressing[i]:
+						cur[i] = k
+						Sfx.play("move")
 		if dressing[i]:
 			var dx := Controls.menu_dir(pad).x
 			if dx != 0:
@@ -197,7 +206,7 @@ func _draw_level() -> void:
 	draw_rect(r, Color(0.06, 0.05, 0.1, 0.75))
 	draw_rect(r, col.lerp(Color.WHITE, level_flash * 0.6), false, 3.0 + level_flash * 3.0)
 	UI.text(self, Vector2(r.position.x, 38), "CPU: " + name, 26, col.lerp(Color.WHITE, level_flash), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 4)
-	UI.text(self, Vector2(r.position.x, 62), "SPECIAL  %s  = CHANGE" % Controls.attack_label(0, "s"), 16, Color("c8d0e8"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
+	UI.text(self, Vector2(r.position.x, 62), "SPECIAL = CHANGE" if Touch.active else "SPECIAL  %s  = CHANGE" % Controls.attack_label(0, "s"), 16, Color("c8d0e8"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
 
 
 func _free_costume(i: int, c: int, step: int) -> int:

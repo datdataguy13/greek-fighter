@@ -63,6 +63,15 @@ func _paint_backdrop(ci: CanvasItem) -> void:
 
 func _physics_process(delta: float) -> void:
 	time += delta
+	# A tap shows a labour, a second one begins it.
+	var hit := Touch.row(ROW_Y, ROW_H, _count(), 0.0, 500.0)
+	if hit >= 0:
+		if hit == sel:
+			Touch.pick()
+		else:
+			sel = hit
+			Sfx.play("move")
+			_show()
 	var d := Controls.menu_dir()
 	if d.y != 0:
 		sel = posmod(sel + d.y, _count())

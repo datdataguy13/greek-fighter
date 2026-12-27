@@ -43,6 +43,13 @@ gamepad 2 is player 2. In menus, Punch (or Enter) selects and Kick goes back
 on the keyboard; on a gamepad the bottom face button picks and the right one
 goes back (Xbox A / B, PlayStation cross / circle, Switch B / A).
 
+**On a phone or tablet:** open the browser page. A thumb pad and four attack
+buttons appear on the screen, menus can be tapped, and II pauses. It works
+sideways (the buttons sit at the sides) or upright (below the picture). On an
+iPhone, Share > Add to Home Screen plays it full screen; on Android, tap FULL.
+Pressing a key or a gamepad button puts the on-screen controls away. They
+control player 1 only, so 2 player versus needs gamepads.
+
 **Changing keys:** pick **CONTROLS** on the title menu, or in the pause menu
 during a fight. Choose an action, press Punch or Enter, then press the new key.
 A key that's already in use swaps over, so no key ever does two things. The
@@ -202,7 +209,7 @@ Hephaestus, the Garden of the Hesperides and the Augean Stables. Each has its ow
                      fighter looks like, and their costumes), story.gd (story mode: rivals, taunts,
                      tips, intros and endings), banter.gd (face-offs, shouts and win quotes outside story mode)
     scripts/art/     rig.gd + poses.gd (cartoon fighters), beast_art.gd (the labour monsters), stage_art.gd, fx.gd
-    scripts/ui/      title, fighter select, arena select, versus and story pages, fight screen and HUD
+    scripts/ui/      touch.gd (on-screen controls for phones), title, fighter select, arena select, versus and story pages, fight screen and HUD
     scripts/audio/   sfx.gd (sound effects and voices), songs.gd (the soundtrack as note data),
                      music.gd (the chiptune synth that plays it)
     tests/           rules tests

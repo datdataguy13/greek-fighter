@@ -78,6 +78,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	time += delta
 	t += 1
+	if Touch.tapped():
+		Touch.pick()
 	if t > 30:
 		line_t += 1
 		var typed: bool = line_t * TYPE_SPEED >= talk[line_i][2]

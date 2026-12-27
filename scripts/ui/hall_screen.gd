@@ -39,6 +39,13 @@ func _rows() -> int:
 
 func _physics_process(delta: float) -> void:
 	time += delta
+	var x0 := UI.W * 0.5 - TABS.size() * 110.0
+	for k in TABS.size():
+		if Touch.tap_in(Rect2(x0 + k * 220.0, 86, 220, 60)) and k != tab:
+			tab = k
+			sel = 0
+			Sfx.play("move")
+	_tap_row()
 	var d := Controls.menu_dir()
 	if d.x != 0:
 		tab = posmod(tab + d.x, TABS.size())
@@ -68,6 +75,23 @@ func _physics_process(delta: float) -> void:
 				game.goto("chronicle")
 				return
 	queue_redraw()
+
+
+# A tap highlights an ending or a song, a second one opens it.
+func _tap_row() -> void:
+	var hit := -1
+	if TABS[tab] == "ENDINGS":
+		for c in 2:
+			var r := Touch.row(ROW_Y, 50.0, 9, 170.0 + c * 480.0, 640.0 + c * 480.0)
+			if r >= 0 and r + c * 9 < _rows():
+				hit = r + c * 9
+	elif TABS[tab] == "CHRONICLES":
+		hit = Touch.row(ROW_Y, 40.0, _rows())
+	if hit == sel and hit >= 0:
+		Touch.pick()
+	elif hit >= 0:
+		sel = hit
+		Sfx.play("move")
 
 
 # Replays a fighter's ending page, as a stand-alone journey.

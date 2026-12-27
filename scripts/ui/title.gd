@@ -78,6 +78,10 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	if options != null:
 		return
+	var hit := Touch.row(ROW_Y + (44.0 if menu != "main" else 0.0), ROW_H, items.size(), 300.0, 980.0)
+	if hit >= 0:
+		sel = hit
+		Touch.pick()
 	var d := Controls.menu_dir()
 	if d.y != 0:
 		sel = posmod(sel + d.y, items.size())
@@ -125,6 +129,9 @@ func _open(name: String) -> void:
 			items.append(["EXIT TO EMULATIONSTATION" if Controls.pi else "QUIT", "quit", ""])
 		sel = back_sel if from != "main" else 0
 	else:
+		# One phone has room for one pair of thumbs.
+		if Touch.active and Input.get_connected_joypads().is_empty():
+			items = items.filter(func(it: Array) -> bool: return it[1] != "2p")
 		sel = 0
 
 
@@ -186,11 +193,19 @@ func _draw() -> void:
 	if note != "":
 		UI.centered(self, 628, note, 26, Color("e8d8b0"))
 
+	if Touch.active:
+		UI.centered(self, 690, "TAP A CHOICE, OR USE THE PAD AND OK", 24, Color("c8d0e8"))
+		_draw_version()
+		return
 	var keys := "          ".join([0, 1].map(func(i: int) -> String:
 		return "P%d:  %s  +  %s" % [i + 1, Controls.move_label(i),
 			"  ".join(["p", "k", "h", "s"].map(func(a: String) -> String: return Controls.attack_label(i, a)))]))
 	UI.centered(self, 664, keys + "          GAMEPADS WORK TOO", 22, Color("c8d0e8"))
 	UI.centered(self, 696, "%s / ENTER = SELECT        %s = BACK        ESC = PAUSE" % [Controls.ok_label(), Controls.back_label()], 22, Color("9aa4c0"))
+	_draw_version()
+
+
+func _draw_version() -> void:
 	# Which release this is, so players can tell if they are up to date.
 	UI.text(self, Vector2(0, 696), "v" + str(ProjectSettings.get_setting("application/config/version", "?")), 20, Color("9aa4c0"), HORIZONTAL_ALIGNMENT_RIGHT, UI.W - 16)
 
