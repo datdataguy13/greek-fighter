@@ -17,6 +17,7 @@ const TORSO := 86.0
 const UPPER := 46.0
 const FORE := 44.0
 const HEAD_R := 23.0
+const DRESSES := ["gown", "uniform"]
 const THRUST_WEAPONS := ["spear", "trident", "bident"]
 
 static var _ci: Variant   # a CanvasItem, or a Pen batching for one
@@ -72,8 +73,11 @@ static func _body(look: Dictionary, pose: Dictionary, sway: float, lift: float, 
 	if legs:
 		_leg(j, look, "b")
 		_leg(j, look, "f")
-		_skirt(j, look)
+		if look.get("outfit", "") not in DRESSES:
+			_skirt(j, look)
 	_torso(j, look)
+	if legs and look.get("outfit", "") in DRESSES:
+		_skirt(j, look)   # all one piece with the top
 	if two_handed:
 		_arm(j, look, "b")
 		if look.has("shield"):
@@ -473,6 +477,13 @@ static func _leg(j: Dictionary, look: Dictionary, side: String) -> void:
 			_seg(heel, toe, 8.0 - OUT * 0.5, boot)
 			_stroke(heel + down * 10.0 - toe_dir * 6.0, toe + down * 10.0 + toe_dir * 8.0, INK, 6.5)
 			_stroke(heel + down * 10.0 - toe_dir * 5.0, toe + down * 10.0 + toe_dir * 7.0, Color("dfe6ee"), 3.2)
+		"slippers":
+			# Soft shoes, with a pom-pom on the toe if they're the royal kind.
+			_seg(heel, toe, 7.5 + OUT * 0.5, INK)
+			_seg(heel, toe, 7.5 - OUT * 0.5, gear)
+			_stroke(heel - down * 2.0, toe - down * 3.0, gear.lightened(0.4), 2.2)
+			if look.has("pom"):
+				_ball(toe - down * 7.0, 5.5, look["pom"])
 		"wings", "sandals":
 			var strap: Color = look.get("leg_col", Color("7a4a2a"))
 			var nrm2 := Vector2(-shin_dir.y, shin_dir.x)
@@ -521,6 +532,21 @@ static func _arm(j: Dictionary, look: Dictionary, side: String) -> void:
 		_ball(h, rf + 5.0, gear)
 		_stroke(h - over * 5.0, h + over * 6.0, gear.lightened(0.25), 2.0)
 		return
+	if arms == "puff" or arms == "gloves":
+		# A short sleeve (a round one on a gown), and gloves on the nurse.
+		var sleeve: Color = look["cloth"] if side == "f" else look["cloth"].darkened(0.12)
+		if arms == "puff":
+			_ball(s.lerp(e, 0.18), ru + 9.0, sleeve)
+			_dot(s.lerp(e, 0.18) + Vector2(-3, -5), 4.5, sleeve.lightened(0.25))
+			_ball(s.lerp(e, 0.62), ru + 2.0, look["trim"])
+			_ball(h, rf + 1.4, skin)
+		else:
+			_taper(s, s.lerp(e, 0.6), ru + 1.5, ru + 2.5, sleeve)
+			var cuff := (e - s).normalized().orthogonal() * (ru + 1.5)
+			_stroke(s.lerp(e, 0.72) - cuff, s.lerp(e, 0.72) + cuff, look["trim"], 3.5)
+			_taper(e.lerp(h, 0.5), h, _lower_r(ar, 0.5) + 1.8, ar[4] + 2.0, gear)
+			_ball(h, rf + 1.8, gear)
+		return
 	if arms == "bracer" or arms == "wrap":
 		var a := e.lerp(h, 0.36)
 		var b := e.lerp(h, 0.86)
@@ -565,7 +591,7 @@ static func _torso(j: Dictionary, look: Dictionary) -> void:
 	match outfit:
 		"armor":
 			base_col = metal
-		"chiton", "jersey":
+		"chiton", "jersey", "gown", "uniform":
 			base_col = cloth
 	_poly(outline, base_col)
 	# Back-side shadow strip.
@@ -599,6 +625,27 @@ static func _torso(j: Dictionary, look: Dictionary) -> void:
 			for band in [[17.0, 7.0, look["stripe"]], [9.0, 5.0, trim]]:
 				_stroke(_tp(j, -14.4 * b, band[0]), _tp(j, 14.4 * b, band[0]), band[2], band[1])
 			_stroke(_tp(j, 8 * b, 66), _tp(j, 5 * b, 34), INK, 1.4)
+		"gown":
+			# A lace collar, and a jewel the size of her opinions.
+			_poly(PackedVector2Array([_tp(j, -7, 88), _tp(j, 7, 88), _tp(j, 2, 78)]), skin, 1.8)
+			for u in [-16.0, -8.0, 0.0, 8.0, 16.0]:
+				_ball(_tp(j, u * b, 77.0 - absf(u) * -0.3), 5.0, trim)
+			_ball(_tp(j, 4 * b, 64), 7.0, look.get("crest", Color("ff7ab8")))
+			_dot(_tp(j, 2 * b, 67), 2.0, Color.WHITE)
+			for v in [38.0, 48.0]:
+				_stroke(_tp(j, -4 * b, v + 4.0), _tp(j, 12 * b, v), trim, 2.0)
+		"uniform":
+			# Buttons and a stethoscope (her badge is on the skirt).
+			_poly(PackedVector2Array([_tp(j, -7, 88), _tp(j, 8, 88), _tp(j, 4, 72)]), skin, 1.8)
+			_poly(PackedVector2Array([_tp(j, 8, 88), _tp(j, 14 * b, 84), _tp(j, 12, 72), _tp(j, 4, 72)]), trim, 1.8)
+			_stroke(_tp(j, 4, 70), _tp(j, 3, 32), INK, 1.4)
+			for v in [40.0, 52.0]:
+				_dot(_tp(j, 6, v), 2.2, trim)
+			_line(PackedVector2Array([_tp(j, -9, 88), _tp(j, -12, 70), _tp(j, -7, 56), _tp(j, 0, 50)]), INK, 5.5)
+			_line(PackedVector2Array([_tp(j, 9, 88), _tp(j, 11, 70), _tp(j, 6, 56), _tp(j, 0, 50)]), INK, 5.5)
+			_line(PackedVector2Array([_tp(j, -9, 88), _tp(j, -12, 70), _tp(j, -7, 56), _tp(j, 0, 50)]), Color("5a6a86"), 2.8)
+			_line(PackedVector2Array([_tp(j, 9, 88), _tp(j, 11, 70), _tp(j, 6, 56), _tp(j, 0, 50)]), Color("5a6a86"), 2.8)
+			_ball(_tp(j, 0, 46), 6.0, Color("dfe6ee"))
 		"chiton":
 			if look.get("one_shoulder", false):
 				var bare := PackedVector2Array([
@@ -627,9 +674,13 @@ static func _skirt(j: Dictionary, look: Dictionary) -> void:
 	var col: Color = look.get("skirt_col", look.get("cloth", Color.WHITE))
 	var trim: Color = look.get("trim", Color("e2b93b"))
 	var ww := (13.0 if j["fem"] else 16.0 * b) + 1.5
-	var pts := PackedVector2Array([_tp(j, -ww, 12), _tp(j, ww, 12)])
+	var dress: bool = look.get("outfit", "") in DRESSES
+	var waist := 20.0 if dress else 12.0
+	var pts := PackedVector2Array([_tp(j, -ww, waist), _tp(j, ww, waist)])
+	var body := pts.duplicate()   # a dress: everything it covers but the hem
 	var hems: Array = []
 	var r: float = j["r_thigh"] + 6.0
+	var puff: float = look.get("puff", 0.0)   # how far a ball gown stands out at the hem
 	for side in ["b", "f"]:
 		var h: Vector2 = j["hp_" + side]
 		var k: Vector2 = j["kn_" + side]
@@ -642,27 +693,62 @@ static func _skirt(j: Dictionary, look: Dictionary) -> void:
 			q = k + shin * (length - 1.0)
 			n = Vector2(-shin.y, shin.x).normalized()
 			pts.append_array(PackedVector2Array([k + n * (r + 2.0), k - n * (r + 2.0)]))
+			body.append(k + j["up"] * r)   # over the knee; below it is the hem's job
 		var m := h + d * THIGH * length * 0.5
-		pts.append_array(PackedVector2Array([q + n * r, q - n * r, m + n * r, m - n * r]))
-		hems.append(q + n * r)
-		hems.append(q - n * r)
+		var hr := r + puff
+		pts.append_array(PackedVector2Array([q + n * hr, q - n * hr, m + n * (r + puff * 0.6), m - n * (r + puff * 0.6)]))
+		body.append_array(PackedVector2Array([m + n * (r + puff * 0.4), m - n * (r + puff * 0.4)]))
+		hems.append(q + n * hr)
+		hems.append(q - n * hr)
 	var hull := _hull(pts)
+	if dress:
+		# One smooth bell from the belt over the hips and thighs to a round hem,
+		# whatever the legs are up to.
+		var across: Vector2 = j["fwd"]
+		var down: Vector2 = -j["up"]
+		hems.sort_custom(func(p: Vector2, q2: Vector2) -> bool: return p.dot(across) < q2.dot(across))
+		var l: Vector2 = hems[0]
+		var rt: Vector2 = hems[3]
+		hems = []
+		for k in 9:
+			hems.append(l.lerp(rt, k / 8.0) + down * sin(k / 8.0 * PI) * (15.0 if puff > 0.0 else 9.0))
+		var hip_r: float = j["r_thigh"] + 4.0
+		for side in ["b", "f"]:
+			for k in 8:
+				body.append(j["hp_" + side] + Vector2.RIGHT.rotated(k * TAU / 8.0) * hip_r)
+		body.append_array(PackedVector2Array(hems))
+		hull = _hull(body)
 	_ci.draw_colored_polygon(hull, _c(col))
 	# Hem trim just inside the lower edge, then pleats, then the ink outline.
-	hems.sort_custom(func(p: Vector2, q2: Vector2) -> bool: return p.x < q2.x)
-	var centre := _tp(j, 0, 12)
+	if not dress:
+		hems.sort_custom(func(p: Vector2, q2: Vector2) -> bool: return p.x < q2.x)
+	var centre := _tp(j, 0, waist)
 	var hem_line := PackedVector2Array()
 	for p: Vector2 in hems:
 		hem_line.append(p + (centre - p).normalized() * 4.5)
 	_line(hem_line, trim, 4.5)
 	var strips: bool = look.get("outfit", "") == "armor"
 	for f in ([0.0, 0.25, 0.5, 0.75, 1.0] if strips else [0.2, 0.5, 0.8]):
-		var bottom: Vector2 = hems[0].lerp(hems[3], f)
-		var top := _tp(j, lerpf(-ww, ww, f) * 0.8, 12)
+		var bottom: Vector2 = hems[0].lerp(hems[hems.size() - 1], f)
+		var top := _tp(j, lerpf(-ww, ww, f) * 0.8, waist)
 		_stroke(top, bottom.lerp(top, 0.12), INK, 1.4)
 	var loop := PackedVector2Array(hull)
 	loop.append(hull[0])
 	_ci.draw_polyline(loop, _c(INK), OUT, UI.AA)
+	if look.get("outfit", "") == "uniform":
+		var spot: Vector2 = _tp(j, 4, waist).lerp(hems[5], 0.6)
+		GuestArt.no_poison(_ci, spot.x, spot.y)
+	if puff > 0.0:
+		# Two rows of frills, and a bow at the back of the waist.
+		for row in [[0.6, 6.5], [1.0, 8.5]]:
+			for k in 9:
+				var low: Vector2 = hems[k]
+				var top: Vector2 = _tp(j, lerpf(-ww, ww, k / 8.0), waist)
+				_ball(top.lerp(low, row[0]), row[1], look.get("frill", trim))
+		var knot := _tp(j, -ww, 24)
+		_poly(PackedVector2Array([knot, knot + Vector2(-24, -15), knot + Vector2(-26, 9)]), look.get("belt", trim), 2.2)
+		_poly(PackedVector2Array([knot, knot + Vector2(-15, 32), knot + Vector2(-3, 34)]), look.get("belt", trim), 2.2)
+		_ball(knot, 5.5, look.get("belt", trim))
 
 
 static func _cape(j: Dictionary, look: Dictionary, sway: float, lift: float) -> void:
@@ -817,7 +903,7 @@ static func _head(look: Dictionary, pose: Dictionary, sway: float, lift: float, 
 
 	# Skull + face profile.
 	var skull := _arc(0, 0, HEAD_R, 150, 345, 14)
-	skull.append_array(_pts([23, -4, 22.5, 1, 29, 8, 23.5, 11, 24, 15, 22, 17, 23, 20.5, 19.5, 27, 7, 28.5, -8, 21]))
+	skull.append_array(_pts([23, -4, 22.5, 2, 26, 7.5, 23.5, 10.5, 24, 15, 22, 17, 22, 20.5, 17, 25, 6, 27, -8, 21]) if look.get("kid", false) else _pts([23, -4, 22.5, 1, 29, 8, 23.5, 11, 24, 15, 22, 17, 23, 20.5, 19.5, 27, 7, 28.5, -8, 21]))
 	_poly(skull, skin)
 	_ci.draw_colored_polygon(_pts([-8, 21, 7, 28.5, 19.5, 27, 16, 23, 2, 22, -12, 14]), _c(_shade_of(skin)))
 	if headgear != "corinthian":
@@ -842,7 +928,18 @@ static func _head(look: Dictionary, pose: Dictionary, sway: float, lift: float, 
 		var glow: bool = look.has("eye_col")
 		if mouth == 2 or mouth == 4:
 			_line(_pts([5, -3, 11, -1.5, 18, -4]), INK, 2.6)
+			if look.get("kid", false):
+				_dot(Vector2(9, 9), 5.0, Color("ff8a9a", 0.6))
 			_stroke(Vector2(3, -8), Vector2(19, -11.5), INK, 3.2)
+		elif look.get("kid", false):
+			# Enormous eyes, rosy cheeks and a very determined eyebrow.
+			_poly(_pts([5, -1, 6.5, -9, 12, -12, 18, -9, 19, -2, 15, 3, 9, 3]), Color.WHITE, 2.0)
+			_dot(Vector2(13.5, -4), 5.4, look.get("iris", Color("4a8ae0")))
+			_dot(Vector2(14, -4), 3.4, INK)
+			_dot(Vector2(12, -6.5), 1.9, Color.WHITE)
+			_stroke(Vector2(5, -10), Vector2(1.5, -13.5), INK, 2.2)
+			_stroke(Vector2(5, -17), Vector2(18, -14.5), hair.darkened(0.3), 2.6)
+			_dot(Vector2(9, 9), 5.0, Color("ff8a9a", 0.6))
 		else:
 			if glow:
 				_dot(Vector2(11.5, -3.6), 9.0, Color(look["eye_col"], 0.35))
@@ -905,6 +1002,18 @@ static func _head(look: Dictionary, pose: Dictionary, sway: float, lift: float, 
 			_line(_pts([27, -11, 34, 0, 34, 17, 27, 27, 17, 25, 6, 9, 5, -11]), Color(0.86, 0.95, 1.0, 0.95), 2.0)
 			_stroke(Vector2(29, -3), Vector2(23, 14), Color(1, 1, 1, 0.75), 2.6)
 			_stroke(Vector2(3, -11.5), Vector2(28, -11.5), INK, 3.6)
+		"nurse":
+			# A starched cap with a heart on it, and the poison line's headset.
+			_poly(_pts([-17, -21, -23, -41, 0, -47, 21, -41, 17, -20, 0, -26]), gear)
+			_poly(_pts([-18, -21, -19, -28, 0, -33, 18.5, -28, 17, -20, 0, -26]), look.get("trim", Color.WHITE), 2.0)
+			_poly(PackedVector2Array(_pts(GuestArt.heart(1, -38, 6.5))), Color("ff4d6a"), 1.4)
+			_line(_arc(0, 0, HEAD_R + 3.0, 190, 236, 6), INK, 6.0)
+			_line(_arc(0, 0, HEAD_R + 3.0, 191, 235, 6), Color("5a6a86"), 3.2)
+			_ball(Vector2(-6, 2), 8.5, Color("3a4458"))
+			_dot(Vector2(-6, 2), 3.6, look.get("trim", Color.WHITE))
+			_line(_pts([-4, 9, 4, 21, 17, 24]), INK, 4.4)
+			_line(_pts([-4, 9, 4, 21, 17, 24]), Color("5a6a86"), 2.0)
+			_ball(Vector2(19, 24), 4.0, Color("3a4458"))
 		"corinthian":
 			var plate := _arc(0, 0, HEAD_R + 4.0, 152, 340, 12)
 			plate.append_array(_pts([29, -5, 29, 12, 24.5, 14, 24.5, 24, 18, 31, 4, 30, -6, 22, -12, 16, -22, 16]))
@@ -1086,6 +1195,31 @@ static func _weapon(j: Dictionary, look: Dictionary, pose: Dictionary, t: float)
 			_seg(Vector2(-34, 0), Vector2(-22, 0), 3.4, Color("f4f6fa"))
 			_poly(_pts([98, -5, 110, -5, 136, -26, 144, -20, 118, 7, 100, 6]), metal, 2.4)
 			_poly(_pts([116, -9, 136, -26, 144, -20, 124, 0]), Color("1c1c22"), 1.6)
+		"teddy":
+			# Held by the wrong end, ready to go.
+			_ci.draw_set_transform_matrix(_base * Transform2D(ang + PI * 0.5, j["hd_f"] + Vector2.RIGHT.rotated(ang) * 22.0))
+			GuestArt.teddy(_ci)
+		"syringe":
+			# The big one, for people who said they'd be brave.
+			_ci.draw_set_transform_matrix(_base * Transform2D(ang, Vector2(1.25, 1.25), 0.0, j["hd_f"] + Vector2.RIGHT.rotated(ang) * 26.0))
+			GuestArt.syringe(_ci, metal)
+		"medicine":
+			GuestArt.medicine(_ci, t)
+		"paddles":
+			# One in each hand, with sparks between them. Clear!
+			_ci.draw_set_transform_matrix(_base)
+			for hand: Vector2 in [j["hd_b"], j["hd_f"]]:
+				_line(PackedVector2Array([hand, hand + Vector2(-20, 34), j["hip"] + Vector2(-14, -20)]), INK, 3.0)
+				_seg(hand, hand + Vector2(16, 0), 6.5, INK)
+				_poly(PackedVector2Array([hand + Vector2(14, -17), hand + Vector2(25, -17), hand + Vector2(25, 17), hand + Vector2(14, 17)]), Color("ff5a4a"), 2.4)
+			if int(pose.get("mouth", 0)) == 1:
+				for k in 5:
+					var from: Vector2 = j["hd_f"] + Vector2(28, -16.0 + k * 10.0)
+					var zig := PackedVector2Array([from])
+					for n in 4:
+						zig.append(from + Vector2((n + 1) * 15.0, sin(t * 60.0 + k * 2.0 + n * 2.6) * 13.0 + (k - 2) * 7.0 * n))
+					_line(zig, Color("7ae8ff"), 5.0)
+					_line(zig, Color.WHITE, 2.2)
 		"whip":
 			# Coiled in the hand until he strikes; a "thrust" (arm and weapon
 			# angle dead level) sends the lash all the way out.

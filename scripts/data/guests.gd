@@ -5,7 +5,7 @@ extends RefCounted
 # else, but stay off every screen until they're invited (Cheats), so they're
 # kept out of Roster.all() and Looks.ORDER. They have no Story Mode.
 
-const IDS := ["captain", "rex"]
+const IDS := ["captain", "rex", "princess", "nurse"]
 
 const LOOKS := {
 	"captain": {
@@ -17,14 +17,43 @@ const LOOKS := {
 		"weapon": "stick", "weapon_col": Color("d8b078"),
 		"bulk": 1.16, "scale": 1.02,
 	},
+	# Small, frilly and in charge (her props are in GuestArt).
+	"princess": {
+		"skin": Color("f2c4a0"), "hair": Color("8a5430"), "hair_style": "long", "kid": true, "iris": Color("b9824a"),
+		"headgear": "crown", "gear_col": Color("ffd23f"), "crest": Color("ff7ab8"),
+		"outfit": "gown", "cloth": Color("9a5ae0"), "skirt_col": Color("8a4ad4"), "trim": Color("e8d0ff"),
+		"frill": Color("c79af6"), "belt": Color("ff8ac4"), "skirt": 1.12, "puff": 20.0,
+		"arms": "puff", "legs": "slippers", "leg_col": Color("4ab4ff"), "pom": Color("e0f4ff"),
+		"weapon": "none", "bulk": 0.8, "scale": 0.76, "head_scale": 1.8,
+	},
+	"nurse": {
+		"female": true, "skin": Color("d99a6c"), "hair": Color("f0c85a"), "hair_style": "bun",
+		"headgear": "nurse", "gear_col": Color("ffffff"),
+		"outfit": "uniform", "cloth": Color("f6fbff"), "skirt_col": Color("f6fbff"), "trim": Color("22b8a0"),
+		"belt": Color("22b8a0"), "skirt": 0.92,
+		"arms": "gloves", "arm_col": Color("8a6af0"), "legs": "slippers", "leg_col": Color("ffffff"),
+		"weapon": "none", "weapon_col": Color("7ae05a"),
+	},
 	# Drawn by RexArt.
 	"rex": {"beast": "rex", "scale": 1.0, "body": Color("5a9a4a"), "belly": Color("e4dc9a"), "stripe": Color("2f6a3a"),
 		"eye": Color("ffd23a"), "head_pt": Vector2(118, -252)},
 }
 
 # Outfits after the first look (which is the "home" name in NAMES).
-const NAMES := {"captain": "Home Blues", "rex": "Jungle Green"}
+const NAMES := {"captain": "Home Blues", "rex": "Jungle Green", "princess": "Royal Purple", "nurse": "Day Shift"}
 const COSTUMES := {
+	"princess": [
+		{"name": "Birthday Pink", "cloth": Color("ff7ab8"), "skirt_col": Color("f7609f"), "frill": Color("ffc4de"), "trim": Color("fff0f7"),
+			"belt": Color("ffe14a"), "crest": Color("4ab4ff"), "leg_col": Color("ffffff"), "pom": Color("ffe14a")},
+		{"name": "Snow Day", "cloth": Color("5ab8f0"), "skirt_col": Color("48a4e4"), "frill": Color("d8f2ff"), "trim": Color("ffffff"),
+			"belt": Color("ffffff"), "gear_col": Color("dfe9f4"), "crest": Color("9a5ae0"), "leg_col": Color("9a5ae0"), "pom": Color("ffffff")},
+	],
+	"nurse": [
+		{"name": "Night Shift", "cloth": Color("2a3f7a"), "skirt_col": Color("2a3f7a"), "trim": Color("ffd23f"), "belt": Color("ffd23f"),
+			"arm_col": Color("5ab8ff")},
+		{"name": "Hazmat Yellow", "cloth": Color("ffd62e"), "skirt_col": Color("ffd62e"), "trim": Color("2a2a34"), "belt": Color("2a2a34"),
+			"gear_col": Color("ffd62e"), "arm_col": Color("3ac06a"), "leg_col": Color("3ac06a")},
+	],
 	"captain": [
 		{"name": "Away Whites", "cloth": Color("f4f6fa"), "stripe": Color("14285a"), "leg_col": Color("f4f6fa")},
 	],
@@ -35,6 +64,24 @@ const COSTUMES := {
 }
 
 const LINES := {
+	"princess": {
+		"intro": ["You have to do what I say. I have a crown.",
+			"Teddy says you look mean. Teddy is NEVER wrong.",
+			"I'm not tired. YOU'RE tired."],
+		"win": ["I win! That means cake. I don't make the rules. Actually, I do.", "*curtsies* You may go to your room now."],
+		"super": "GET THEM, SPARKLEHOOF!",
+		"perfect": "Not even ONE wrinkle in my dress!",
+		"comeback": "I was only PRETENDING to lose!",
+	},
+	"nurse": {
+		"intro": ["Poison Control, please hold. ...Now, where does it hurt?",
+			"You drank WHAT from the river Styx?",
+			"Roll up your sleeve. This is the fun part."],
+		"win": ["Take two of these and don't call me in the morning.", "Everyone was very brave. Except you. No sticker."],
+		"super": "DOCTOR'S ORDERS!",
+		"perfect": "A clean bill of health! Mine, I mean.",
+		"comeback": "I've had worse night shifts than this!",
+	},
 	"captain": {
 		"intro": ["Is there a rink around here? No? I'll make do.",
 			"Swords? Spears? That's two minutes for high-sticking.",
@@ -116,5 +163,59 @@ static func defs() -> Array:
 			"super": Moves.super_move(Moves.flurry("Super Chomp", {"anim": "chomp", "startup": 10, "active": 36, "hits": 4, "gap": 9,
 				"dmg": 82, "chip": 9, "stop": 9, "dash": [6, 44, 7.5], "box": Rect2(40, -280, 200, 200), "recovery": 28})),
 			"voice": 0.48, "element": "earth", "win": "win",
+		},
+		{
+			"id": "princess", "name": "Princess", "title": "Bedtime Is Cancelled", "style": "Tiny whirlwind",
+			"tagline": "Purple dress. Blue slippers. Absolute power.",
+			"quotes": ["You may go to your room now.", "I win! That means cake."],
+			"hp": 970, "walk": 5.1, "dash": 13.0, "jump": 21.5, "jump_x": 6.8,
+			"super_cmd": "DF P",
+			# Short arms, so every swing starts a step further in; small and quick to make up for it.
+			"normals": Moves.normals("fist", 1.05, -1, {
+				"5P": {"box": Rect2(30, -224, 146, 60)},
+				"2P": {"box": Rect2(30, -150, 128, 52)},
+				"5K": {"box": Rect2(30, -190, 150, 70)},
+				"2K": {"box": Rect2(30, -54, 146, 50)},
+				"5H": {"box": Rect2(30, -250, 158, 100)},
+				"2H": {"box": Rect2(30, -52, 168, 50)},
+			}),
+			"specials": {
+				"sn": Moves.projectile("Teddy Attack", {"anim": "lob", "startup": 14, "recovery": 24, "weapon": "teddy", "weapon_to": 13,
+					"proj": {"kind": "teddy", "vx": 10.5, "vy": -5.0, "g": 0.3, "dmg": 60, "w": 62.0, "h": 70.0, "ox": 90.0, "oy": -190.0}}),
+				"sf": Moves.lunge("Twinkle Twirl", {"anim": "spin", "startup": 9, "active": 15, "recovery": 18, "hits": 3, "gap": 5, "dmg": 36, "chip": 4,
+					"kd": false, "launch": Vector2.ZERO, "push": 3.5, "stop": 4, "dash": [5, 24, 9.0], "box": Rect2(-40, -230, 180, 130)}),
+				"sd": Moves.custom("Royal Tantrum", {"anim": "tantrum", "startup": 5, "active": 14, "recovery": 22, "dmg": 88, "chip": 9,
+					"hitstun": 20, "blockstun": 13, "box": Rect2(-70, -350, 170, 340), "launch": Vector2(5.5, -14.0),
+					"inv": [1, 7], "stop": 10, "ai": "aa"}),
+			},
+			"super": Moves.super_move(Moves.projectile("Princess' Fury", {"anim": "summon", "startup": 11, "recovery": 36,
+				"proj": {"kind": "unicorn", "vx": 13.5, "w": 150.0, "h": 150.0, "ox": 40.0, "anchor": "ground", "life": 150,
+					"hits": 5, "gap": 4, "dmg": 57, "chip": 6, "pierce": true}})),
+			"voice": 1.95, "element": "flora", "win": "win_curtsy",
+		},
+		{
+			"id": "nurse", "name": "Nurse Remedy", "title": "Poison Control, Please Hold", "style": "Self-healing zoner",
+			"tagline": "Two shots, one sticker, no poison. Not on her shift.",
+			"quotes": ["Take two of these and don't call me in the morning.", "No sticker for you."],
+			"hp": 970, "walk": 4.5, "dash": 12.0, "jump": 21.0, "jump_x": 6.2,
+			"super_cmd": "DD P",
+			"traits": ["antidote"],   # poison does nothing to her
+			"normals": Moves.normals("fist", 1.04, 0, {
+				"5P": {"box": Rect2(40, -224, 102, 46)},
+				"5H": {"box": Rect2(40, -246, 118, 78)},
+			}),
+			"specials": {
+				"sn": Moves.projectile("Passing Out the Vaccines", {"anim": "cast", "startup": 13, "recovery": 26, "weapon": "syringe", "weapon_to": 12,
+					"proj": {"kind": "syringe", "spread": [[12.0, -1.6], [12.6, 0.0], [12.0, 1.5]], "dmg": 27, "chip": 3, "w": 70.0, "h": 24.0,
+						"life": 80, "push": 3.0, "stop": 4}}),
+				"sf": Moves.lunge("This Won't Hurt a Bit", {"weapon": "syringe", "box": Rect2(40, -212, 190, 60), "dmg": 90}),
+				"sd": Moves.custom("Clear!", {"anim": "grab", "weapon": "paddles", "startup": 6, "active": 7, "recovery": 25, "dmg": 92, "chip": 9,
+					"hitstun": 20, "blockstun": 13, "box": Rect2(10, -310, 160, 210), "launch": Vector2(6.0, -14.0),
+					"inv": [1, 7], "stop": 12, "ai": "aa"}),
+			},
+			# No damage at all: a quarter of her health back instead.
+			"super": Moves.super_move(Moves.custom("Self-Dosing", {"anim": "dose", "weapon": "medicine", "startup": 16, "active": 14, "recovery": 20,
+				"heal": 0.25, "ai": "heal"})),
+			"voice": 1.4, "element": "witchfire", "win": "win_salute",
 		},
 	]

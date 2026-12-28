@@ -8,7 +8,7 @@ extends Node2D
 # last tile is RANDOM: it picks a fighter and a costume when it is chosen.
 
 const TILE := 96.0
-const GAP := 12.0
+const GAP := 12.0    # less once the grid fills up (gap_for)
 const GRID_Y := 486.0
 
 var game: Game
@@ -72,8 +72,16 @@ func _ready() -> void:
 
 
 func _tile_pos(k: int) -> Vector2:
-	var x0 := (UI.W - (cols * TILE + (cols - 1) * GAP)) * 0.5
-	return Vector2(x0 + (k % cols) * (TILE + GAP), GRID_Y + (k / cols) * (TILE + GAP))
+	return tile_pos(k, cols)
+
+
+static func gap_for(n: int) -> float:
+	return minf(GAP, (UI.W - 40.0 - n * TILE) / (n - 1))
+
+
+static func tile_pos(k: int, n: int) -> Vector2:
+	var step := TILE + gap_for(n)
+	return Vector2((UI.W - (n * step - gap_for(n))) * 0.5 + (k % n) * step, GRID_Y + (k / n) * (TILE + GAP))
 
 
 # Which controller drives each cursor right now (-1 = nobody yet).
@@ -131,7 +139,7 @@ func _physics_process(delta: float) -> void:
 		# A tap shows a fighter, the next picks them, and one more their outfit.
 		if i == 0 or game.session["mode"] != "2p":
 			for k in defs.size() + 1:
-				if Touch.tap_in(Rect2(_tile_pos(k), Vector2(TILE + GAP, TILE + GAP))):
+				if Touch.tap_in(Rect2(_tile_pos(k), Vector2(TILE + gap_for(cols), TILE + GAP))):
 					if k == cur[i]:
 						Touch.pick()
 					elif not dressing[i]:

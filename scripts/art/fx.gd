@@ -104,9 +104,9 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 		Pen.end(ci)
 		return
 	var spin := 0.0
-	if kind in ["caduceus", "axe", "apple", "boulder", "potion", "sickle", "pomegranate", "mud", "trough"]:
+	if kind in ["caduceus", "axe", "apple", "boulder", "potion", "sickle", "pomegranate", "mud", "trough", "teddy"]:
 		spin = age * 0.45 * dir
-	elif kind == "arrow" or kind == "venom":
+	elif kind in ["arrow", "venom", "syringe"]:
 		spin = Vector2(p["vx"] * dir, p["vy"]).angle()
 	ci.draw_set_transform(pos, spin, Vector2(dir, 1.0))
 	match kind:
@@ -439,6 +439,14 @@ static func projectile(target: Variant, p: Dictionary, pos: Vector2, floor_y: fl
 				_line(-34 - i * 24, -6 + i * 6, -62 - i * 26, -6 + i * 6, Color(0.8, 0.94, 1.0, 0.7), 3.5)
 			_poly([-21, -8, 21, -8, 23, -4, 23, 6, 19, 10, -19, 10, -23, 6, -23, -4], Color("1c1c22"), 3.0)
 			_line(-17, -5, 17, -5, Color("6a6a76"), 3.0)
+		"teddy":
+			ci.draw_set_transform(pos, spin * 0.6, Vector2(dir, 1.0))
+			GuestArt.teddy(ci)
+		"syringe":
+			# Three flavours, all of them good for you.
+			GuestArt.syringe(ci, [Color("ff7ab8"), Color("7ae05a"), Color("5ab8ff")][int(absf(float(p.get("vy", 0.0))) * 10.0) % 3])
+		"unicorn":
+			GuestArt.unicorn(ci, age, absf(p["vx"]), t)
 		"hamster":
 			# Thunderpaws: very small, very round, extremely fast, own helmet.
 			var hop := -absf(sin(age * 0.55)) * 12.0
@@ -638,6 +646,18 @@ static func effect(target: Variant, e: Dictionary) -> void:
 		"ring":
 			ci.draw_set_transform(pos, 0.0, Vector2(size, size))
 			ci.draw_arc(Vector2.ZERO, 16.0 + u * 90.0, 0.0, TAU, 28, Color(e["col"], 1.0 - u), 9.0 * (1.0 - u) + 1.0, UI.AA)
+		"heal":
+			# Hearts and plus signs drifting up around someone who feels much better.
+			ci.draw_set_transform(pos, 0.0, Vector2(size, size))
+			for k in 9:
+				var hx := sin(k * 2.4) * 74.0 + sin(u * 7.0 + k) * 7.0
+				var hy := 70.0 - fposmod(k * 41.0, 130.0) - u * 130.0
+				var fade2 := clampf((1.0 - u) * 2.5, 0.0, 1.0)
+				if k % 2 == 0:
+					GuestArt._poly(ci, GuestArt.heart(hx, hy, 11.0), Color(1.0, 0.36, 0.5, fade2), 0.0)
+				else:
+					ci.draw_line(Vector2(hx - 11, hy), Vector2(hx + 11, hy), Color(0.45, 1.0, 0.6, fade2), 7.0, UI.AA)
+					ci.draw_line(Vector2(hx, hy - 11), Vector2(hx, hy + 11), Color(0.45, 1.0, 0.6, fade2), 7.0, UI.AA)
 		"elem":
 			_element(ci, pos, e["elem"], u, size, e["rot"])
 		"word":

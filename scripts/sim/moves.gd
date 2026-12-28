@@ -33,6 +33,8 @@ extends RefCounted
 #   tail                         a peacock's tail opens behind them (looks only)
 #   glare                        a flash of light as the move strikes (looks only)
 #   weapon                       weapon to show while the move plays
+#   weapon_to                    last frame it's still in their hand (it was thrown)
+#   heal                         share of full health they get back after startup
 #   ai                           hint for the CPU: zone, rush, aa, close, esc, grab, reflect
 
 const DEFAULTS := {

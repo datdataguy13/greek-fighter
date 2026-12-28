@@ -5,7 +5,7 @@ extends SceneTree
 #   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s res://tools/balance.gd
 # Env: BALANCE_N = matches per matchup (default 10), BALANCE_LEVEL = CPU level 0..1 (default 1),
 # BALANCE_ONLY = comma-separated fighter ids: only play matchups that include one of them
-# (a labour beast's id brings it in too).
+# (a labour beast's or a guest's id brings them in too).
 
 func _initialize() -> void:
 	var n := int(OS.get_environment("BALANCE_N")) if OS.has_environment("BALANCE_N") else 10
@@ -14,7 +14,7 @@ func _initialize() -> void:
 	var only: PackedStringArray = OS.get_environment("BALANCE_ONLY").split(",", false) if OS.has_environment("BALANCE_ONLY") else PackedStringArray()
 	# Beasts (Beasts.IDS) aren't on the roster; naming one in BALANCE_ONLY adds it.
 	for id in only:
-		if Roster.is_beast(id):
+		if Roster.is_beast(id) or id in Guests.IDS:
 			defs = defs + [Roster.get_def(id)]
 	var wins := {}
 	var games := {}

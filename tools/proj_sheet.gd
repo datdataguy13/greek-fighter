@@ -4,7 +4,7 @@ extends Node2D
 
 const KINDS := ["bolt", "spear", "arrow", "moonbeam", "megarrow", "soul", "caduceus", "axe", "apple", "boulder",
 	"venom", "wave", "bigwave", "horse", "argo", "skybolt", "megabolt", "pillar", "hands", "spartoi", "potion",
-	"flames", "chariot", "orb"]
+	"flames", "chariot", "orb", "teddy", "syringe", "unicorn"]
 
 
 func _process(_d: float) -> void:
