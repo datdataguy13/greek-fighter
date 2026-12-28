@@ -99,6 +99,12 @@ const DEFS := {
 	# Perseus: the shield thrust out in front, and the head held up at arm's length (eyes shut).
 	"mirror_h": ["stand", {"hip": Vector2(4, -114), "lean": 8.0, "head": 8.0, "ff": Vector2(52, G), "fb": Vector2(-50, G), "hf": Vector2(-22, -150), "hb": Vector2(86, -180), "wa": -120.0, "bf": 1.0, "mouth": 1}],
 	"behold_h": ["stand", {"hip": Vector2(2, -120), "lean": -8.0, "head": -20.0, "ff": Vector2(50, G), "fb": Vector2(-46, G), "hf": Vector2(98, -214), "hb": Vector2(-30, -150), "wa": 0.0, "mouth": 4}],
+	# The little princess: a full-blown tantrum, and a curtsy.
+	"tantrum_a": ["stand", {"hip": Vector2(0, -116), "lean": -6.0, "head": -14.0, "ff": Vector2(34, -52), "fb": Vector2(-24, G), "hf": Vector2(44, -272), "hb": Vector2(-38, -236), "mouth": 1}],
+	"tantrum_b": ["stand", {"hip": Vector2(0, -116), "lean": 8.0, "head": -10.0, "ff": Vector2(28, G), "fb": Vector2(-32, -48), "hf": Vector2(52, -234), "hb": Vector2(-34, -274), "mouth": 1}],
+	"win_curtsy": ["stand", {"hip": Vector2(0, -108), "lean": 10.0, "head": 6.0, "ff": Vector2(30, G), "fb": Vector2(-52, G), "hf": Vector2(62, -112), "hb": Vector2(-58, -116), "mouth": 3}],
+	# The nurse: bottoms up.
+	"dose_h": ["stand", {"hip": Vector2(-4, -122), "lean": -12.0, "head": -20.0, "hf": Vector2(56, -238), "hb": Vector2(-30, -134), "wa": -34.0, "mouth": 1}],
 	"vanish": ["crouch", {"lean": 30.0, "hf": Vector2(20, -120), "hb": Vector2(0, -110)}],
 	"quake_h": ["stand", {"hip": Vector2(8, -104), "lean": 30.0, "hf": Vector2(56, -120), "hb": Vector2(40, -150), "wt": 80.0, "wa": 70.0, "bf": 1.0, "mouth": 1}],
 }
@@ -134,6 +140,9 @@ const ANIMS := {
 	"gaze": {"wind": "jab_w", "hit": "gaze_h"},
 	"mirror": {"wind": "block", "hit": "mirror_h"},
 	"behold": {"wind": "jab_w", "hit": "behold_h"},
+	"lob": {"wind": "throw_lift", "hit": "throw_toss"},
+	"tantrum": {"wind": "prejump", "hit": "tantrum_a", "alt": "tantrum_b"},
+	"dose": {"wind": "jab_w", "hit": "dose_h"},
 	"vanish": {"wind": "vanish", "hit": "vanish"},
 	"quake": {"wind": "slam_w", "hit": "quake_h"},
 }

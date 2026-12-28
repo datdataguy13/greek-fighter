@@ -130,7 +130,7 @@ func _setup(f: FighterSim, time: float) -> Dictionary:
 	var opts := {"time": time, "vel": Vector2(f.vx * f.facing, f.vy)}
 	if f.st == St.ATTACK:
 		var m := f.move
-		if m.has("weapon"):
+		if m.has("weapon") and f.t <= m.get("weapon_to", 999):
 			look = _alt_look(look, m["weapon"])
 		if m["anim"] == "spin" and f.t > m["startup"] and f.t <= m["startup"] + m["active"] and (f.t / 4) % 2 == 1:
 			facing = -facing

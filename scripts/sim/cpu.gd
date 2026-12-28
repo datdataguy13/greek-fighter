@@ -219,6 +219,8 @@ func _decide(sim: FightSim, me: FighterSim, opp: FighterSim) -> int:
 	if me.meter >= FighterSim.MAX_METER and opp_open and _chance(0.5):
 		var sup: Dictionary = me.def["super"]
 		var range_ok := gap < 110.0 if sup.has("grab") else (gap < 620.0 if sup.has("proj") else gap < _reach(sup) * me.sz + 120.0)
+		if sup.has("heal"):
+			range_ok = me.hp < me.max_hp * 0.72 and gap > 150.0   # medicine is for later
 		if range_ok:
 			queue = me.def["super_cmd"]["cpu"].duplicate(true)
 			return 0
@@ -311,7 +313,7 @@ func _follow_up(me: FighterSim, opp: FighterSim, gap: float) -> int:
 		return Inp.K | down
 	if m["rank"] == 2 and _chance(0.7):
 		return Inp.H
-	if me.meter >= FighterSim.MAX_METER and opp.st == St.HITSTUN and not me.def["super"].has("grab"):
+	if me.meter >= FighterSim.MAX_METER and opp.st == St.HITSTUN and not me.def["super"].has("grab") and not me.def["super"].has("heal"):
 		queue = me.def["super_cmd"]["cpu"].duplicate(true)
 		return 0
 	for tag in ["rush", "close", "aa"]:

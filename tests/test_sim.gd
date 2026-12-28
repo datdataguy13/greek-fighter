@@ -508,7 +508,7 @@ func _guests() -> void:
 		var sp := _sim(id, "jason", 150.0)
 		sp.f[0].start(def["super"], "super")
 		_run(sp, 300)
-		if sp.f[1].hp >= sp.f[1].max_hp:
+		if not def["super"].has("heal") and sp.f[1].hp >= sp.f[1].max_hp:
 			bad.append("%s's super missed" % id)
 	_expect(bad.is_empty(), "the guests stay hidden, and all their moves work %s" % str(bad))
 	# Rex: arms that need a hug's distance, a tail that doesn't.
@@ -517,6 +517,23 @@ func _guests() -> void:
 		s.f[0].start(s.f[0].def["normals"][key] if key == "5P" else s.f[0].def["specials"][key], key)
 		_run(s, 40)
 		_expect((s.f[1].hp < s.f[1].max_hp) == (key == "sn"), "Rex's little arms can't reach that far" if key == "5P" else "...but his tail can")
+	# The nurse's super: a quarter of her health back, never more than she's lost, and no harm done.
+	for lost in [500, 60]:
+		var s := _sim("nurse", "jason", 300.0)
+		s.f[0].hp -= lost
+		s.f[0].start(s.f[0].def["super"], "super")
+		_run(s, 200)
+		var want: int = mini(s.f[0].max_hp, s.f[0].max_hp - lost + roundi(s.f[0].max_hp * 0.25))
+		_expect(s.f[0].hp == want and s.f[1].hp == s.f[1].max_hp, "self-dosing heals a quarter" if lost == 500 else "...but never past full health")
+	# Poison means nothing to her (Hera's serpents still bite).
+	for id: String in ["nurse", "jason"]:
+		var s := _sim("hera", id, 300.0)
+		s.f[0].start(s.f[0].def["specials"]["sf"], "sf")
+		var ill := false
+		for k in 80:
+			s.step(0, 0)
+			ill = ill or s.f[1].poison > 0
+		_expect(s.f[1].hp < s.f[1].max_hp and ill == (id == "jason"), "the poison nurse can't be poisoned" if id == "nurse" else "...unlike everyone else")
 	# The low puck hits a croucher; the high one goes over.
 	for key in ["sn", "sf"]:
 		var s := _sim("captain", "jason", 500.0)

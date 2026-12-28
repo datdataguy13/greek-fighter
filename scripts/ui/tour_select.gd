@@ -97,9 +97,7 @@ func _panel(i: int) -> Rect2:
 
 
 func _tile_pos(k: int) -> Vector2:
-	var step := SelectScreen.TILE + SelectScreen.GAP
-	var x0 := (UI.W - (cols * step - SelectScreen.GAP)) * 0.5
-	return Vector2(x0 + (k % cols) * step, SelectScreen.GRID_Y + (k / cols) * step)
+	return SelectScreen.tile_pos(k, cols)
 
 
 func _count(what: String) -> int:
@@ -187,8 +185,8 @@ func _taps() -> void:
 			Touch.pick()
 		return
 	for k in defs.size() + 1:
-		var step := SelectScreen.TILE + SelectScreen.GAP
-		if Touch.tap_in(Rect2(_tile_pos(k), Vector2(step, step))):
+		var step := Vector2(SelectScreen.TILE + SelectScreen.gap_for(cols), SelectScreen.TILE + SelectScreen.GAP)
+		if Touch.tap_in(Rect2(_tile_pos(k), step)):
 			if k == cur[0]:
 				Touch.pick()
 			elif state[0] == "pick":

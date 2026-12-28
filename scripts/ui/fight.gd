@@ -29,7 +29,8 @@ const PROJ_SFX := {"bolt": "thunder_small", "wave": "wave", "bigwave": "wave", "
 	"spear": "wind", "arrow": "twang", "megarrow": "twang", "moonbeam": "chime", "caduceus": "spin",
 	"axe": "spin", "apple": "bloop", "boulder": "wind", "venom": "spit", "potion": "bloop",
 	"horse": "rumble", "argo": "wave", "chariot": "fire", "sickle": "spin", "pomegranate": "bloop",
-	"roar": "roar", "mud": "splash", "hellfire": "fire", "trough": "wind", "puck": "hit_light", "gadfly": "buzz", "serpents": "spit", "argus": "chime", "hamster": "squeak"}
+	"roar": "roar", "mud": "splash", "hellfire": "fire", "trough": "wind", "puck": "hit_light", "gadfly": "buzz", "serpents": "spit", "argus": "chime", "hamster": "squeak",
+	"teddy": "squeak", "syringe": "spit", "unicorn": "neigh"}
 const STRIKE_SFX := {"skybolt": "thunder", "megabolt": "thunder", "hands": "ghost", "pillar": "fire",
 	"spartoi": "rumble", "flames": "fire", "thorns": "crackle", "bloom": "crackle", "serpent": "spit"}
 const SPLASH_SFX := {"boulder": "rumble", "potion": "glass", "apple": "bloop", "venom": "spit", "arrow": "land", "mud": "splash", "trough": "rumble"}
@@ -611,6 +612,15 @@ func _handle_events() -> void:
 				Sfx.play("proj", -8.0, 0.6)
 			"poison":
 				_add_fx("word", e["x"], -290.0 * sim.f[who].sz, 46, {"word": "POISONED!", "size": 0.7, "col": Color("8ae05a"), "rot": -0.08})
+			"antidote":
+				_add_fx("word", e["x"], -300.0 * sim.f[who].sz, 50, {"word": "I'M IMMUNE!", "size": 0.7, "col": Color("8affc8"), "rot": 0.06})
+			"heal":
+				var top := -150.0 * sim.f[who].sz
+				_add_fx("heal", e["x"], top, 70, {})
+				_add_fx("ring", e["x"], top, 26, {"col": Color("7fe07f"), "size": 1.6})
+				_add_fx("word", e["x"], -330.0 * sim.f[who].sz, 60, {"word": "ALL BETTER!", "size": 0.8, "col": Color("8affa0"), "rot": -0.06})
+				Sfx.play("chime", -5.0, 1.1)
+				Sfx.play("bloop", -6.0, 0.8)
 			"reflect":
 				_add_fx("block", e["x"] + sim.f[who].facing * 80.0, -190.0, 16, {"size": 1.5})
 				_add_fx("word", e["x"] + sim.f[who].facing * 60.0, -330.0, 40, {"word": "RETURN TO SENDER!", "size": 0.6, "col": Color("a8e4ff"), "rot": 0.0})

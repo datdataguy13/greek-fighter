@@ -514,6 +514,11 @@ func _attack() -> void:
 			y = -0.5
 	if m.has("proj") and t == su:
 		sim.spawn(self, m)
+	if m.has("heal") and t == su and hp > 0:
+		var got := mini(max_hp - hp, int(round(max_hp * m["heal"])))
+		hp += got
+		poison = 0
+		sim.emit("heal", self, {"amount": got})
 	if m.has("glare") and t == su:
 		sim.emit("glare", self)
 	if m.has("teleport") and t == m["teleport"]["frame"]:
@@ -712,7 +717,9 @@ func receive(att: FighterSim, m: Dictionary, by_projectile: bool, dir: int) -> i
 	att.gain(dmg * METER_HIT)
 	gain(dmg * METER_HURT)
 	hit_low = m["level"] == "low"
-	if m.has("poison"):
+	if m.has("poison") and def["traits"].has("antidote"):
+		sim.emit("antidote", self)
+	elif m.has("poison"):
 		poison = m["poison"]
 		sim.emit("poison", self)
 	sim.hitstop = maxi(sim.hitstop, m["stop"])
