@@ -19,7 +19,7 @@ const LOOKS := {
 	},
 	# Small, frilly and in charge (her props are in GuestArt).
 	"princess": {
-		"skin": Color("f2c4a0"), "hair": Color("8a5430"), "hair_style": "long", "kid": true,
+		"skin": Color("f2c4a0"), "hair": Color("8a5430"), "hair_style": "long", "kid": true, "iris": Color("b9824a"),
 		"headgear": "crown", "gear_col": Color("ffd23f"), "crest": Color("ff7ab8"),
 		"outfit": "gown", "cloth": Color("9a5ae0"), "skirt_col": Color("8a4ad4"), "trim": Color("e8d0ff"),
 		"frill": Color("c79af6"), "belt": Color("ff8ac4"), "skirt": 1.12, "puff": 20.0,
@@ -27,7 +27,7 @@ const LOOKS := {
 		"weapon": "none", "bulk": 0.8, "scale": 0.76, "head_scale": 1.8,
 	},
 	"nurse": {
-		"female": true, "skin": Color("d99a6c"), "hair": Color("a8402a"), "hair_style": "bun",
+		"female": true, "skin": Color("d99a6c"), "hair": Color("f0c85a"), "hair_style": "bun",
 		"headgear": "nurse", "gear_col": Color("ffffff"),
 		"outfit": "uniform", "cloth": Color("f6fbff"), "skirt_col": Color("f6fbff"), "trim": Color("22b8a0"),
 		"belt": Color("22b8a0"), "skirt": 0.92,

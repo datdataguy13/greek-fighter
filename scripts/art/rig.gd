@@ -17,6 +17,7 @@ const TORSO := 86.0
 const UPPER := 46.0
 const FORE := 44.0
 const HEAD_R := 23.0
+const DRESSES := ["gown", "uniform"]
 const THRUST_WEAPONS := ["spear", "trident", "bident"]
 
 static var _ci: Variant   # a CanvasItem, or a Pen batching for one
@@ -72,8 +73,11 @@ static func _body(look: Dictionary, pose: Dictionary, sway: float, lift: float, 
 	if legs:
 		_leg(j, look, "b")
 		_leg(j, look, "f")
-		_skirt(j, look)
+		if look.get("outfit", "") not in DRESSES:
+			_skirt(j, look)
 	_torso(j, look)
+	if legs and look.get("outfit", "") in DRESSES:
+		_skirt(j, look)   # all one piece with the top
 	if two_handed:
 		_arm(j, look, "b")
 		if look.has("shield"):
@@ -670,7 +674,10 @@ static func _skirt(j: Dictionary, look: Dictionary) -> void:
 	var col: Color = look.get("skirt_col", look.get("cloth", Color.WHITE))
 	var trim: Color = look.get("trim", Color("e2b93b"))
 	var ww := (13.0 if j["fem"] else 16.0 * b) + 1.5
-	var pts := PackedVector2Array([_tp(j, -ww, 12), _tp(j, ww, 12)])
+	var dress: bool = look.get("outfit", "") in DRESSES
+	var waist := 20.0 if dress else 12.0
+	var pts := PackedVector2Array([_tp(j, -ww, waist), _tp(j, ww, waist)])
+	var body := pts.duplicate()   # a dress: everything it covers but the hem
 	var hems: Array = []
 	var r: float = j["r_thigh"] + 6.0
 	var puff: float = look.get("puff", 0.0)   # how far a ball gown stands out at the hem
@@ -686,34 +693,36 @@ static func _skirt(j: Dictionary, look: Dictionary) -> void:
 			q = k + shin * (length - 1.0)
 			n = Vector2(-shin.y, shin.x).normalized()
 			pts.append_array(PackedVector2Array([k + n * (r + 2.0), k - n * (r + 2.0)]))
+			body.append(k + j["up"] * r)   # over the knee; below it is the hem's job
 		var m := h + d * THIGH * length * 0.5
 		var hr := r + puff
 		pts.append_array(PackedVector2Array([q + n * hr, q - n * hr, m + n * (r + puff * 0.6), m - n * (r + puff * 0.6)]))
+		body.append_array(PackedVector2Array([m + n * (r + puff * 0.4), m - n * (r + puff * 0.4)]))
 		hems.append(q + n * hr)
 		hems.append(q - n * hr)
 	var hull := _hull(pts)
-	if puff > 0.0:
-		# A ball gown is a bell: one round hem, whatever the legs are up to.
+	if dress:
+		# One smooth bell from the belt over the hips and thighs to a round hem,
+		# whatever the legs are up to.
 		var across: Vector2 = j["fwd"]
 		var down: Vector2 = -j["up"]
 		hems.sort_custom(func(p: Vector2, q2: Vector2) -> bool: return p.dot(across) < q2.dot(across))
 		var l: Vector2 = hems[0]
 		var rt: Vector2 = hems[3]
-		var wl := _tp(j, -ww, 12)
-		var wr := _tp(j, ww, 12)
-		hull = PackedVector2Array([wl, wr, wr.lerp(rt, 0.5) + (across - down) * 9.0, rt])
 		hems = []
 		for k in 9:
-			var u := k / 8.0
-			hems.append(l.lerp(rt, u) + down * sin(u * PI) * 15.0)
-		for k in range(7, -1, -1):
-			hull.append(hems[k])
-		hull.append(wl.lerp(l, 0.5) - (across + down) * 9.0)
+			hems.append(l.lerp(rt, k / 8.0) + down * sin(k / 8.0 * PI) * (15.0 if puff > 0.0 else 9.0))
+		var hip_r: float = j["r_thigh"] + 4.0
+		for side in ["b", "f"]:
+			for k in 8:
+				body.append(j["hp_" + side] + Vector2.RIGHT.rotated(k * TAU / 8.0) * hip_r)
+		body.append_array(PackedVector2Array(hems))
+		hull = _hull(body)
 	_ci.draw_colored_polygon(hull, _c(col))
 	# Hem trim just inside the lower edge, then pleats, then the ink outline.
-	if puff <= 0.0:
+	if not dress:
 		hems.sort_custom(func(p: Vector2, q2: Vector2) -> bool: return p.x < q2.x)
-	var centre := _tp(j, 0, 12)
+	var centre := _tp(j, 0, waist)
 	var hem_line := PackedVector2Array()
 	for p: Vector2 in hems:
 		hem_line.append(p + (centre - p).normalized() * 4.5)
@@ -721,20 +730,20 @@ static func _skirt(j: Dictionary, look: Dictionary) -> void:
 	var strips: bool = look.get("outfit", "") == "armor"
 	for f in ([0.0, 0.25, 0.5, 0.75, 1.0] if strips else [0.2, 0.5, 0.8]):
 		var bottom: Vector2 = hems[0].lerp(hems[hems.size() - 1], f)
-		var top := _tp(j, lerpf(-ww, ww, f) * 0.8, 12)
+		var top := _tp(j, lerpf(-ww, ww, f) * 0.8, waist)
 		_stroke(top, bottom.lerp(top, 0.12), INK, 1.4)
 	var loop := PackedVector2Array(hull)
 	loop.append(hull[0])
 	_ci.draw_polyline(loop, _c(INK), OUT, UI.AA)
 	if look.get("outfit", "") == "uniform":
-		var spot: Vector2 = _tp(j, 4, 12).lerp(hems[1].lerp(hems[2], 0.6), 0.56)
+		var spot: Vector2 = _tp(j, 4, waist).lerp(hems[5], 0.6)
 		GuestArt.no_poison(_ci, spot.x, spot.y)
 	if puff > 0.0:
 		# Two rows of frills, and a bow at the back of the waist.
 		for row in [[0.6, 6.5], [1.0, 8.5]]:
 			for k in 9:
 				var low: Vector2 = hems[k]
-				var top: Vector2 = _tp(j, lerpf(-ww, ww, k / 8.0), 12)
+				var top: Vector2 = _tp(j, lerpf(-ww, ww, k / 8.0), waist)
 				_ball(top.lerp(low, row[0]), row[1], look.get("frill", trim))
 		var knot := _tp(j, -ww, 24)
 		_poly(PackedVector2Array([knot, knot + Vector2(-24, -15), knot + Vector2(-26, 9)]), look.get("belt", trim), 2.2)
